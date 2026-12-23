@@ -1,0 +1,34 @@
+import ChalkCore
+import SwiftData
+import SwiftUI
+
+@main
+struct ChalkApp: App {
+    @State private var launch = Result { try AppModel.launch() }
+
+    var body: some Scene {
+        WindowGroup {
+            switch launch {
+            case .success(let model):
+                RootView()
+                    .environment(model)
+                    .environment(model.session)
+                    .environment(model.library)
+                    .environment(model.settings)
+                    .environment(model.restTimer)
+                    .environment(model.router)
+                    .modelContainer(model.container)
+            case .failure(let error):
+                // Never delete the store to recover. The user's history may still be in it.
+                ContentUnavailableView {
+                    Label("Chalk Couldn’t Open Your Workouts", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text("Your data has not been changed. \(error.localizedDescription)")
+                } actions: {
+                    Button("Try Again") { launch = Result { try AppModel.launch() } }
+                        .buttonStyle(.borderedProminent)
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,34 @@
+# Chalk
+
+Free workout tracker. Goals, in order: never lose data, fast to use mid-set, feels like a built-in iOS app.
+
+## Layout
+
+- `Packages/ChalkCore`: models, exercise catalog, calculations, session store. No UI. Runs on macOS for fast tests.
+- `Chalk/App`: launch, `AppModel` (creates and connects everything), tabs.
+- `Chalk/Features/<Name>`: one folder per feature. `Chalk/Services/<Name>`: things that outlive a screen.
+- `Chalk/Shared`: small helpers used by several features.
+- `ChalkWidgets`, `ChalkWatch`, `Config` (Info.plist files and entitlements).
+
+Folders are synchronized with Xcode: adding a file never needs a project file change.
+
+## Rules
+
+- Swift 6 language mode, no concurrency warnings. The app is main-actor by default; `ChalkCore` is not.
+- `@Observable`, async/await, SwiftUI, Swift Testing. XCTest only for UI tests. No third-party packages.
+- Support iOS 18. Put newer APIs behind `if #available`.
+- Change workouts only through `WorkoutSessionStore`, and exercises or their preferences only through `ExerciseLibrary`. Both save at once and undo the change if saving fails. Never use `try?` on a save; show errors with `.errorAlert`.
+- Weights are stored in kilograms. Convert and format with `WeightUnit`, and never write back a value the user did not edit.
+- Models must stay ready for iCloud sync. The rules are at the top of `ChalkSchemaV1.swift`.
+- Built-in exercises are referenced by catalog ID and never stored in the database.
+- Confirm before deleting anything. Attach the dialog so it also works on iPad.
+- Prefer system controls, text styles and materials. Support Dynamic Type, VoiceOver, dark mode and iPad.
+- Write user-facing text as plain string literals so it lands in the string catalog.
+- Do not copy code, art or text from other apps, including the Iron fork.
+
+## Running
+
+- Core tests: `cd Packages/ChalkCore && swift test`
+- Everything: `xcodebuild test -project Chalk.xcodeproj -scheme Chalk -destination 'id=<simulator>'`
+- Debug launch arguments: `-sample-data` (fills an empty store), `-in-memory` (saves nothing), `-skip-onboarding`.
+- Previews: `#Preview(traits: .sampleData)`.

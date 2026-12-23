@@ -1,0 +1,37 @@
+import Foundation
+import SwiftData
+
+/// The first version of the stored data.
+///
+/// Rules every model must follow so iCloud sync can be switched on later:
+/// - every attribute has a default value or is optional
+/// - every relationship is optional and has an inverse
+/// - no unique constraints
+/// - order is stored in `sortIndex`, because relationships are unordered
+///
+/// Once a version has shipped, never edit it. Add `ChalkSchemaV2` and a migration stage instead.
+public enum ChalkSchemaV1: VersionedSchema {
+    public static let versionIdentifier = Schema.Version(1, 0, 0)
+
+    public static var models: [any PersistentModel.Type] {
+        [
+            Workout.self, WorkoutExercise.self, WorkoutSet.self,
+            Routine.self, RoutineExercise.self, RoutineSet.self,
+            CustomExercise.self, ExercisePreference.self,
+        ]
+    }
+}
+
+public enum ChalkMigrationPlan: SchemaMigrationPlan {
+    public static var schemas: [any VersionedSchema.Type] { [ChalkSchemaV1.self] }
+    public static var stages: [MigrationStage] { [] }
+}
+
+public typealias Workout = ChalkSchemaV1.Workout
+public typealias WorkoutExercise = ChalkSchemaV1.WorkoutExercise
+public typealias WorkoutSet = ChalkSchemaV1.WorkoutSet
+public typealias Routine = ChalkSchemaV1.Routine
+public typealias RoutineExercise = ChalkSchemaV1.RoutineExercise
+public typealias RoutineSet = ChalkSchemaV1.RoutineSet
+public typealias CustomExercise = ChalkSchemaV1.CustomExercise
+public typealias ExercisePreference = ChalkSchemaV1.ExercisePreference

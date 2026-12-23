@@ -1,0 +1,120 @@
+import Foundation
+import Observation
+import SwiftData
+
+/// Built-in and custom exercises together with the user's preferences.
+/// Make every change to custom exercises and preferences here, so all screens stay current.
+@MainActor @Observable
+public final class ExerciseLibrary {
+    /// Every exercise including hidden ones, sorted by name.
+    public private(set) var all: [ExerciseDefinition] = []
+    private var byID: [String: ExerciseDefinition] = [:]
+    private var preferences: [String: ExercisePreference] = [:]
+
+    @ObservationIgnored private let context: ModelContext
+    @ObservationIgnored private let catalog: ExerciseCatalog
+
+    public init(context: ModelContext, catalog: ExerciseCatalog = .bundled) throws {
+        self.context = context
+        self.catalog = catalog
+        try reload()
+    }
+
+    /// Call after changing the store behind the library's back, for example after an import.
+    public func reload() throws {
+        let custom = try context.fetch(FetchDescriptor<CustomExercise>()).map(ExerciseDefinition.init)
+        all = (catalog.exercises + custom).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        byID = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let stored = try context.fetch(FetchDescriptor<ExercisePreference>(sortBy: [SortDescriptor(\.updatedAt)]))
+        preferences = Dictionary(stored.map { ($0.exerciseID, $0) }, uniquingKeysWith: { _, newest in newest })
+    }
+
+    public var visible: [ExerciseDefinition] { all.filter { !isHidden($0.id) } }
+
+    public func definition(for id: String) -> ExerciseDefinition? { byID[id] }
+
+    /// The definition, or a stand-in carrying the logged name when the exercise has been deleted.
+    public func definition(for logged: WorkoutExercise) -> ExerciseDefinition {
+        byID[logged.exerciseID]
+            ?? ExerciseDefinition(id: logged.exerciseID, name: logged.exerciseName, isCustom: true)
+    }
+
+    /// Visible exercises matching every word of `query`, in any order, and the given filters.
+    public func search(
+        _ query: String, muscle: Muscle? = nil, equipment: Equipment? = nil, favoritesOnly: Bool = false
+    ) -> [ExerciseDefinition] {
+        let words = query.split(whereSeparator: \.isWhitespace)
+        return visible.filter { exercise in
+            (muscle.map(exercise.primaryMuscles.contains) ?? true)
+                && (equipment.map { $0 == exercise.equipment } ?? true)
+                && (!favoritesOnly || isFavorite(exercise.id))
+                && words.allSatisfy { exercise.name.localizedStandardContains($0) }
+        }
+    }
+
+    // MARK: Preferences
+
+    public func isFavorite(_ id: String) -> Bool { preferences[id]?.isFavorite ?? false }
+    public func isHidden(_ id: String) -> Bool { preferences[id]?.isHidden ?? false }
+    public func restSeconds(for id: String) -> Double? { preferences[id]?.restSeconds }
+    public func note(for id: String) -> String { preferences[id]?.note ?? "" }
+
+    public func setFavorite(_ value: Bool, for id: String) throws { try update(id) { $0.isFavorite = value } }
+    public func setHidden(_ value: Bool, for id: String) throws { try update(id) { $0.isHidden = value } }
+    public func setRestSeconds(_ value: Double?, for id: String) throws { try update(id) { $0.restSeconds = value } }
+    public func setNote(_ value: String, for id: String) throws { try update(id) { $0.note = value } }
+
+    private func update(_ id: String, _ change: (ExercisePreference) -> Void) throws {
+        try commit {
+            let preference = preferences[id] ?? ExercisePreference(exerciseID: id)
+            if preference.modelContext == nil { context.insert(preference) }
+            change(preference)
+            preference.updatedAt = .now
+        }
+    }
+
+    // MARK: Custom exercises
+
+    /// Creates or updates a custom exercise. Pass the ID of an existing one to update it.
+    @discardableResult
+    public func saveCustom(_ definition: ExerciseDefinition) throws -> ExerciseDefinition {
+        var savedID = definition.id
+        try commit {
+            let model = try customModel(definition.id) ?? CustomExercise(name: definition.name)
+            if model.modelContext == nil { context.insert(model) }
+            model.name = definition.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            model.primaryMusclesRaw = definition.primaryMuscles.map(\.rawValue)
+            model.secondaryMusclesRaw = definition.secondaryMuscles.map(\.rawValue)
+            model.equipmentRaw = definition.equipment.rawValue
+            model.trackingRaw = definition.tracking.rawValue
+            model.instructions = definition.instructions.joined(separator: "\n")
+            savedID = model.exerciseID
+        }
+        return byID[savedID] ?? definition
+    }
+
+    /// Deletes the exercise only. Workouts that used it keep their sets and its name.
+    public func deleteCustom(_ id: String) throws {
+        try commit {
+            if let model = try customModel(id) { context.delete(model) }
+        }
+    }
+
+    private func customModel(_ id: String) throws -> CustomExercise? {
+        var descriptor = FetchDescriptor<CustomExercise>(predicate: #Predicate { $0.exerciseID == id })
+        descriptor.fetchLimit = 1
+        return try context.fetch(descriptor).first
+    }
+
+    private func commit(_ change: () throws -> Void) throws {
+        do {
+            try change()
+            try context.save()
+        } catch {
+            context.rollback()
+            try? reload()
+            throw error
+        }
+        try reload()
+    }
+}

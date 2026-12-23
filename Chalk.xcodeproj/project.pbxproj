@@ -1,0 +1,905 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		202FC693E711F34C67347244 /* ChalkCore in Frameworks */ = {isa = PBXBuildFile; productRef = 0A1D1BB9431FDD24A0BE9A56 /* ChalkCore */; };
+		4576B31414FD3DD5F83046F1 /* ChalkCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4154F3E924336B5EB13062C0 /* ChalkCore */; };
+		4FBA61B19EEB920E774C85D1 /* ChalkCore in Frameworks */ = {isa = PBXBuildFile; productRef = F2D9B474FF7B7D75309A107B /* ChalkCore */; };
+		5B15B170B9E8C068E8BE1B6C /* ChalkWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = C1806F083DE884F2C3DA931E /* ChalkWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		6BB9970557AD38E9AB566780 /* ChalkCore in Frameworks */ = {isa = PBXBuildFile; productRef = 11F83A72C72DCC24D7A2CED0 /* ChalkCore */; };
+		9D2AF1D8C6D0EDC31BF1394C /* ChalkWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 0D0CFF402B88E59614908D31 /* ChalkWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		96F3C57AC6C6C060990AE3DC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B1BDFC403417D136833DCE0D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 841CF9EF7C1ACFC7F996589C;
+			remoteInfo = ChalkWidgets;
+		};
+		9D197EA4C6E3F9CD07E0077C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B1BDFC403417D136833DCE0D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FF1E3386389C666B5967B505;
+			remoteInfo = ChalkWatch;
+		};
+		C7315CDC728D00118D62DBEA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B1BDFC403417D136833DCE0D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 41E21C759EE82582BED02CAD;
+			remoteInfo = Chalk;
+		};
+		F270257DBD36E21D0A2EA60B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B1BDFC403417D136833DCE0D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 41E21C759EE82582BED02CAD;
+			remoteInfo = Chalk;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		99192B4B3C9F8A9727BBB53A /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				9D2AF1D8C6D0EDC31BF1394C /* ChalkWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BEC35C380A36B29B096573E6 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				5B15B170B9E8C068E8BE1B6C /* ChalkWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		0D0CFF402B88E59614908D31 /* ChalkWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ChalkWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		0DD11F4D2E0AF167BF7D5E5A /* ChalkUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ChalkUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		202C9B97C6973B9373701F33 /* ChalkCore */ = {isa = PBXFileReference; includeInIndex = 1; name = ChalkCore; path = Packages/ChalkCore; sourceTree = "<group>"; };
+		7A9525C0DCCEC8C1A36C4453 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		82B7785FD9A73DBFF65F39FB /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/WatchOS.platform/Developer/SDKs/WatchOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		90D44A5E31F7BC2AC31A6702 /* Chalk.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Chalk.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C1806F083DE884F2C3DA931E /* ChalkWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ChalkWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D7264777829AB6F50C1918CA /* ChalkTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ChalkTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		E51251A1F15A23076F83A7AC /* Config */ = {isa = PBXFileReference; includeInIndex = 1; path = Config; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		140FE704FC59F9AD87C6597B /* ChalkTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
+			path = ChalkTests;
+			sourceTree = "<group>";
+		};
+		15F88A829EEE7D9FB82F47DC /* ChalkWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
+			path = ChalkWidgets;
+			sourceTree = "<group>";
+		};
+		4AD832B11595757E504D3D4A /* ChalkWatch */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
+			path = ChalkWatch;
+			sourceTree = "<group>";
+		};
+		D54078A5460F40399D252907 /* Chalk */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
+			path = Chalk;
+			sourceTree = "<group>";
+		};
+		F8AB18A90AC40CD8928346E4 /* ChalkUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
+			path = ChalkUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		365FC1D182638CF03398FEA2 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				202FC693E711F34C67347244 /* ChalkCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3BE70BD348BE1973177C016D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4576B31414FD3DD5F83046F1 /* ChalkCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5A80195269356E8E88B5A763 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9DA2B757644B736D65C5BE32 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4FBA61B19EEB920E774C85D1 /* ChalkCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E13E50824482F4D5A501516D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6BB9970557AD38E9AB566780 /* ChalkCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		16BE2DDE37E3B072718A1979 /* watchOS */ = {
+			isa = PBXGroup;
+			children = (
+				82B7785FD9A73DBFF65F39FB /* Foundation.framework */,
+			);
+			name = watchOS;
+			sourceTree = "<group>";
+		};
+		68ABCEA2389804A2FF9AA1FB /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				7A9525C0DCCEC8C1A36C4453 /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		9B44BD6050FAF21EBE83C212 = {
+			isa = PBXGroup;
+			children = (
+				F5AA267CE1030035B75C36A2 /* Products */,
+				C725BBE69DCAEE7B9434483D /* Frameworks */,
+				D54078A5460F40399D252907 /* Chalk */,
+				15F88A829EEE7D9FB82F47DC /* ChalkWidgets */,
+				4AD832B11595757E504D3D4A /* ChalkWatch */,
+				140FE704FC59F9AD87C6597B /* ChalkTests */,
+				F8AB18A90AC40CD8928346E4 /* ChalkUITests */,
+				E51251A1F15A23076F83A7AC /* Config */,
+				202C9B97C6973B9373701F33 /* ChalkCore */,
+			);
+			sourceTree = "<group>";
+		};
+		C725BBE69DCAEE7B9434483D /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				68ABCEA2389804A2FF9AA1FB /* iOS */,
+				16BE2DDE37E3B072718A1979 /* watchOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		F5AA267CE1030035B75C36A2 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				90D44A5E31F7BC2AC31A6702 /* Chalk.app */,
+				0D0CFF402B88E59614908D31 /* ChalkWidgets.appex */,
+				C1806F083DE884F2C3DA931E /* ChalkWatch.app */,
+				D7264777829AB6F50C1918CA /* ChalkTests.xctest */,
+				0DD11F4D2E0AF167BF7D5E5A /* ChalkUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		151E5938EEC11E5A035B63EA /* ChalkTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6A4F02A82D65279A1D592ED7 /* Build configuration list for PBXNativeTarget "ChalkTests" */;
+			buildPhases = (
+				6E62FA39D5D1F6B15246DBEC /* Sources */,
+				E13E50824482F4D5A501516D /* Frameworks */,
+				457E7D7209ADDBF350F3A0D2 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D77A86C04C168AA9BFF44FD4 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				140FE704FC59F9AD87C6597B /* ChalkTests */,
+			);
+			name = ChalkTests;
+			packageProductDependencies = (
+				11F83A72C72DCC24D7A2CED0 /* ChalkCore */,
+			);
+			productName = ChalkTests;
+			productReference = D7264777829AB6F50C1918CA /* ChalkTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		41E21C759EE82582BED02CAD /* Chalk */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CA42CDBF6435846D5165DDDF /* Build configuration list for PBXNativeTarget "Chalk" */;
+			buildPhases = (
+				FFC724BDAE0A09D1FD7B7846 /* Sources */,
+				365FC1D182638CF03398FEA2 /* Frameworks */,
+				8E1A4301024153ADB7D9D9FD /* Resources */,
+				99192B4B3C9F8A9727BBB53A /* Embed Foundation Extensions */,
+				BEC35C380A36B29B096573E6 /* Embed Watch Content */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				65A16F4A3506F65847AD5594 /* PBXTargetDependency */,
+				3231ADC115ACD754BD47AE6E /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				D54078A5460F40399D252907 /* Chalk */,
+			);
+			name = Chalk;
+			packageProductDependencies = (
+				0A1D1BB9431FDD24A0BE9A56 /* ChalkCore */,
+			);
+			productName = Chalk;
+			productReference = 90D44A5E31F7BC2AC31A6702 /* Chalk.app */;
+			productType = "com.apple.product-type.application";
+		};
+		66024713091C292197BA1F84 /* ChalkUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CDAC8155190C0FCDA7ACFF15 /* Build configuration list for PBXNativeTarget "ChalkUITests" */;
+			buildPhases = (
+				A46DC03CE63455BD4448CE33 /* Sources */,
+				5A80195269356E8E88B5A763 /* Frameworks */,
+				5ACD4339B3B9A6F7E1C50BD9 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BFA45962E1E6D6158F947675 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				F8AB18A90AC40CD8928346E4 /* ChalkUITests */,
+			);
+			name = ChalkUITests;
+			productName = ChalkUITests;
+			productReference = 0DD11F4D2E0AF167BF7D5E5A /* ChalkUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		841CF9EF7C1ACFC7F996589C /* ChalkWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 075ED9D572CEA9A935725C70 /* Build configuration list for PBXNativeTarget "ChalkWidgets" */;
+			buildPhases = (
+				515845F06878E5757543C566 /* Sources */,
+				3BE70BD348BE1973177C016D /* Frameworks */,
+				941FFBA57F877440EE20A00B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				15F88A829EEE7D9FB82F47DC /* ChalkWidgets */,
+			);
+			name = ChalkWidgets;
+			packageProductDependencies = (
+				4154F3E924336B5EB13062C0 /* ChalkCore */,
+			);
+			productName = ChalkWidgets;
+			productReference = 0D0CFF402B88E59614908D31 /* ChalkWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		FF1E3386389C666B5967B505 /* ChalkWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3EFDB32C6552B577A9385A73 /* Build configuration list for PBXNativeTarget "ChalkWatch" */;
+			buildPhases = (
+				8AC2ECC5319244EF1CD45D81 /* Sources */,
+				9DA2B757644B736D65C5BE32 /* Frameworks */,
+				D540897F044413543C9B8A05 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				4AD832B11595757E504D3D4A /* ChalkWatch */,
+			);
+			name = ChalkWatch;
+			packageProductDependencies = (
+				F2D9B474FF7B7D75309A107B /* ChalkCore */,
+			);
+			productName = ChalkWatch;
+			productReference = C1806F083DE884F2C3DA931E /* ChalkWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B1BDFC403417D136833DCE0D /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 2730;
+				LastUpgradeCheck = 2730;
+				TargetAttributes = {
+					151E5938EEC11E5A035B63EA = {
+						TestTargetID = 41E21C759EE82582BED02CAD;
+					};
+					66024713091C292197BA1F84 = {
+						TestTargetID = 41E21C759EE82582BED02CAD;
+					};
+				};
+			};
+			buildConfigurationList = B64968DA26DE86A5BBB818FE /* Build configuration list for PBXProject "Chalk" */;
+			compatibilityVersion = "Xcode 16.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 9B44BD6050FAF21EBE83C212;
+			minimizedProjectReferenceProxies = 0;
+			packageReferences = (
+				E4EBF040691D25E5F2A11115 /* XCLocalSwiftPackageReference "ChalkCore" */,
+			);
+			preferredProjectObjectVersion = 100;
+			productRefGroup = F5AA267CE1030035B75C36A2 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				41E21C759EE82582BED02CAD /* Chalk */,
+				841CF9EF7C1ACFC7F996589C /* ChalkWidgets */,
+				FF1E3386389C666B5967B505 /* ChalkWatch */,
+				151E5938EEC11E5A035B63EA /* ChalkTests */,
+				66024713091C292197BA1F84 /* ChalkUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		457E7D7209ADDBF350F3A0D2 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5ACD4339B3B9A6F7E1C50BD9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8E1A4301024153ADB7D9D9FD /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		941FFBA57F877440EE20A00B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D540897F044413543C9B8A05 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		515845F06878E5757543C566 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6E62FA39D5D1F6B15246DBEC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8AC2ECC5319244EF1CD45D81 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A46DC03CE63455BD4448CE33 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FFC724BDAE0A09D1FD7B7846 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		3231ADC115ACD754BD47AE6E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = ChalkWatch;
+			target = FF1E3386389C666B5967B505 /* ChalkWatch */;
+			targetProxy = 9D197EA4C6E3F9CD07E0077C /* PBXContainerItemProxy */;
+		};
+		65A16F4A3506F65847AD5594 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = ChalkWidgets;
+			target = 841CF9EF7C1ACFC7F996589C /* ChalkWidgets */;
+			targetProxy = 96F3C57AC6C6C060990AE3DC /* PBXContainerItemProxy */;
+		};
+		BFA45962E1E6D6158F947675 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = Chalk;
+			target = 41E21C759EE82582BED02CAD /* Chalk */;
+			targetProxy = C7315CDC728D00118D62DBEA /* PBXContainerItemProxy */;
+		};
+		D77A86C04C168AA9BFF44FD4 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = Chalk;
+			target = 41E21C759EE82582BED02CAD /* Chalk */;
+			targetProxy = F270257DBD36E21D0A2EA60B /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		015B076566E5A9F0BEF86F88 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Chalk.entitlements;
+				INFOPLIST_FILE = "Config/Chalk-Info.plist";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Chalk can show your body weight next to your workouts.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Chalk can save your finished workouts to Apple Health.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.bitforger.chalk;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		049222C537BD6B472A6B6EE7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = dev.bitforger.chalk.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Chalk;
+			};
+			name = Release;
+		};
+		07A6216624C15B794EA28786 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Chalk.entitlements;
+				INFOPLIST_FILE = "Config/Chalk-Info.plist";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Chalk can show your body weight next to your workouts.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Chalk can save your finished workouts to Apple Health.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.bitforger.chalk;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		07DC568AB92636FDB231A7CC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = MPPPZ6U5V9;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Release;
+		};
+		367B2008EABD0EE7C6BA528A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/ChalkWatch.entitlements;
+				INFOPLIST_FILE = "Config/ChalkWatch-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Chalk;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Chalk can show your heart rate and energy burned during a workout.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Chalk can save your finished workouts to Apple Health.";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = dev.bitforger.chalk;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.bitforger.chalk.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Debug;
+		};
+		5B7A2FE4E131BC3D95804D00 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				PRODUCT_BUNDLE_IDENTIFIER = dev.bitforger.chalk.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Chalk.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Chalk";
+			};
+			name = Debug;
+		};
+		7152A01973E69DE00E3C43CA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				PRODUCT_BUNDLE_IDENTIFIER = dev.bitforger.chalk.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Chalk.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Chalk";
+			};
+			name = Release;
+		};
+		79D8C853DD3417F0382322DB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = MPPPZ6U5V9;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Debug;
+		};
+		C7D2C55CA72568F373A15E09 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = dev.bitforger.chalk.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Chalk;
+			};
+			name = Debug;
+		};
+		DACFA963D1006EF9E88C3B42 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/ChalkWidgets.entitlements;
+				INFOPLIST_FILE = "Config/ChalkWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Chalk;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.bitforger.chalk.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		E7CCACE2F7367EF42DDCFF9F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/ChalkWatch.entitlements;
+				INFOPLIST_FILE = "Config/ChalkWatch-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Chalk;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Chalk can show your heart rate and energy burned during a workout.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Chalk can save your finished workouts to Apple Health.";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = dev.bitforger.chalk;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.bitforger.chalk.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Release;
+		};
+		EDDB372C8AFC407492F8A14D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/ChalkWidgets.entitlements;
+				INFOPLIST_FILE = "Config/ChalkWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Chalk;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.bitforger.chalk.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		075ED9D572CEA9A935725C70 /* Build configuration list for PBXNativeTarget "ChalkWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DACFA963D1006EF9E88C3B42 /* Release */,
+				EDDB372C8AFC407492F8A14D /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		3EFDB32C6552B577A9385A73 /* Build configuration list for PBXNativeTarget "ChalkWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E7CCACE2F7367EF42DDCFF9F /* Release */,
+				367B2008EABD0EE7C6BA528A /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		6A4F02A82D65279A1D592ED7 /* Build configuration list for PBXNativeTarget "ChalkTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7152A01973E69DE00E3C43CA /* Release */,
+				5B7A2FE4E131BC3D95804D00 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B64968DA26DE86A5BBB818FE /* Build configuration list for PBXProject "Chalk" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				79D8C853DD3417F0382322DB /* Debug */,
+				07DC568AB92636FDB231A7CC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CA42CDBF6435846D5165DDDF /* Build configuration list for PBXNativeTarget "Chalk" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				015B076566E5A9F0BEF86F88 /* Release */,
+				07A6216624C15B794EA28786 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CDAC8155190C0FCDA7ACFF15 /* Build configuration list for PBXNativeTarget "ChalkUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				049222C537BD6B472A6B6EE7 /* Release */,
+				C7D2C55CA72568F373A15E09 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		E4EBF040691D25E5F2A11115 /* XCLocalSwiftPackageReference "ChalkCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/ChalkCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		0A1D1BB9431FDD24A0BE9A56 /* ChalkCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ChalkCore;
+		};
+		11F83A72C72DCC24D7A2CED0 /* ChalkCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ChalkCore;
+		};
+		4154F3E924336B5EB13062C0 /* ChalkCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ChalkCore;
+		};
+		F2D9B474FF7B7D75309A107B /* ChalkCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ChalkCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = B1BDFC403417D136833DCE0D /* Project object */;
+}
