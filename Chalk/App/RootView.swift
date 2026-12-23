@@ -14,19 +14,9 @@ struct RootView: View {
             Tab("Exercises", systemImage: "list.bullet", value: AppTab.exercises) { ExercisesView() }
             Tab("Settings", systemImage: "gearshape", value: AppTab.settings) { SettingsView() }
         }
-        .preferredColorScheme(settings.appearance.colorScheme)
+        .background { WindowAppearance(appearance: settings.appearance) }
         .onOpenURL(perform: router.open)
         .fullScreenCover(isPresented: .constant(!settings.hasFinishedOnboarding)) { OnboardingView() }
-    }
-}
-
-extension Appearance {
-    var colorScheme: ColorScheme? {
-        switch self {
-        case .system: nil
-        case .light: .light
-        case .dark: .dark
-        }
     }
 }
 
