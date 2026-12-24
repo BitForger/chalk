@@ -4,6 +4,7 @@ import SwiftUI
 
 @main
 struct ChalkApp: App {
+    @Environment(\.scenePhase) private var scenePhase
     @State private var launch = Result { try AppModel.launch() }
 
     var body: some Scene {
@@ -18,6 +19,10 @@ struct ChalkApp: App {
                     .environment(model.restTimer)
                     .environment(model.router)
                     .modelContainer(model.container)
+                    .onChange(of: scenePhase) {
+                        // The user was told when the change first failed to save.
+                        if scenePhase != .active { try? model.session.saveIfNeeded() }
+                    }
             case .failure(let error):
                 // Never delete the store to recover. The user's history may still be in it.
                 ContentUnavailableView {
