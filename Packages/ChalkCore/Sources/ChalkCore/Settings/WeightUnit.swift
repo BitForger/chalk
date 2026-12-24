@@ -7,7 +7,8 @@ public enum WeightUnit: String, Codable, Sendable, CaseIterable, Identifiable {
     public static let kilogramsPerPound = 0.45359237
 
     public static func preferred(for locale: Locale = .current) -> WeightUnit {
-        locale.measurementSystem == .metric ? .kilograms : .pounds
+        // The UK measurement system is mixed, but its gyms use kilograms.
+        locale.measurementSystem == .us ? .pounds : .kilograms
     }
 
     public var symbol: String { self == .kilograms ? "kg" : "lb" }

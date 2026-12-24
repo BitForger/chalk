@@ -14,8 +14,18 @@ public final class ExerciseLibrary {
     @ObservationIgnored private let context: ModelContext
     @ObservationIgnored private let catalog: ExerciseCatalog
 
-    public init(context: ModelContext, catalog: ExerciseCatalog = .bundled) throws {
+    @ObservationIgnored private let save: (ModelContext) throws -> Void
+
+    public convenience init(context: ModelContext, catalog: ExerciseCatalog = .bundled) throws {
+        try self.init(context: context, catalog: catalog) { try $0.save() }
+    }
+
+    /// Tests pass their own `save` to make it fail.
+    init(
+        context: ModelContext, catalog: ExerciseCatalog = .bundled, save: @escaping (ModelContext) throws -> Void
+    ) throws {
         self.context = context
+        self.save = save
         self.catalog = catalog
         try reload()
     }
@@ -65,12 +75,12 @@ public final class ExerciseLibrary {
     public func setNote(_ value: String, for id: String) throws { try update(id) { $0.note = value } }
 
     private func update(_ id: String, _ change: (ExercisePreference) -> Void) throws {
-        try commit {
-            let preference = preferences[id] ?? ExercisePreference(exerciseID: id)
-            if preference.modelContext == nil { context.insert(preference) }
-            change(preference)
-            preference.updatedAt = .now
-        }
+        let preference = preferences[id] ?? ExercisePreference(exerciseID: id)
+        if preference.modelContext == nil { context.insert(preference) }
+        change(preference)
+        preference.updatedAt = .now
+        preferences[id] = preference
+        try commit()
     }
 
     // MARK: Custom exercises
@@ -78,26 +88,34 @@ public final class ExerciseLibrary {
     /// Creates or updates a custom exercise. Pass the ID of an existing one to update it.
     @discardableResult
     public func saveCustom(_ definition: ExerciseDefinition) throws -> ExerciseDefinition {
-        var savedID = definition.id
-        try commit {
-            let model = try customModel(definition.id) ?? CustomExercise(name: definition.name)
-            if model.modelContext == nil { context.insert(model) }
-            model.name = definition.name.trimmingCharacters(in: .whitespacesAndNewlines)
-            model.primaryMusclesRaw = definition.primaryMuscles.map(\.rawValue)
-            model.secondaryMusclesRaw = definition.secondaryMuscles.map(\.rawValue)
-            model.equipmentRaw = definition.equipment.rawValue
-            model.trackingRaw = definition.tracking.rawValue
-            model.instructions = definition.instructions.joined(separator: "\n")
-            savedID = model.exerciseID
+        let existing = try customModel(definition.id)
+        let model = existing ?? CustomExercise(name: definition.name)
+        if existing == nil { context.insert(model) }
+        model.name = definition.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        model.primaryMusclesRaw = definition.primaryMuscles.map(\.rawValue)
+        model.secondaryMusclesRaw = definition.secondaryMuscles.map(\.rawValue)
+        model.equipmentRaw = definition.equipment.rawValue
+        model.trackingRaw = definition.tracking.rawValue
+        model.instructions = definition.instructions.joined(separator: "\n")
+        do {
+            try commit()
+        } catch {
+            // Without this, trying again would create the exercise twice.
+            if existing == nil { context.delete(model) }
+            try reload()
+            throw error
         }
-        return byID[savedID] ?? definition
+        try reload()
+        return byID[model.exerciseID] ?? definition
     }
 
     /// Deletes the exercise only. Workouts that used it keep their sets and its name.
     public func deleteCustom(_ id: String) throws {
-        try commit {
-            if let model = try customModel(id) { context.delete(model) }
-        }
+        guard let model = try customModel(id) else { return }
+        context.delete(model)
+        let result = Result { try commit() }
+        try reload()
+        try result.get()
     }
 
     private func customModel(_ id: String) throws -> CustomExercise? {
@@ -106,15 +124,8 @@ public final class ExerciseLibrary {
         return try context.fetch(descriptor).first
     }
 
-    private func commit(_ change: () throws -> Void) throws {
-        do {
-            try change()
-            try context.save()
-        } catch {
-            context.rollback()
-            try? reload()
-            throw error
-        }
-        try reload()
+    /// Saves. A change that cannot be saved stays in memory; see `WorkoutSessionStore` for why.
+    private func commit() throws {
+        do { try save(context) } catch { throw SaveError(underlying: error) }
     }
 }
