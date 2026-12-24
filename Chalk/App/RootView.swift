@@ -16,6 +16,7 @@ struct RootView: View {
         }
         .preferredColorScheme(settings.appearance.colorScheme)
         .onOpenURL(perform: router.open)
+        .opensTransferFiles()
         .fullScreenCover(isPresented: .constant(!settings.hasFinishedOnboarding)) { OnboardingView() }
     }
 }
