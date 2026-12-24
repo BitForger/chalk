@@ -1,0 +1,191 @@
+import ChalkCore
+import Foundation
+import SwiftData
+import Testing
+@testable import Chalk
+
+@MainActor @Suite struct WorkoutEditorTests {
+    let app: AppModel
+    let workout: Workout
+    let editor: WorkoutEditor
+
+    init() throws {
+        let settings = AppSettings(defaults: UserDefaults(suiteName: "chalk.tests.\(UUID())"))
+        settings.weightUnit = .pounds
+        app = try AppModel(container: ChalkStore.inMemory(), settings: settings)
+        workout = try app.session.startEmpty(title: "Test")
+        editor = WorkoutEditor(
+            workout: workout, session: app.session, library: app.library, settings: settings, restTimer: app.restTimer)
+    }
+
+    @discardableResult
+    private func add(_ id: String) throws -> WorkoutExercise {
+        editor.add([try #require(app.library.definition(for: id))])
+        return try #require(workout.orderedExercises.last)
+    }
+
+    private func savedSets() throws -> [WorkoutSet] {
+        try ModelContext(app.container).fetch(FetchDescriptor<WorkoutSet>(sortBy: [SortDescriptor(\.sortIndex)]))
+    }
+
+    private func logEarlier(_ id: String, weight: Double, reps: Int) throws {
+        let context = app.container.mainContext
+        let earlier = Workout(title: "Earlier", startedAt: .now - 86_400, endedAt: .now - 80_000)
+        context.insert(earlier)
+        let exercise = WorkoutExercise(exerciseID: id, exerciseName: id)
+        exercise.workout = earlier
+        WorkoutSet(weightKilograms: weight, reps: reps, completedAt: .now - 82_000).exercise = exercise
+        try context.save()
+        editor.loadHistory()
+    }
+
+    @Test func typedValuesAreSavedWhenFocusMoves() throws {
+        let set = try add("Barbell_Squat").orderedSets[0]
+        editor.type("135", in: .set(set.id, .weight))
+        editor.type("5", in: .set(set.id, .reps))
+        #expect(abs(try #require(savedSets()[0].weightKilograms) - 61.2349) < 0.001)
+        #expect(try savedSets()[0].reps == nil)
+        editor.flush()
+        #expect(try savedSets()[0].reps == 5)
+    }
+
+    @Test func typedValuesAreSavedAfterAPause() async throws {
+        let set = try add("Barbell_Squat").orderedSets[0]
+        editor.type("8", in: .set(set.id, .reps))
+        try await Task.sleep(for: .seconds(1.5))
+        #expect(try savedSets()[0].reps == 8)
+    }
+
+    @Test func visitingAFieldNeverRewritesItsValue() throws {
+        let set = try add("Barbell_Squat").orderedSets[0]
+        try app.session.edit(workout) { _ in set.weightKilograms = 60 }
+        editor.focusChanged(to: .set(set.id, .weight))
+        #expect(editor.draft == "132.28")
+        editor.type("132.28", in: .set(set.id, .weight))
+        editor.focusChanged(to: nil)
+        #expect(set.weightKilograms == 60)
+    }
+
+    @Test func tickingFillsSuggestionsAndStartsTheRest() throws {
+        try logEarlier("Barbell_Squat", weight: 80, reps: 5)
+        let exercise = try add("Barbell_Squat")
+        editor.setRestSeconds(75, for: exercise)
+        let set = exercise.orderedSets[0]
+        #expect(editor.toggle(set, in: exercise) == nil)
+        #expect(set.isCompleted && set.weightKilograms == 80 && set.reps == 5)
+        #expect(app.restTimer.duration == 75)
+        app.restTimer.stop()
+        _ = editor.toggle(set, in: exercise)
+        #expect(!set.isCompleted)
+        #expect(!app.restTimer.isRunning())
+    }
+
+    @Test func tickingAnEmptySetAsksForItsNumbers() throws {
+        let exercise = try add("Barbell_Squat")
+        let set = exercise.orderedSets[0]
+        #expect(editor.toggle(set, in: exercise) == .set(set.id, .reps))
+        #expect(!set.isCompleted)
+        #expect(!app.restTimer.isRunning())
+    }
+
+    @Test func setsWithoutHistorySuggestTheSetAbove() throws {
+        let exercise = try add("Barbell_Squat")
+        editor.addSet(to: exercise)
+        let sets = exercise.orderedSets
+        #expect(editor.suggestion(for: .reps, in: sets[1]) == nil)
+        editor.type("6", in: .set(sets[0].id, .reps))
+        editor.flush()
+        #expect(editor.suggestion(for: .reps, in: sets[1]) == 6)
+        try app.session.edit(workout) { _ in (sets[1].targetRepsLower, sets[1].targetRepsUpper) = (8, 8) }
+        #expect(editor.suggestion(for: .reps, in: sets[1]) == 8)
+    }
+
+    @Test func automaticRestCanBeOff() throws {
+        app.settings.startsRestAutomatically = false
+        let exercise = try add("Pullups")
+        editor.type("8", in: .set(exercise.orderedSets[0].id, .reps))
+        _ = editor.toggle(exercise.orderedSets[0], in: exercise)
+        #expect(exercise.orderedSets[0].isCompleted)
+        #expect(!app.restTimer.isRunning())
+    }
+
+    @Test func recordsCountEarlierSetsOfTheSameWorkout() throws {
+        try logEarlier("Barbell_Squat", weight: 80, reps: 5)
+        let exercise = try add("Barbell_Squat")
+        for (index, pounds) in ["200", "190"].enumerated() {
+            if index > 0 { editor.addSet(to: exercise) }
+            let set = exercise.orderedSets[index]
+            editor.type(pounds, in: .set(set.id, .weight))
+            editor.type("1", in: .set(set.id, .reps))
+            _ = editor.toggle(set, in: exercise)
+        }
+        let sets = exercise.orderedSets
+        // 200 lb beats the earlier 80 kg. 190 lb would too, but not the 200 lb just done.
+        #expect(editor.records[sets[0].id] == [.heaviestWeight])
+        #expect(editor.records[sets[1].id] == nil)
+        let summary = try #require(editor.finish())
+        #expect(summary.setCount == 2)
+        #expect(summary.records.map(\.kinds) == [[.heaviestWeight]])
+        #expect(app.session.active == nil)
+    }
+
+    @Test func copyingPreviousReplacesTheDraft() throws {
+        try logEarlier("Barbell_Squat", weight: 80, reps: 5)
+        let exercise = try add("Barbell_Squat")
+        let set = exercise.orderedSets[0]
+        editor.type("9", in: .set(set.id, .reps))
+        editor.copyPrevious(try #require(editor.previousSet(for: exercise, at: 0)), to: set, style: .weightAndReps)
+        #expect(editor.draft == "5")
+        editor.focusChanged(to: nil)
+        #expect(set.reps == 5 && set.weightKilograms == 80)
+    }
+
+    @Test func nextSkipsCompletedSets() throws {
+        let squat = try add("Barbell_Squat")
+        editor.addSet(to: squat)
+        let plank = try add("Plank")
+        let sets = squat.orderedSets
+        try app.session.setCompleted(true, sets[1])
+        editor.focusChanged(to: .set(sets[0].id, .weight))
+        #expect(editor.nextField == .set(sets[0].id, .reps))
+        editor.focusChanged(to: .set(sets[0].id, .reps))
+        #expect(editor.nextField == .set(plank.orderedSets[0].id, .duration))
+        editor.focusChanged(to: .set(plank.orderedSets[0].id, .duration))
+        #expect(editor.nextField == nil)
+    }
+
+    @Test func finishingWithNothingLoggedReportsIt() throws {
+        try add("Barbell_Squat")
+        #expect(editor.finish() == nil)
+        #expect(editor.error as? SessionError == .nothingLogged)
+        #expect(app.session.active === workout)
+    }
+
+    @Test func typingAfterDiscardIsIgnored() throws {
+        let set = try add("Barbell_Squat").orderedSets[0]
+        editor.type("5", in: .set(set.id, .reps))
+        editor.discard()
+        #expect(editor.flush())
+        #expect(editor.error == nil)
+        #expect(app.session.active == nil)
+    }
+
+    @Test func supersetsJoinMoveAndSplit() throws {
+        for id in ["Barbell_Squat", "Pullups", "Plank"] { try add(id) }
+        func positions() -> [Int] {
+            let all = WorkoutSupersets.positions(workout.orderedExercises)
+            return workout.orderedExercises.map { all[$0.id]?.index ?? -1 }
+        }
+        editor.joinWithNext(workout.orderedExercises[0])
+        #expect(positions() == [0, 1, -1])
+        editor.joinWithNext(workout.orderedExercises[1])
+        #expect(positions() == [0, 1, 2])
+        editor.leaveSuperset(workout.orderedExercises[1])
+        #expect(positions() == [-1, -1, -1])
+        #expect(workout.orderedExercises.allSatisfy { $0.supersetID == nil })
+        editor.joinWithNext(workout.orderedExercises[0])
+        editor.moveExercises(from: [1], to: 3)
+        #expect(positions() == [-1, -1, -1])
+        #expect(workout.orderedExercises.allSatisfy { $0.supersetID == nil })
+    }
+}

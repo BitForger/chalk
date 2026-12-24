@@ -1,0 +1,57 @@
+import ChalkCore
+import SwiftUI
+
+/// One exercise of the live workout with all its sets.
+struct ActiveExerciseSection: View {
+    let exercise: WorkoutExercise
+    let superset: WorkoutSupersets.Position?
+    let canJoinNext: Bool
+    let editor: WorkoutEditor
+    let focus: FocusState<WorkoutEntryField?>.Binding
+    let onReorder: () -> Void
+    let onShowPlates: (PlateCalculatorTarget) -> Void
+
+    @Environment(ExerciseLibrary.self) private var library
+    @State private var isAddingNote = false
+
+    var body: some View {
+        let definition = library.definition(for: exercise)
+        let sets = exercise.orderedSets
+        Section {
+            VStack(alignment: .leading) {
+                ActiveExerciseHeader(
+                    exercise: exercise, definition: definition, superset: superset, canJoinNext: canJoinNext,
+                    editor: editor, onReorder: onReorder, onAddNote: addNote)
+                if isAddingNote || !exercise.notes.isEmpty {
+                    WorkoutTextField(
+                        prompt: "Exercise Notes", field: .exerciseNotes(exercise.id), stored: exercise.notes,
+                        editor: editor, focus: focus)
+                        .font(.subheadline)
+                }
+                SetColumnTitles(style: definition.tracking, format: editor.format)
+            }
+            .listRowSeparator(.hidden)
+            ForEach(Array(sets.enumerated()), id: \.element.id) { index, set in
+                ActiveSetRow(
+                    set: set, exercise: exercise, index: index, number: number(of: index, in: sets),
+                    definition: definition, editor: editor, focus: focus, onShowPlates: onShowPlates)
+            }
+            .listRowSeparator(.hidden)
+            Button("Add Set", systemImage: "plus") { editor.addSet(to: exercise) }
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 8))
+        .listRowBackground(SupersetRowBackground(isGrouped: superset != nil))
+    }
+
+    /// Warm-ups are not counted, so the first working set is always 1.
+    private func number(of index: Int, in sets: [WorkoutSet]) -> Int {
+        sets[...index].count { $0.kind != .warmUp }
+    }
+
+    private func addNote() {
+        isAddingNote = true
+        // The field has to be on screen before it can take focus.
+        Task { focus.wrappedValue = .exerciseNotes(exercise.id) }
+    }
+}

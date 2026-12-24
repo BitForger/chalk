@@ -1,0 +1,407 @@
+import ChalkCore
+import Foundation
+import Observation
+
+/// The state behind the live workout screen.
+///
+/// Typing only changes `draft`, which just the focused field reads, so the rest of the screen stays still.
+/// The typed values are saved a second after the last keystroke, when the field loses focus, before any
+/// other change, and when the app leaves the foreground.
+@Observable
+final class WorkoutEditor {
+    let workout: Workout
+    var error: (any Error)?
+    private(set) var focused: WorkoutEntryField?
+    private(set) var draft = ""
+    /// Records broken so far, by set ID.
+    private(set) var records: [UUID: [RecordKind]] = [:]
+    /// The record to announce. Replaced by the next one, cleared by the view.
+    var announcement: RecordAnnouncement?
+    /// Goes up with every completed set. Drives the haptics.
+    private(set) var completions = 0
+    /// Text that could not be saved yet, so its field keeps showing it.
+    private var unsaved: [WorkoutEntryField: String] = [:]
+    private var previous: [String: [LoggedSetValues]] = [:]
+
+    @ObservationIgnored private var pending: [WorkoutEntryField: Edit] = [:]
+    @ObservationIgnored private var earlierRecords: [String: ExerciseRecords] = [:]
+    @ObservationIgnored private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private let session: WorkoutSessionStore
+    @ObservationIgnored private let library: ExerciseLibrary
+    @ObservationIgnored private let settings: AppSettings
+    @ObservationIgnored private let restTimer: RestTimer
+
+    struct RecordAnnouncement: Identifiable, Equatable {
+        let id = UUID()
+        let exerciseName: String
+        let kinds: [RecordKind]
+    }
+
+    private struct Edit {
+        let text: String
+        let change: Change
+
+        enum Change {
+            case text(String)
+            case number(Double?, SetEntryValue)
+        }
+    }
+
+    init(
+        workout: Workout, session: WorkoutSessionStore, library: ExerciseLibrary,
+        settings: AppSettings, restTimer: RestTimer
+    ) {
+        self.workout = workout
+        self.session = session
+        self.library = library
+        self.settings = settings
+        self.restTimer = restTimer
+    }
+
+    var format: SetEntryFormat { SetEntryFormat(weightUnit: settings.weightUnit) }
+
+    // MARK: Typing
+
+    /// What a field shows. `stored` is its saved value as text.
+    func text(for field: WorkoutEntryField, stored: String) -> String {
+        focused == field ? draft : unsaved[field] ?? stored
+    }
+
+    func focusChanged(to field: WorkoutEntryField?) {
+        guard field != focused else { return }
+        flush()
+        focused = field
+        draft = field.map { unsaved[$0] ?? storedText(for: $0) } ?? ""
+    }
+
+    func type(_ text: String, in field: WorkoutEntryField) {
+        focusChanged(to: field)
+        guard text != draft else { return }
+        draft = text
+        guard let value = field.setValue else { return schedule(.text(text), for: field) }
+        switch format.parse(format.typed(text, for: value), for: value) {
+        case .empty: schedule(.number(nil, value), for: field)
+        case .number(let number): schedule(.number(number, value), for: field)
+        case .invalid: break
+        }
+    }
+
+    /// Lays out a time as `1:30` while it is typed. Called after the field has updated, because a text field
+    /// ignores a different text that comes back while it is handing over its own.
+    func tidyDraft() {
+        guard let value = focused?.setValue else { return }
+        let tidy = format.typed(draft, for: value)
+        if tidy != draft { draft = tidy }
+    }
+
+    /// The minus and plus buttons above the keyboard. An empty field starts from its suggestion.
+    func step(up: Bool) {
+        guard let focused, let value = focused.setValue, let set = set(for: focused) else { return }
+        let current: Double? = switch format.parse(draft, for: value) {
+        case .number(let number): pendingNumber(for: focused) ?? value.stored(in: set) ?? number
+        case .empty, .invalid: suggestion(for: value, in: set)
+        }
+        let number = format.stepped(current, for: value, up: up)
+        draft = format.text(number, for: value)
+        schedule(.number(number, value), for: focused)
+    }
+
+    private func pendingNumber(for field: WorkoutEntryField) -> Double? {
+        if case .number(let number, _) = pending[field]?.change { number } else { nil }
+    }
+
+    private func schedule(_ change: Edit.Change, for field: WorkoutEntryField) {
+        pending[field] = Edit(text: draft, change: change)
+        saveTask?.cancel()
+        saveTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            if !Task.isCancelled { self?.flush() }
+        }
+    }
+
+    /// Saves everything typed so far. On failure the text is kept and tried again at the next change.
+    @discardableResult
+    func flush() -> Bool {
+        saveTask?.cancel()
+        guard !pending.isEmpty else { return true }
+        guard !workout.isDeleted, workout.modelContext != nil else {
+            pending = [:]
+            return true
+        }
+        do {
+            try session.edit(workout) { _ in
+                for (field, edit) in pending { apply(edit.change, to: field) }
+            }
+            pending = [:]
+            if !unsaved.isEmpty { unsaved = [:] }
+            refreshRecords()
+            return true
+        } catch {
+            unsaved = pending.mapValues(\.text)
+            self.error = error
+            return false
+        }
+    }
+
+    private func apply(_ change: Edit.Change, to field: WorkoutEntryField) {
+        switch (field, change) {
+        case (.title, .text(let text)): workout.title = text
+        case (.notes, .text(let text)): workout.notes = text
+        case (.exerciseNotes(let id), .text(let text)):
+            workout.exercises?.first { $0.id == id }?.notes = text
+        case (.set, .number(let number, let value)):
+            if let set = set(for: field) { value.store(number, in: set) }
+        default: break
+        }
+    }
+
+    private func set(for field: WorkoutEntryField) -> WorkoutSet? {
+        guard let id = field.setID else { return nil }
+        for exercise in workout.exercises ?? [] {
+            if let set = exercise.sets?.first(where: { $0.id == id }) { return set }
+        }
+        return nil
+    }
+
+    private func storedText(for field: WorkoutEntryField) -> String {
+        switch field {
+        case .title: workout.title
+        case .notes: workout.notes
+        case .exerciseNotes(let id): workout.exercises?.first { $0.id == id }?.notes ?? ""
+        case .set(_, let value): set(for: field).map { format.text(value.stored(in: $0), for: value) } ?? ""
+        }
+    }
+
+    // MARK: Moving between fields
+
+    /// The field after the focused one, skipping sets that are already done.
+    var nextField: WorkoutEntryField? {
+        guard let focused, let setID = focused.setID else { return nil }
+        let fields = workout.orderedExercises.flatMap { exercise in
+            let values = SetEntryValue.shown(for: library.definition(for: exercise).tracking)
+            return exercise.orderedSets
+                .filter { !$0.isCompleted || $0.id == setID }
+                .flatMap { set in values.map { WorkoutEntryField.set(set.id, $0) } }
+        }
+        guard let index = fields.firstIndex(of: focused), index + 1 < fields.count else { return nil }
+        return fields[index + 1]
+    }
+
+    /// The weight to open the plate calculator with, when the focused field is a weight on a plate-loaded exercise.
+    var focusedPlateWeight: Double? {
+        guard let focused, focused.setValue == .weight, let set = set(for: focused), let exercise = set.exercise,
+              Self.usesPlates(library.definition(for: exercise)) else { return nil }
+        if case .number(let kilograms) = format.parse(draft, for: .weight) { return kilograms }
+        return suggestion(for: .weight, in: set)
+    }
+
+    static func usesPlates(_ definition: ExerciseDefinition) -> Bool {
+        definition.tracking == .weightAndReps
+            && [.barbell, .ezBar, .machine, .other].contains(definition.equipment)
+    }
+
+    // MARK: History
+
+    /// Reads earlier performances again. Call when the screen appears, since history may have been edited.
+    func loadHistory() {
+        do {
+            previous = [:]
+            earlierRecords = [:]
+            for id in Set((workout.exercises ?? []).map(\.exerciseID)) { try loadHistory(for: id) }
+            refreshRecords()
+        } catch {
+            self.error = error
+        }
+    }
+
+    private func loadHistory(for exerciseID: String) throws {
+        guard previous[exerciseID] == nil else { return }
+        let history = WorkoutHistory(context: session.context)
+        earlierRecords[exerciseID] = try history.records(for: exerciseID)
+        previous[exerciseID] = try history.previousSets(for: exerciseID).map(LoggedSetValues.init)
+    }
+
+    /// The set at the same position the last time this exercise was done.
+    func previousSet(for exercise: WorkoutExercise, at index: Int) -> LoggedSetValues? {
+        guard let sets = previous[exercise.exerciseID], sets.indices.contains(index) else { return nil }
+        return sets[index]
+    }
+
+    /// The number shown in grey in an empty field, and used if the set is ticked without typing one.
+    func suggestion(for value: SetEntryValue, in set: WorkoutSet) -> Double? {
+        guard let exercise = set.exercise, let index = exercise.orderedSets.firstIndex(where: { $0 === set })
+        else { return nil }
+        return suggestion(for: value, in: set, previous: previousSet(for: exercise, at: index))
+    }
+
+    /// An exact target comes first, then the last performance, then the set above in this workout.
+    func suggestion(for value: SetEntryValue, in set: WorkoutSet, previous: LoggedSetValues?) -> Double? {
+        if value == .reps, let lower = set.targetRepsLower, lower == set.targetRepsUpper { return Double(lower) }
+        if let previous { return previous[value] }
+        let above = set.exercise?.orderedSets.last {
+            $0.sortIndex < set.sortIndex && $0.kind != .warmUp && value.stored(in: $0) != nil
+        }
+        if let above { return value.stored(in: above) }
+        return value == .reps ? (set.targetRepsLower ?? set.targetRepsUpper).map(Double.init) : nil
+    }
+
+    private func refreshRecords() {
+        let new = WorkoutRecordBook.broken(in: workout, earlier: earlierRecords)
+        if new != records { records = new }
+    }
+
+    // MARK: Changes
+
+    /// Saves typed values first, then makes a change and brings everything shown up to date.
+    @discardableResult
+    private func perform(_ change: () throws -> Void) -> Bool {
+        guard flush() else { return false }
+        do {
+            try change()
+            if let focused {
+                let stored = storedText(for: focused)
+                if stored != draft { draft = stored }
+            }
+            refreshRecords()
+            return true
+        } catch {
+            self.error = error
+            return false
+        }
+    }
+
+    /// Ticks or unticks a set. Empty fields take their suggestions.
+    /// - Returns: the field to fill in first, when there is nothing to log yet.
+    func toggle(_ set: WorkoutSet, in exercise: WorkoutExercise) -> WorkoutEntryField? {
+        if set.isCompleted {
+            perform { try session.setCompleted(false, set) }
+            return nil
+        }
+        guard flush() else { return nil }
+        let definition = library.definition(for: exercise)
+        let values = SetEntryValue.shown(for: definition.tracking)
+        let filled = values.map { ($0, $0.stored(in: set) ?? suggestion(for: $0, in: set)) }
+        // Weight alone, or nothing at all, is not a finished set.
+        guard filled.contains(where: { $0.0 != .weight && $0.1 != nil }) else {
+            return values.first { $0 != .weight }.map { .set(set.id, $0) }
+        }
+        let saved = perform {
+            try session.edit(workout) { _ in
+                for (value, number) in filled where value.stored(in: set) == nil { value.store(number, in: set) }
+                set.completedAt = .now
+            }
+        }
+        guard saved else { return nil }
+        completions += 1
+        if settings.startsRestAutomatically {
+            restTimer.start(seconds: library.restSeconds(for: exercise.exerciseID) ?? settings.defaultRestSeconds)
+        }
+        if let kinds = records[set.id] {
+            announcement = RecordAnnouncement(exerciseName: definition.name, kinds: kinds)
+        }
+        return nil
+    }
+
+    func copyPrevious(_ values: LoggedSetValues, to set: WorkoutSet, style: TrackingStyle) {
+        perform {
+            try session.edit(workout) { _ in
+                for value in SetEntryValue.shown(for: style) { value.store(values[value], in: set) }
+            }
+        }
+    }
+
+    func setKind(_ kind: SetKind, of set: WorkoutSet) {
+        perform { try session.edit(workout) { _ in set.kind = kind } }
+    }
+
+    func setRPE(_ rpe: Double?, of set: WorkoutSet) {
+        perform { try session.edit(workout) { _ in set.rpe = rpe } }
+    }
+
+    func addSet(to exercise: WorkoutExercise) {
+        perform { try session.addSet(to: exercise) }
+    }
+
+    func remove(_ set: WorkoutSet) {
+        perform { try session.remove(set) }
+    }
+
+    func add(_ definitions: [ExerciseDefinition]) {
+        perform {
+            for definition in definitions {
+                try session.addExercise(definition, to: workout)
+                try loadHistory(for: definition.id)
+            }
+        }
+    }
+
+    func remove(_ exercise: WorkoutExercise) {
+        perform {
+            try session.remove(exercise)
+            try repairSupersets()
+        }
+    }
+
+    func moveExercises(from offsets: IndexSet, to destination: Int) {
+        perform {
+            try session.moveExercises(in: workout, from: offsets, to: destination)
+            try repairSupersets()
+        }
+    }
+
+    func joinWithNext(_ exercise: WorkoutExercise) {
+        perform {
+            try session.edit(workout) { WorkoutSupersets.joinWithNext(exercise, in: $0.orderedExercises) }
+        }
+    }
+
+    func leaveSuperset(_ exercise: WorkoutExercise) {
+        perform {
+            try session.edit(workout) {
+                exercise.supersetID = nil
+                WorkoutSupersets.repair($0.orderedExercises)
+            }
+        }
+    }
+
+    private func repairSupersets() throws {
+        guard workout.exercises?.contains(where: { $0.supersetID != nil }) == true else { return }
+        try session.edit(workout) { WorkoutSupersets.repair($0.orderedExercises) }
+    }
+
+    func restSeconds(for exercise: WorkoutExercise) -> Double? { library.restSeconds(for: exercise.exerciseID) }
+
+    func setRestSeconds(_ seconds: Double?, for exercise: WorkoutExercise) {
+        perform { try library.setRestSeconds(seconds, for: exercise.exerciseID) }
+    }
+
+    // MARK: Ending
+
+    var unfinishedSetCount: Int {
+        (workout.exercises ?? []).reduce(0) { $0 + ($1.sets ?? []).count { !$0.isCompleted } }
+    }
+
+    var canFinish: Bool { (workout.exercises ?? []).contains { ($0.sets ?? []).contains(where: \.isCompleted) } }
+
+    func finish() -> FinishedWorkoutSummary? {
+        guard flush() else { return nil }
+        do {
+            let broken = records
+            return FinishedWorkoutSummary(try session.finish(), broken: broken, library: library)
+        } catch {
+            self.error = error
+            return nil
+        }
+    }
+
+    /// Unsaved typing is dropped, because the whole workout goes.
+    func discard() {
+        saveTask?.cancel()
+        do {
+            try session.discard()
+            pending = [:]
+        } catch {
+            self.error = error
+        }
+    }
+}
