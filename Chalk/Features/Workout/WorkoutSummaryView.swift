@@ -18,10 +18,17 @@ struct WorkoutSummaryView: View {
                         LabeledContent("Volume", value: settings.weightUnit.string(fromKilograms: summary.volumeKilograms))
                     }
                 } header: {
-                    Label("Workout Saved", systemImage: "checkmark.circle.fill")
-                        .font(.headline)
-                        .foregroundStyle(.green)
-                        .textCase(nil)
+                    if summary.saveError == nil {
+                        Label("Workout Saved", systemImage: "checkmark.circle.fill")
+                            .font(.headline)
+                            .foregroundStyle(.green)
+                            .textCase(nil)
+                    }
+                } footer: {
+                    if let saveError = summary.saveError {
+                        Label(saveError.localizedDescription, systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.red)
+                    }
                 }
                 if !summary.records.isEmpty {
                     Section("New Records") {

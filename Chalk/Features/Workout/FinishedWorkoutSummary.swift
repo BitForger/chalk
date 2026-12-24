@@ -15,8 +15,11 @@ struct FinishedWorkoutSummary: Identifiable {
     let volumeKilograms: Double
     let setCount: Int
     let records: [ExerciseRecord]
+    /// Set when the finished workout is not in storage yet.
+    let saveError: SaveError?
 
-    init(_ workout: Workout, broken: [UUID: [RecordKind]], library: ExerciseLibrary) {
+    init(_ workout: Workout, broken: [UUID: [RecordKind]], library: ExerciseLibrary, saveError: SaveError?) {
+        self.saveError = saveError
         id = workout.id
         title = workout.title
         duration = workout.duration ?? 0

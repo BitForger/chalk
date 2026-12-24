@@ -15,12 +15,17 @@ struct ActiveWorkoutView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     private let onFinish: (FinishedWorkoutSummary) -> Void
+    private let onDiscardError: (any Error) -> Void
 
-    init(workout: Workout, app: AppModel, onFinish: @escaping (FinishedWorkoutSummary) -> Void) {
+    init(
+        workout: Workout, app: AppModel, onFinish: @escaping (FinishedWorkoutSummary) -> Void,
+        onDiscardError: @escaping (any Error) -> Void
+    ) {
         _editor = State(initialValue: WorkoutEditor(
             workout: workout, session: app.session, library: app.library,
             settings: app.settings, restTimer: app.restTimer))
         self.onFinish = onFinish
+        self.onDiscardError = onDiscardError
     }
 
     var body: some View {
@@ -80,7 +85,7 @@ struct ActiveWorkoutView: View {
                     Button("Discard Workout", systemImage: "trash", role: .destructive) { isConfirmingDiscard = true }
                 }
                 .confirmationDialog("Discard this workout?", isPresented: $isConfirmingDiscard, titleVisibility: .visible) {
-                    Button("Discard Workout", role: .destructive, action: editor.discard)
+                    Button("Discard Workout", role: .destructive, action: discard)
                 } message: {
                     Text("Everything you logged in it will be deleted.")
                 }
@@ -146,6 +151,10 @@ struct ActiveWorkoutView: View {
     private func requestFinish() {
         focus = nil
         if editor.canFinish, editor.unfinishedSetCount > 0 { isConfirmingFinish = true } else { finish() }
+    }
+
+    private func discard() {
+        if let error = editor.discard() { onDiscardError(error) }
     }
 
     private func finish() {

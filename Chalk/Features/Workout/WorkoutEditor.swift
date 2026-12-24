@@ -19,11 +19,9 @@ final class WorkoutEditor {
     var announcement: RecordAnnouncement?
     /// Goes up with every completed set. Drives the haptics.
     private(set) var completions = 0
-    /// Text that could not be saved yet, so its field keeps showing it.
-    private var unsaved: [WorkoutEntryField: String] = [:]
     private var previous: [String: [LoggedSetValues]] = [:]
 
-    @ObservationIgnored private var pending: [WorkoutEntryField: Edit] = [:]
+    @ObservationIgnored private var pending: [WorkoutEntryField: Change] = [:]
     @ObservationIgnored private var earlierRecords: [String: ExerciseRecords] = [:]
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private let session: WorkoutSessionStore
@@ -37,14 +35,9 @@ final class WorkoutEditor {
         let kinds: [RecordKind]
     }
 
-    private struct Edit {
-        let text: String
-        let change: Change
-
-        enum Change {
-            case text(String)
-            case number(Double?, SetEntryValue)
-        }
+    private enum Change {
+        case text(String)
+        case number(Double?, SetEntryValue)
     }
 
     init(
@@ -64,14 +57,14 @@ final class WorkoutEditor {
 
     /// What a field shows. `stored` is its saved value as text.
     func text(for field: WorkoutEntryField, stored: String) -> String {
-        focused == field ? draft : unsaved[field] ?? stored
+        focused == field ? draft : stored
     }
 
     func focusChanged(to field: WorkoutEntryField?) {
         guard field != focused else { return }
         flush()
         focused = field
-        draft = field.map { unsaved[$0] ?? storedText(for: $0) } ?? ""
+        draft = field.map(storedText) ?? ""
     }
 
     func type(_ text: String, in field: WorkoutEntryField) {
@@ -107,11 +100,11 @@ final class WorkoutEditor {
     }
 
     private func pendingNumber(for field: WorkoutEntryField) -> Double? {
-        if case .number(let number, _) = pending[field]?.change { number } else { nil }
+        if case .number(let number, _) = pending[field] { number } else { nil }
     }
 
-    private func schedule(_ change: Edit.Change, for field: WorkoutEntryField) {
-        pending[field] = Edit(text: draft, change: change)
+    private func schedule(_ change: Change, for field: WorkoutEntryField) {
+        pending[field] = change
         saveTask?.cancel()
         saveTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(1))
@@ -119,31 +112,21 @@ final class WorkoutEditor {
         }
     }
 
-    /// Saves everything typed so far. On failure the text is kept and tried again at the next change.
-    @discardableResult
-    func flush() -> Bool {
+    /// Saves everything typed so far.
+    func flush() {
         saveTask?.cancel()
-        guard !pending.isEmpty else { return true }
-        guard !workout.isDeleted, workout.modelContext != nil else {
-            pending = [:]
-            return true
-        }
-        do {
+        let edits = pending
+        pending = [:]
+        guard !edits.isEmpty, !workout.isDeleted, workout.modelContext != nil else { return }
+        attempt {
             try session.edit(workout) { _ in
-                for (field, edit) in pending { apply(edit.change, to: field) }
+                for (field, change) in edits { apply(change, to: field) }
             }
-            pending = [:]
-            if !unsaved.isEmpty { unsaved = [:] }
-            refreshRecords()
-            return true
-        } catch {
-            unsaved = pending.mapValues(\.text)
-            self.error = error
-            return false
         }
+        refreshRecords()
     }
 
-    private func apply(_ change: Edit.Change, to field: WorkoutEntryField) {
+    private func apply(_ change: Change, to field: WorkoutEntryField) {
         switch (field, change) {
         case (.title, .text(let text)): workout.title = text
         case (.notes, .text(let text)): workout.notes = text
@@ -252,22 +235,30 @@ final class WorkoutEditor {
 
     // MARK: Changes
 
-    /// Saves typed values first, then makes a change and brings everything shown up to date.
+    /// Makes a change and shows any error.
+    /// - Returns: whether the change was made. A failed save counts, because the store keeps the change and tries again.
     @discardableResult
-    private func perform(_ change: () throws -> Void) -> Bool {
-        guard flush() else { return false }
+    private func attempt(_ change: () throws -> Void) -> Bool {
         do {
             try change()
-            if let focused {
-                let stored = storedText(for: focused)
-                if stored != draft { draft = stored }
-            }
-            refreshRecords()
             return true
         } catch {
             self.error = error
-            return false
+            return error is SaveError
         }
+    }
+
+    /// Saves typed values first, then makes the changes and brings everything shown up to date.
+    @discardableResult
+    private func perform(_ change: () throws -> Void, then next: () throws -> Void = {}) -> Bool {
+        flush()
+        let isDone = attempt(change) && attempt(next)
+        if let focused {
+            let stored = storedText(for: focused)
+            if stored != draft { draft = stored }
+        }
+        refreshRecords()
+        return isDone
     }
 
     /// Ticks or unticks a set. Empty fields take their suggestions.
@@ -277,7 +268,7 @@ final class WorkoutEditor {
             perform { try session.setCompleted(false, set) }
             return nil
         }
-        guard flush() else { return nil }
+        flush()
         let definition = library.definition(for: exercise)
         let values = SetEntryValue.shown(for: definition.tracking)
         let filled = values.map { ($0, $0.stored(in: set) ?? suggestion(for: $0, in: set)) }
@@ -327,26 +318,20 @@ final class WorkoutEditor {
     }
 
     func add(_ definitions: [ExerciseDefinition]) {
-        perform {
-            for definition in definitions {
-                try session.addExercise(definition, to: workout)
-                try loadHistory(for: definition.id)
-            }
+        flush()
+        for definition in definitions {
+            attempt { try session.addExercise(definition, to: workout) }
+            attempt { try loadHistory(for: definition.id) }
         }
+        refreshRecords()
     }
 
     func remove(_ exercise: WorkoutExercise) {
-        perform {
-            try session.remove(exercise)
-            try repairSupersets()
-        }
+        perform({ try session.remove(exercise) }, then: repairSupersets)
     }
 
     func moveExercises(from offsets: IndexSet, to destination: Int) {
-        perform {
-            try session.moveExercises(in: workout, from: offsets, to: destination)
-            try repairSupersets()
-        }
+        perform({ try session.moveExercises(in: workout, from: offsets, to: destination) }, then: repairSupersets)
     }
 
     func joinWithNext(_ exercise: WorkoutExercise) {
@@ -383,25 +368,25 @@ final class WorkoutEditor {
 
     var canFinish: Bool { (workout.exercises ?? []).contains { ($0.sets ?? []).contains(where: \.isCompleted) } }
 
+    /// - Returns: the summary, or `nil` if the workout could not be finished.
     func finish() -> FinishedWorkoutSummary? {
-        guard flush() else { return nil }
-        do {
-            let broken = records
-            return FinishedWorkoutSummary(try session.finish(), broken: broken, library: library)
-        } catch {
-            self.error = error
-            return nil
-        }
+        flush()
+        let broken = records
+        error = nil // finishing saves anything that failed before
+        guard attempt({ try session.finish() }) else { return nil }
+        return FinishedWorkoutSummary(workout, broken: broken, library: library, saveError: error as? SaveError)
     }
 
-    /// Unsaved typing is dropped, because the whole workout goes.
-    func discard() {
+    /// Deletes the workout and anything typed but not saved.
+    /// - Returns: an error to show elsewhere, because this screen closes even if the deletion is not saved yet.
+    func discard() -> (any Error)? {
         saveTask?.cancel()
+        pending = [:]
         do {
             try session.discard()
-            pending = [:]
+            return nil
         } catch {
-            self.error = error
+            return error
         }
     }
 }

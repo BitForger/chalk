@@ -9,7 +9,8 @@ struct WorkoutTabView: View {
     var body: some View {
         NavigationStack {
             if let workout = app.session.active {
-                ActiveWorkoutView(workout: workout, app: app) { summary = $0 }
+                ActiveWorkoutView(
+                    workout: workout, app: app, onFinish: { summary = $0 }, onDiscardError: { error = $0 })
                     .id(workout.id)
             } else {
                 WorkoutStartView(onStartEmpty: startEmpty, onStartRoutine: start)

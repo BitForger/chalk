@@ -1,4 +1,4 @@
-import ChalkCore
+@testable import ChalkCore
 import Foundation
 import SwiftData
 import Testing
@@ -164,10 +164,36 @@ import Testing
     @Test func typingAfterDiscardIsIgnored() throws {
         let set = try add("Barbell_Squat").orderedSets[0]
         editor.type("5", in: .set(set.id, .reps))
-        editor.discard()
-        #expect(editor.flush())
+        #expect(editor.discard() == nil)
+        editor.flush()
         #expect(editor.error == nil)
         #expect(app.session.active == nil)
+    }
+
+    @Test func aFailedSaveKeepsEverythingAndStillFinishes() throws {
+        var isFull = false
+        let session = try WorkoutSessionStore(context: app.container.mainContext) { context in
+            if isFull { throw CocoaError(.fileWriteOutOfSpace) }
+            try context.save()
+        }
+        let workout = try #require(session.active)
+        let editor = WorkoutEditor(
+            workout: workout, session: session, library: app.library, settings: app.settings, restTimer: app.restTimer)
+        editor.add([try #require(app.library.definition(for: "Pullups"))])
+        let exercise = workout.orderedExercises[0]
+        let set = exercise.orderedSets[0]
+        isFull = true
+        editor.type("8", in: .set(set.id, .reps))
+        _ = editor.toggle(set, in: exercise)
+        #expect(editor.error is SaveError)
+        #expect(set.reps == 8 && set.isCompleted)
+        #expect(app.restTimer.isRunning())
+        let summary = try #require(editor.finish())
+        #expect(summary.setCount == 1 && summary.saveError != nil)
+        #expect(session.active == nil)
+        isFull = false
+        try session.saveIfNeeded()
+        #expect(try savedSets().map(\.reps) == [8])
     }
 
     @Test func supersetsJoinMoveAndSplit() throws {
