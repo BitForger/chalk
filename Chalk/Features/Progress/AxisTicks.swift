@@ -7,8 +7,9 @@ enum AxisTicks {
         guard var low = values.min(), var high = values.max(), let largest = steps.last else { return [] }
         if includingZero { low = min(low, 0) }
         if low == high { // keeps a flat line off the edge of the chart
-            low = max(0, low - steps[0])
-            high += steps[0]
+            let margin = steps.first { $0 >= high * 0.02 } ?? largest
+            low = max(0, low - margin)
+            high += margin
         }
         let step = steps.first { (high - low) / $0 <= 4 } ?? largest
         low = (low / step).rounded(.down)

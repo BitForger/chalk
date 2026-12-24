@@ -44,7 +44,7 @@ struct ProgressChartSection: View {
                 .accessibilityElement(children: .combine)
 
                 ProgressChart(
-                    name: metric.name, points: points.plotted(as: quantity), quantity: quantity,
+                    name: metric.name, points: points, quantity: quantity,
                     rangeStart: range.start(now: now, calendar: calendar), now: now, selectedDate: $selectedDate)
                     .frame(height: min(chartHeight, 340))
                     .sensoryFeedback(.selection, trigger: points.nearest(to: selectedDate)?.id)

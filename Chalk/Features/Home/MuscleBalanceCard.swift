@@ -44,7 +44,7 @@ struct MuscleBalanceCard: View {
                         .foregroundStyle(.secondary)
                 }
             } else {
-                Text("No sets in the last 4 weeks.").foregroundStyle(.secondary)
+                Text("No sets with a known muscle in the last 4 weeks.").foregroundStyle(.secondary)
             }
         }
     }

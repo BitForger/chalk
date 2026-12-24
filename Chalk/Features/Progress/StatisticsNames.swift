@@ -15,7 +15,8 @@ extension ExerciseMetric {
 
     var quantity: Quantity.Kind {
         switch self {
-        case .heaviestWeight, .estimatedOneRepMax: .weight
+        case .heaviestWeight: .weight
+        case .estimatedOneRepMax: .estimatedWeight
         case .volume: .volume
         case .reps: .reps
         case .duration: .duration
@@ -38,7 +39,8 @@ extension RecordKind {
 
     var quantity: Quantity.Kind {
         switch self {
-        case .heaviestWeight, .estimatedOneRepMax: .weight
+        case .heaviestWeight: .weight
+        case .estimatedOneRepMax: .estimatedWeight
         case .setVolume: .volume
         case .mostReps: .reps
         case .longestDuration: .duration

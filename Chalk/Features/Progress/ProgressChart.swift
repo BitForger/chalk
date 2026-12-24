@@ -6,15 +6,30 @@ import SwiftUI
 struct ProgressChart: View {
     let name: String
     /// Oldest first, already converted with `quantity.plotted`.
-    let points: [ProgressPoint]
-    let quantity: Quantity
+    private let points: [ProgressPoint]
+    private let quantity: Quantity
     /// The first day of the range, or `nil` to start at the first point.
-    var rangeStart: Date?
-    var now: Date = .now
-    @Binding var selectedDate: Date?
+    private let rangeStart: Date?
+    private let now: Date
+    @Binding private var selectedDate: Date?
 
     /// Past this many, dots would merge into a thick line.
     private static let dotLimit = 40
+
+    /// `points` are oldest first, in stored units.
+    init(
+        name: String, points: [ProgressPoint], quantity: Quantity, rangeStart: Date?, now: Date,
+        selectedDate: Binding<Date?>
+    ) {
+        var quantity = quantity
+        quantity.longestDistance = points.map(\.value).max() ?? 0
+        self.name = name
+        self.points = points.map { ProgressPoint(id: $0.id, date: $0.date, value: quantity.plotted($0.value)) }
+        self.quantity = quantity
+        self.rangeStart = rangeStart
+        self.now = now
+        _selectedDate = selectedDate
+    }
 
     private var selected: ProgressPoint? { points.nearest(to: selectedDate) }
 
@@ -28,7 +43,6 @@ struct ProgressChart: View {
 
     var body: some View {
         let ticks = quantity.ticks(for: points.map(\.value))
-        let largest = ticks.last ?? 0
         Chart {
             // One mark for the whole line stays quick with thousands of points.
             LinePlot(points, x: .value("Date", \.date), y: .value(name, \.value))
@@ -57,7 +71,7 @@ struct ProgressChart: View {
                 AxisGridLine()
                 AxisValueLabel {
                     if let number = value.as(Double.self) {
-                        Text(quantity.axisLabel(number, largest: largest))
+                        Text(quantity.axisLabel(number, ticks: ticks))
                     }
                 }
             }
@@ -95,11 +109,6 @@ struct ProgressChart: View {
 }
 
 extension [ProgressPoint] {
-    /// The same points in the units the user sees.
-    func plotted(as quantity: Quantity) -> [ProgressPoint] {
-        map { ProgressPoint(id: $0.id, date: $0.date, value: quantity.plotted($0.value)) }
-    }
-
     func nearest(to date: Date?) -> ProgressPoint? {
         guard let date else { return nil }
         return self.min { abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date)) }

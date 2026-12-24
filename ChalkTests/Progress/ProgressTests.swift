@@ -19,10 +19,28 @@ import Testing
     }
 
     @Test(arguments: [
-        ([80.0, 127.5], [80.0, 100, 120, 140]), ([100], [99, 100, 101]), ([4, 5], [4, 5]), ([0, 0], [0, 1]),
+        ([80.0, 127.5], [80.0, 100, 120, 140]), ([100], [98, 99, 100, 101, 102]), ([4, 5], [4, 5]), ([0, 0], [0, 1]),
     ])
     func ticksEncloseWeights(values: [Double], expected: [Double]) {
         #expect(Quantity(kind: .weight, weightUnit: .kilograms).ticks(for: values) == expected)
+    }
+
+    @Test func keepsLoggedWeightsExact() {
+        #expect(Quantity(kind: .weight, weightUnit: .kilograms).string(61.25) == WeightUnit.kilograms.string(fromKilograms: 61.25))
+    }
+
+    @Test func shortDistancesUseASmallerUnit() {
+        #expect(Quantity(kind: .distance, weightUnit: .kilograms, locale: german).string(20) == "20 m")
+        #expect(Quantity(kind: .distance, weightUnit: .kilograms, locale: american).string(18.288) == "20 yd")
+        let chart = Quantity(kind: .distance, weightUnit: .kilograms, locale: german, longestDistance: 40)
+        #expect(chart.plotted(20) == 20)
+    }
+
+    @Test(arguments: [[12_000.0], [12_000, 12_400], [9_000, 41_000]])
+    func axisLabelsNeverRepeat(values: [Double]) {
+        let quantity = Quantity(kind: .volume, weightUnit: .kilograms, locale: american)
+        let ticks = quantity.ticks(for: values)
+        #expect(Set(ticks.map { quantity.axisLabel($0, ticks: ticks) }).count == ticks.count)
     }
 
     @Test func durationTicksReadLikeAClock() {
@@ -68,8 +86,11 @@ import Testing
         let loader = StatisticsLoader<Int>()
         await loader.load { throw SessionError.nothingLogged }
         #expect(loader.error as? SessionError == .nothingLogged)
+        loader.error = nil // what dismissing the alert does
+        #expect(loader.hasFailed)
         loader.retry()
         await loader.load { 3 }
         #expect(loader.value == 3)
+        #expect(!loader.hasFailed)
     }
 }

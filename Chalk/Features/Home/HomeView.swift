@@ -18,7 +18,7 @@ struct HomeView: View {
                     } else {
                         ScrollView { HomeContent(overview: overview) }
                     }
-                } else if loader.error == nil {
+                } else if !loader.hasFailed {
                     ProgressView()
                 } else {
                     Button("Try Again", action: loader.retry)
@@ -28,7 +28,7 @@ struct HomeView: View {
             .navigationDestination(for: HomeRoute.self) { route in
                 switch route {
                 case .workout(let id): HomeWorkoutView(id: id)
-                case .day(let day): DayWorkoutsView(day: day, workouts: loader.value?.days[day] ?? [])
+                case .day(let day, let ids): DayWorkoutsView(day: day, workouts: loader.value?.workouts(withIDs: ids) ?? [])
                 case .exercise(let id): PinnedExerciseView(exerciseID: id, loggedName: loader.value?.exercises[id]?.loggedName)
                 }
             }

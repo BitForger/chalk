@@ -3,55 +3,70 @@ import Foundation
 
 /// Converts stored values to the user's units and formats them.
 struct Quantity: Equatable {
-    enum Kind { case weight, volume, reps, duration, distance }
+    enum Kind {
+        /// A weight that was lifted, shown exactly as it was logged.
+        case weight
+        /// A calculated weight, rounded more.
+        case estimatedWeight
+        case volume, reps, duration, distance
+    }
 
     let kind: Kind
     let weightUnit: WeightUnit
     var locale: Locale = .current
 
-    /// Kilometres or miles, following the region. The UK uses miles.
-    private var distanceUnit: UnitLength { locale.measurementSystem == .metric ? .kilometers : .miles }
+    /// The longest distance on a chart, which decides the unit for all of it.
+    var longestDistance = Double.infinity
+
+    /// Kilometres or miles, following the region, and metres or yards for carries and sprints. The UK uses miles.
+    private func distanceUnit(for meters: Double) -> UnitLength {
+        locale.measurementSystem == .metric
+            ? (meters < 1000 ? .meters : .kilometers) : (meters < 400 ? .yards : .miles)
+    }
 
     /// The number to plot.
     func plotted(_ stored: Double) -> Double {
         switch kind {
-        case .weight, .volume: weightUnit.value(fromKilograms: stored)
+        case .weight, .estimatedWeight, .volume: weightUnit.value(fromKilograms: stored)
         case .reps, .duration: stored
-        case .distance: Measurement(value: stored, unit: UnitLength.meters).converted(to: distanceUnit).value
+        case .distance: Measurement(value: stored, unit: UnitLength.meters)
+            .converted(to: distanceUnit(for: longestDistance)).value
         }
     }
 
     /// Number and unit: `102.5 kg`, `12 reps`, `25:00`, `5 km`.
     func string(_ stored: Double) -> String {
-        let value = plotted(stored)
         switch kind {
         case .weight:
-            return "\(number(value, digits: 1)) \(weightUnit.symbol)"
+            return weightUnit.string(fromKilograms: stored)
+        case .estimatedWeight:
+            return "\(number(plotted(stored), digits: 1)) \(weightUnit.symbol)"
         case .volume:
-            return "\(number(value, digits: 0)) \(weightUnit.symbol)"
+            return "\(number(plotted(stored), digits: 0)) \(weightUnit.symbol)"
         case .reps:
-            return Int(value).inflected(.rep)
+            return Int(stored).inflected(.rep)
         case .duration:
             return stored.clock
         case .distance:
-            return Measurement(value: value, unit: distanceUnit).formatted(
+            return Measurement(value: stored, unit: UnitLength.meters).converted(to: distanceUnit(for: stored)).formatted(
                 .measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0...2)))
                 .locale(locale))
         }
     }
 
     /// A short label for a plotted value on an axis.
-    func axisLabel(_ plotted: Double, largest: Double) -> String {
+    func axisLabel(_ plotted: Double, ticks: [Double]) -> String {
         if kind == .duration { return plotted.clock }
-        if largest >= 10_000 { return plotted.formatted(.number.notation(.compactName).locale(locale)) }
+        // Only when the steps are whole thousands, or neighbouring labels would round to the same text.
+        if ticks.count > 1, let last = ticks.last, last >= 10_000, ticks[1] - ticks[0] >= 1000 { return plotted.formatted(.number.notation(.compactName).locale(locale)) }
         return number(plotted, digits: 2)
     }
 
     func ticks(for plotted: [Double]) -> [Double] {
         let steps = switch kind {
         case .duration: AxisTicks.timeSteps
-        case .distance: AxisTicks.decimalSteps(from: 0.1)
-        case .weight, .volume, .reps: AxisTicks.decimalSteps(from: 1)
+        case .distance: AxisTicks.decimalSteps(from: longestDistance < 400 ? 1 : 0.1)
+        case .weight, .estimatedWeight, .volume, .reps: AxisTicks.decimalSteps(from: 1)
         }
         return AxisTicks.enclosing(plotted, steps: steps)
     }

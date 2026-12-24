@@ -29,7 +29,7 @@ private struct ExerciseProgressLoader: View {
                 } else {
                     ExerciseProgressContent(history: history, tracking: library.definition(for: exerciseID)?.tracking)
                 }
-            } else if loader.error == nil {
+            } else if !loader.hasFailed {
                 ProgressView().frame(maxWidth: .infinity, minHeight: 240)
             } else {
                 Button("Try Again", action: loader.retry).frame(maxWidth: .infinity, minHeight: 240)

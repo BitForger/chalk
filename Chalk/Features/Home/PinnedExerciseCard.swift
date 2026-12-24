@@ -35,9 +35,10 @@ struct PinnedExerciseCard: View {
                         Text("\(metric.name), \(latest.date.formatted(.dateTime.day().month().year()))")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true) // wraps large text instead of cutting it off
                     }
                     ProgressChart(
-                        name: metric.name, points: points.plotted(as: quantity), quantity: quantity,
+                        name: metric.name, points: points, quantity: quantity,
                         rangeStart: range.start(now: overview.now, calendar: overview.calendar), now: overview.now,
                         selectedDate: .constant(nil))
                         .frame(height: 140)

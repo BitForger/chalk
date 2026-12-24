@@ -38,6 +38,11 @@ public struct TrainingOverview: Sendable {
     public var thisWeek: WeekStatistics? { weeks.last }
     public var lastWeek: WeekStatistics? { weeks.dropLast().last }
 
+    /// Oldest first. IDs of deleted workouts are skipped.
+    public func workouts(withIDs ids: [UUID]) -> [LoggedWorkout] {
+        days.values.joined().filter { ids.contains($0.id) }.sorted { $0.startedAt < $1.startedAt }
+    }
+
     /// Exercises done most often, for suggesting what to pin.
     public func mostTrained(_ count: Int, excluding excluded: [String]) -> [ExerciseHistory] {
         Array(exercises.values.filter { !excluded.contains($0.exerciseID) }

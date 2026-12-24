@@ -41,9 +41,7 @@ struct PinnedExercisesEditor: View {
             .navigationTitle("Pinned Exercises")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if !settings.pinnedExerciseIDs.isEmpty {
-                    ToolbarItem(placement: .primaryAction) { EditButton() }
-                }
+                ToolbarItem(placement: .primaryAction) { EditButton() }
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
             }
             .sheet(isPresented: $isPicking) {

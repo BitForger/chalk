@@ -53,7 +53,7 @@ private struct ActivityDayCell: View {
 
     var body: some View {
         if let workout = workouts.first {
-            NavigationLink(value: workouts.count == 1 ? HomeRoute.workout(workout.id) : .day(day)) {
+            NavigationLink(value: workouts.count == 1 ? HomeRoute.workout(workout.id) : .day(day, workouts.map(\.id))) {
                 label
                     .foregroundStyle(Color(.systemBackground))
                     .fontWeight(.semibold)

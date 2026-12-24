@@ -11,7 +11,9 @@ import SwiftData
 final class StatisticsLoader<Value: Sendable> {
     private(set) var value: Value?
     private(set) var revision = 0
+    /// For an alert. Dismissing it clears this, but not `hasFailed`.
     var error: (any Error)?
+    private(set) var hasFailed = false
 
     @ObservationIgnored private var loadedRevision: Int?
     @ObservationIgnored private var subscriptions: Set<AnyCancellable> = []
@@ -27,12 +29,18 @@ final class StatisticsLoader<Value: Sendable> {
             try Task.checkCancellation()
             value = new
             loadedRevision = revision
+            hasFailed = false
         } catch {
-            if !Task.isCancelled { self.error = error }
+            guard !Task.isCancelled else { return }
+            self.error = error
+            hasFailed = true
         }
     }
 
-    func retry() { revision += 1 }
+    func retry() {
+        hasFailed = false
+        revision += 1
+    }
 
     private func observeChanges() {
         guard subscriptions.isEmpty else { return }
