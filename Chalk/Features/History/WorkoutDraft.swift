@@ -129,7 +129,7 @@ struct WorkoutDraft: Equatable, Identifiable {
                     exercise = existing
                 } else {
                     exercise = WorkoutExercise(exerciseID: draft.exerciseID, exerciseName: draft.name)
-                    exercise.workout = workout
+                    workout.append(exercise)
                 }
                 exercise.update(\.sortIndex, to: index)
                 write(draft.sets, values: values, to: exercise, endedAt: endedAt, context: store.context)
@@ -154,7 +154,7 @@ struct WorkoutDraft: Equatable, Identifiable {
                 set = existing
             } else {
                 set = WorkoutSet(completedAt: lastCompleted ?? endedAt)
-                set.exercise = exercise
+                exercise.append(set)
             }
             let new = values[draft.id] ?? .empty
             set.update(\.sortIndex, to: index)

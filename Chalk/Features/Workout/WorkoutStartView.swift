@@ -3,11 +3,17 @@ import SwiftUI
 
 /// The Workout tab while no workout is in progress.
 struct WorkoutStartView: View {
+    /// Set when the last workout was discarded but that is not stored yet.
+    let discardError: (any Error)?
     let onStartEmpty: () -> Void
     let onStartRoutine: (Routine) -> Void
 
     var body: some View {
         List {
+            if let discardError {
+                Label(discardError.localizedDescription, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.red)
+            }
             Section {
                 Button(action: onStartEmpty) {
                     Label("Start Empty Workout", systemImage: "plus")

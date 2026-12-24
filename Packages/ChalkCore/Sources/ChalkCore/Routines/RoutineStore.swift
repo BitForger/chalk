@@ -97,7 +97,7 @@ public struct RoutineStore {
                 exercise = unused.remove(at: match)
             } else {
                 exercise = RoutineExercise(exerciseID: source.exerciseID, exerciseName: source.name)
-                exercise.routine = routine
+                routine.append(exercise)
             }
             exercise.sortIndex = index
             exercise.supersetID = source.supersetID
@@ -116,7 +116,7 @@ public struct RoutineStore {
                 set = unused.remove(at: match)
             } else {
                 set = RoutineSet()
-                set.exercise = exercise
+                exercise.append(set)
             }
             set.sortIndex = index
             apply(source, to: set)

@@ -103,6 +103,11 @@ extension ChalkSchemaV1.Workout {
         (exercises ?? []).sorted { $0.sortIndex < $1.sortIndex }
     }
 
+    /// Always add this way. Setting `exercise.workout` stores the same thing, but iOS 18 then does not update screens.
+    public func append(_ exercise: WorkoutExercise) {
+        exercises = (exercises ?? []) + [exercise]
+    }
+
     public var completedSets: [WorkoutSet] {
         orderedExercises.flatMap(\.orderedSets).filter(\.isCompleted)
     }
@@ -121,6 +126,11 @@ extension ChalkSchemaV1.Workout {
 extension ChalkSchemaV1.WorkoutExercise {
     public var orderedSets: [WorkoutSet] {
         (sets ?? []).sorted { $0.sortIndex < $1.sortIndex }
+    }
+
+    /// Always add this way, for the same reason as `Workout.append`.
+    public func append(_ set: WorkoutSet) {
+        sets = (sets ?? []) + [set]
     }
 }
 
