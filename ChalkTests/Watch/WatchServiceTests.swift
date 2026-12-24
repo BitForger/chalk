@@ -1,8 +1,8 @@
-import ChalkCore
 import Foundation
 import SwiftData
 import Testing
 @testable import Chalk
+@testable import ChalkCore
 
 @MainActor @Suite struct WatchServiceTests {
     let container: ModelContainer
@@ -129,6 +129,57 @@ import Testing
         #expect(workout.healthKitID == nil)
         let result = try service.currentState().ending(of: workout.id)?.result
         #expect(result == .finished(at: workout.endedAt!, recorder: .phone, healthKitID: nil))
+    }
+
+    @Test mutating func editsAndDeletesOfWatchWorkoutsGoToTheWatch() throws {
+        let workout = try startWorkout()
+        let id = workout.id
+        watch.add(.recordingStarted, workoutID: id)
+        service.receive(watch.pending)
+        try session.setCompleted(true, firstSet(workout), at: .now.addingTimeInterval(-60))
+        watch.add(.finish, workoutID: id)
+        watch.add(.recordingSaved(healthKitID: UUID()), workoutID: id)
+        service.receive(watch.pending)
+
+        let end = Date.now.addingTimeInterval(-90)
+        try session.edit(workout) { $0.endedAt = end }
+        let edit = try #require(try service.currentState().corrections.first)
+        #expect(edit.content == .times(start: workout.startedAt, end: end))
+        let replacement = UUID()
+        watch.add(.sampleCorrected(revision: edit.revision, healthKitID: replacement), workoutID: id)
+        service.receive(watch.pending)
+        #expect(workout.healthKitID == replacement)
+        #expect(try service.currentState().corrections.isEmpty)
+
+        try session.delete(workout)
+        #expect(try service.currentState().corrections.map(\.content) == [.deleted])
+    }
+
+    @Test func aFailedSaveStillCounts() throws {
+        var fails = false
+        let session = try WorkoutSessionStore(context: container.mainContext) { context in
+            if fails { throw CocoaError(.fileWriteOutOfSpace) }
+            try context.save()
+        }
+        let service = WatchService(
+            session: session, library: try ExerciseLibrary(context: container.mainContext), restTimer: restTimer,
+            settings: settings, health: HealthService(session: session, settings: settings), defaults: defaults)
+        let workout = try session.start(#require(try container.mainContext.fetch(FetchDescriptor<Routine>()).first))
+        let set = try firstSet(workout)
+        var watch = WatchOutbox()
+        watch.add(
+            .completeSet(set.id, SetChange(from: set.watchValues, to: SetValues(weightKilograms: 90, reps: 5)), isCompleted: true),
+            workoutID: workout.id)
+        fails = true
+        service.receive(watch.pending)
+        #expect(set.isCompleted)
+        #expect(restTimer.isRunning(), "the steps after the save still happen")
+        #expect(service.problem is SaveError)
+        #expect(service.log.failures.count == 1)
+        fails = false
+        try session.setCompleted(false, set)
+        service.receive(watch.pending)
+        #expect(!set.isCompleted, "it is not applied again")
     }
 
     @Test func discardReachesTheWatch() throws {

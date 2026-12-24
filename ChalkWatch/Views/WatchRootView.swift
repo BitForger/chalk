@@ -16,7 +16,7 @@ struct WatchRootView: View {
             }
         }
         .alert(
-            "Not Changed",
+            "Check Your iPhone",
             isPresented: Binding(get: { model.failureMessage != nil }, set: { if !$0 { model.failureMessage = nil } }),
             presenting: model.failureMessage
         ) { _ in

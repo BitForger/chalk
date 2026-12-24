@@ -20,7 +20,7 @@ final class WorkoutRecorder {
     @ObservationIgnored private var events: RecorderEvents?
     @ObservationIgnored private var isCollecting = false
 
-    enum Failure: Error { case unavailable, notCollecting }
+    enum Failure: Error { case unavailable, notCollecting, locked }
 
     var canSave: Bool { store.authorizationStatus(for: .workoutType()) == .sharingAuthorized }
 
@@ -31,19 +31,17 @@ final class WorkoutRecorder {
         try await store.requestAuthorization(
             toShare: [.workoutType()], read: [HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned)])
         guard session == nil else { return }
-        let configuration = HKWorkoutConfiguration()
-        configuration.activityType = .traditionalStrengthTraining
-        configuration.locationType = .indoor
+        let configuration = HKWorkoutConfiguration.strength
         let session = try HKWorkoutSession(healthStore: store, configuration: configuration)
         attach(session, configuration: configuration)
         session.startActivity(with: .now)
     }
 
-    func start(_ workoutID: UUID, since date: Date) async throws {
+    func start(_ workoutID: UUID, title: String, since date: Date) async throws {
         try await prepare()
         guard let builder, !isCollecting else { return }
         do {
-            try await builder.addMetadata([HKMetadataKeyExternalUUID: workoutID.uuidString])
+            try await builder.addMetadata(Self.metadata(for: workoutID, title: title, version: 1))
             try await builder.beginCollection(at: min(date, .now))
             isCollecting = true
         } catch {
@@ -92,18 +90,84 @@ final class WorkoutRecorder {
 
     /// Finds a workout this app wrote earlier.
     func sampleID(for workoutID: UUID) async throws -> UUID? {
-        let query = HKSampleQueryDescriptor(
-            predicates: [.workout(Self.predicate(for: workoutID))], sortDescriptors: [], limit: 1)
-        return try await query.result(for: store).first?.uuid
+        try await samples(for: workoutID).first?.uuid
     }
 
     func deleteSample(for workoutID: UUID) async throws {
-        _ = try await store.deleteObjects(of: .workoutType(), predicate: Self.predicate(for: workoutID))
+        try await delete(samples(for: workoutID))
     }
 
+    /// Brings the sample of an edited or deleted workout up to date and returns its ID.
+    /// Doing it again finds the result of the first time and changes nothing.
+    func correct(_ correction: SampleCorrection) async throws -> UUID? {
+        let existing = try await samples(for: correction.workoutID)
+        guard case .times(let start, let end) = correction.content else {
+            try await delete(existing)
+            return nil
+        }
+        // Without a sample the user deleted it, or the watch has handed it to the iPhone long ago.
+        // Writing one now could make it the second.
+        guard let newest = existing.max(by: { $0.syncVersion < $1.syncVersion }) else { return nil }
+        // Health may round dates a little.
+        if let match = existing.first(where: {
+            abs($0.startDate.timeIntervalSince(start)) < 0.01 && abs($0.endDate.timeIntervalSince(end)) < 0.01
+        }) {
+            try await delete(existing.filter { $0.uuid != match.uuid })
+            return match.uuid
+        }
+        // Samples cannot be changed. Health replaces the old one because the new version is higher.
+        let builder = HKWorkoutBuilder(
+            healthStore: store, configuration: newest.workoutActivities.first?.workoutConfiguration ?? .strength,
+            device: .local())
+        do {
+            try await builder.beginCollection(at: start)
+            try await builder.addMetadata(Self.metadata(
+                for: correction.workoutID, title: newest.metadata?[HKMetadataKeyWorkoutBrandName] as? String ?? "",
+                version: max(correction.revision, newest.syncVersion + 1)))
+            try await builder.endCollection(at: max(start, end))
+        } catch {
+            builder.discardWorkout()
+            throw error
+        }
+        // `nil` means it is saved but the watch is locked. The next attempt finds it.
+        guard let replacement = try await builder.finishWorkout() else { throw Failure.locked }
+        try await delete(existing)
+        return replacement.uuid
+    }
+
+    private func samples(for workoutID: UUID) async throws -> [HKWorkout] {
+        try await HKSampleQueryDescriptor(
+            predicates: [.workout(Self.predicate(for: workoutID))], sortDescriptors: []
+        ).result(for: store)
+    }
+
+    /// Ignores samples that are already gone.
+    private func delete(_ samples: [HKWorkout]) async throws {
+        let ids = Set(samples.map(\.uuid))
+        guard !ids.isEmpty else { return }
+        let left = try await HKSampleQueryDescriptor(
+            predicates: [.workout(HKQuery.predicateForObjects(with: ids))], sortDescriptors: []
+        ).result(for: store)
+        if !left.isEmpty { try await store.delete(left) }
+    }
+
+    /// The iPhone finds workouts by the same key and form.
     private static func predicate(for workoutID: UUID) -> NSPredicate {
-        HKQuery.predicateForObjects(
-            withMetadataKey: HKMetadataKeyExternalUUID, operatorType: .equalTo, value: workoutID.uuidString)
+        NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForObjects(from: .default()),
+            HKQuery.predicateForObjects(
+                withMetadataKey: HKMetadataKeyExternalUUID, allowedValues: [workoutID.uuidString]),
+        ])
+    }
+
+    private static func metadata(for workoutID: UUID, title: String, version: Int) -> [String: Any] {
+        var metadata: [String: Any] = [
+            HKMetadataKeyExternalUUID: workoutID.uuidString,
+            HKMetadataKeySyncIdentifier: "dev.bitforger.chalk.workout.\(workoutID.uuidString)",
+            HKMetadataKeySyncVersion: version,
+        ]
+        if !title.isEmpty { metadata[HKMetadataKeyWorkoutBrandName] = title }
+        return metadata
     }
 
     // MARK: Session
@@ -132,4 +196,17 @@ final class WorkoutRecorder {
             onInterruption()
         }
     }
+}
+
+extension HKWorkoutConfiguration {
+    fileprivate static var strength: HKWorkoutConfiguration {
+        let configuration = HKWorkoutConfiguration()
+        configuration.activityType = .traditionalStrengthTraining
+        configuration.locationType = .indoor
+        return configuration
+    }
+}
+
+extension HKWorkout {
+    fileprivate var syncVersion: Int { (metadata?[HKMetadataKeySyncVersion] as? NSNumber)?.intValue ?? 0 }
 }

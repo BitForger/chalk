@@ -8,6 +8,8 @@ public struct PhoneSyncLog: Codable, Equatable, Sendable {
     public private(set) var ended: [UUID] = []
     /// Finished workouts the watch still has to save, with the time to stop waiting.
     public private(set) var waiting: [UUID: Date] = [:]
+    /// Changes to samples the watch wrote, until it confirms them. At most one per workout.
+    public private(set) var corrections: [SampleCorrection] = []
     private var revision = 0
 
     public init() {}
@@ -39,6 +41,19 @@ public struct PhoneSyncLog: Codable, Equatable, Sendable {
 
     public mutating func wait(for id: UUID, until date: Date) { waiting[id] = date }
     public mutating func stopWaiting(for id: UUID) { waiting[id] = nil }
+
+    public mutating func correct(_ id: UUID, _ content: SampleCorrection.Content, at date: Date = .now) {
+        let correction = SampleCorrection(workoutID: id, revision: nextRevision(at: date), content: content)
+        corrections = (corrections.filter { $0.workoutID != id } + [correction]).suffix(50)
+    }
+
+    /// A newer correction of the same workout stays.
+    public mutating func markCorrected(_ id: UUID, revision: Int) {
+        corrections.removeAll { $0.workoutID == id && $0.revision <= revision }
+    }
+
+    /// Whether a watch has ever answered.
+    public var hasMetWatch: Bool { !applied.isEmpty }
 
     public func overdue(at date: Date = .now) -> [UUID] {
         waiting.filter { $0.value <= date }.map(\.key)

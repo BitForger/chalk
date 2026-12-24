@@ -295,13 +295,24 @@ final class WatchModel {
             while needsReconcile {
                 needsReconcile = false
                 stopIfAbandoned()
+                var failed: [WatchRecordingLog.Step] = []
                 while let state, let step = recording.nextStep(
                     state: state, ending: state.workout.flatMap { outbox.ending(of: $0.id) },
-                    isRunning: recorder.isRunning, canSave: recorder.canSave
-                ), await perform(step, in: state) {}
+                    isRunning: recorder.isRunning, canSave: recorder.canSave, failed: failed, pending: outbox.pending
+                ) {
+                    if await !perform(step, in: state) { failed.append(step) }
+                }
                 refresh()
             }
             isReconciling = false
+        }
+    }
+
+    /// Waits for the current work, for a background task that has only a short time.
+    func finishWork() async {
+        for _ in 0..<50 {
+            try? await Task.sleep(for: .milliseconds(200))
+            if !isReconciling, !needsReconcile { return }
         }
     }
 
@@ -321,7 +332,7 @@ final class WatchModel {
             recording.didStart(id)
             save()
             do {
-                try await recorder.start(id, since: workout.startedAt)
+                try await recorder.start(id, title: workout.title, since: workout.startedAt)
             } catch {
                 giveUp(id, because: .failed)
             }
@@ -349,6 +360,13 @@ final class WatchModel {
         case .deleteSample(let id):
             do { try await recorder.deleteSample(for: id) } catch { return false }
             recording.didSettle(id)
+        case .correct(let correction):
+            do {
+                let sample = try await recorder.correct(correction)
+                send(.sampleCorrected(revision: correction.revision, healthKitID: sample), for: correction.workoutID)
+            } catch {
+                return false
+            }
         }
         return true
     }

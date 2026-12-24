@@ -26,6 +26,8 @@ public struct WatchCommand: Codable, Equatable, Sendable, Identifiable {
         /// The watch stopped recording and will not save anything.
         case recordingFailed
         case recordingSaved(healthKitID: UUID)
+        /// A `SampleCorrection` is done. `nil` when Health holds no sample from the watch for this workout.
+        case sampleCorrected(revision: Int, healthKitID: UUID?)
     }
 
     public var id: ID
@@ -43,7 +45,7 @@ public struct WatchCommand: Codable, Equatable, Sendable, Identifiable {
     /// Commands made by the user, as opposed to the recording.
     public var isUserAction: Bool {
         switch action {
-        case .recordingStarted, .recordingFailed, .recordingSaved: false
+        case .recordingStarted, .recordingFailed, .recordingSaved, .sampleCorrected: false
         default: true
         }
     }
@@ -83,7 +85,7 @@ extension WorkoutSnapshot {
                 result.rest = Rest(end: command.createdAt.addingTimeInterval(seconds), duration: seconds)
             case .skipRest:
                 result.rest = nil
-            case .finish, .discard, .recordingStarted, .recordingFailed, .recordingSaved:
+            case .finish, .discard, .recordingStarted, .recordingFailed, .recordingSaved, .sampleCorrected:
                 break
             }
         }

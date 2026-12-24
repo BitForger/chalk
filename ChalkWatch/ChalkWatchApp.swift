@@ -26,6 +26,15 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate {
     /// The iPhone started a workout. The session must start right away, or the system may suspend the app.
     func handle(_ workoutConfiguration: HKWorkoutConfiguration) { model.phoneAskedToRecord() }
 
+    /// The system woke the app to receive something from the iPhone, such as the end of a workout.
+    func handle(_ backgroundTasks: Set<WKRefreshBackgroundTask>) {
+        model.launch()
+        Task {
+            await model.finishWork()
+            backgroundTasks.forEach { $0.setTaskCompletedWithSnapshot(false) }
+        }
+    }
+
     /// The app crashed during a workout. `launch()` looks for that session every time.
     func handleActiveWorkoutRecovery() { model.launch() }
 }

@@ -21,7 +21,9 @@ final class WatchService: WorkoutObserver {
     @ObservationIgnored private let restTimer: RestTimer
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let health: HealthService
-    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let defaults: UserDefaults?
+    /// Set when a change was made but not stored yet. The change counts, and the user is told.
+    @ObservationIgnored private var saveError: SaveError?
     @ObservationIgnored private let link = WatchLink()
 
     @ObservationIgnored private(set) var log: PhoneSyncLog
@@ -38,16 +40,17 @@ final class WatchService: WorkoutObserver {
     init(
         session: WorkoutSessionStore, library: ExerciseLibrary, restTimer: RestTimer,
         settings: AppSettings, health: HealthService,
-        defaults: UserDefaults? = UserDefaults(suiteName: ChalkStore.appGroup)
+        defaults: UserDefaults? = nil
     ) {
         self.session = session
         self.library = library
         self.restTimer = restTimer
         self.settings = settings
         self.health = health
-        let defaults = defaults ?? .standard
-        self.defaults = defaults
-        log = defaults.data(forKey: Self.logKey)
+        // A temporary store must not tell the watch about the workouts of the real one.
+        let isTemporary = session.context.container.configurations.contains(where: \.isStoredInMemoryOnly)
+        self.defaults = defaults ?? (isTemporary ? nil : UserDefaults(suiteName: ChalkStore.appGroup) ?? .standard)
+        log = self.defaults?.data(forKey: Self.logKey)
             .flatMap { try? JSONDecoder().decode(PhoneSyncLog.self, from: $0) } ?? PhoneSyncLog()
 
         Task { [weak self, events = link.events] in // Ends with `link`, which finishes the stream.
@@ -58,6 +61,7 @@ final class WatchService: WorkoutObserver {
         scheduleDeadline(noEarlierThan: 20)
         followSettings()
         settingsDidChange()
+        if !log.corrections.isEmpty { link.activate() }
         #if DEBUG
         WatchDebugHost.showIfAsked(watch: self, session: session, restTimer: restTimer, settings: settings)
         #endif
@@ -112,25 +116,39 @@ final class WatchService: WorkoutObserver {
             }
         }
         scheduleDeadline()
-        scheduleSend(isEnding: true)
+        scheduleSend(mustArrive: true)
     }
 
     func workoutDidDiscard(id: UUID) {
         wantsWatchApp = false
         update { $0.markEnded(id) }
-        scheduleSend(isEnding: true)
+        scheduleSend(mustArrive: true)
     }
 
-    func finishedWorkoutDidChange(_ workout: Workout) { finishedWorkoutsDidChange() }
+    /// The phone writes its own samples again after an edit. For the others the watch has to do it.
+    func finishedWorkoutDidChange(_ workout: Workout) {
+        if workout.healthRecorder == .watch, let end = workout.endedAt {
+            correct(workout.id, .times(start: workout.startedAt, end: end))
+        }
+        finishedWorkoutsDidChange()
+    }
 
+    /// The recorder of a deleted workout is unknown, so the watch looks whether it wrote a sample.
     func finishedWorkoutDidDelete(id: UUID, healthKitID: UUID?) {
         update { $0.stopWaiting(for: id) }
+        if log.hasMetWatch { correct(id, .deleted) }
         finishedWorkoutsDidChange()
     }
 
     private func finishedWorkoutsDidChange() {
         previousSets = [:]
         if session.active != nil { scheduleSend() }
+    }
+
+    private func correct(_ id: UUID, _ content: SampleCorrection.Content) {
+        update { $0.correct(id, content) }
+        if !link.isActivated { link.activate() } // Sends once activated.
+        scheduleSend(mustArrive: true)
     }
 
     /// Starts recording on the watch, which also opens its app.
@@ -150,9 +168,9 @@ final class WatchService: WorkoutObserver {
     // MARK: Sending
 
     /// Sends once after all changes of the current step, for example finishing, which also stops the rest timer.
-    private func scheduleSend(isEnding: Bool = false, evenIfOff: Bool = false) {
-        guard settings.usesWatch || wasInUse || evenIfOff else { return }
-        if isEnding { needsDelivery = true }
+    private func scheduleSend(mustArrive: Bool = false, evenIfOff: Bool = false) {
+        guard settings.usesWatch || wasInUse || evenIfOff || !log.corrections.isEmpty else { return }
+        if mustArrive { needsDelivery = true }
         guard !isSendScheduled else { return }
         isSendScheduled = true
         Task {
@@ -167,7 +185,8 @@ final class WatchService: WorkoutObserver {
             let state = try currentState()
             let message = WatchMessage.state(state)
             try link.setLatest(message)
-            // The watch keeps recording until it hears about the end, so that is queued as well.
+            // The watch keeps recording until it hears about the end, and it may be off when a past workout is
+            // edited, so these are queued as well.
             if needsDelivery {
                 try link.queue(message)
                 needsDelivery = false
@@ -181,7 +200,8 @@ final class WatchService: WorkoutObserver {
         update { revision = $0.nextRevision(at: now) }
         return WatchState(
             revision: revision, workout: settings.usesWatch ? try session.active.map(snapshot) : nil,
-            endings: try log.ended.compactMap(ending), applied: log.applied, failures: log.failures)
+            endings: try log.ended.compactMap(ending), applied: log.applied, failures: log.failures,
+            corrections: log.corrections)
     }
 
     private func snapshot(of workout: Workout) throws -> WorkoutSnapshot {
@@ -235,12 +255,24 @@ final class WatchService: WorkoutObserver {
     func receive(_ commands: [WatchCommand]) {
         for command in log.unhandled(commands) {
             var failure: String?
+            saveError = nil
             do {
                 try perform(command)
+                failure = saveError?.localizedDescription
             } catch {
                 failure = error.localizedDescription
             }
             update { $0.markHandled(command.id, failure: failure) }
+        }
+    }
+
+    /// Runs a change that counts even if it cannot be stored yet, so the steps after it still happen.
+    private func change(_ work: () throws -> Void) throws {
+        do {
+            try work()
+        } catch let error as SaveError {
+            saveError = error
+            problem = error
         }
     }
 
@@ -260,16 +292,22 @@ final class WatchService: WorkoutObserver {
         case .finish:
             if let workout = try workoutToEnd(command) {
                 let lastSet = workout.completedSets.compactMap(\.completedAt).max() ?? .distantPast
-                try session.finish(at: max(min(command.createdAt, .now), lastSet))
+                try change { try session.finish(at: max(min(command.createdAt, .now), lastSet)) }
             }
         case .discard:
-            if try workoutToEnd(command) != nil { try session.discard() }
+            if try workoutToEnd(command) != nil { try change { try session.discard() } }
         case .recordingStarted:
             try handOver(.started, command.workoutID)
         case .recordingFailed:
             try handOver(.failed, command.workoutID)
         case .recordingSaved(let id):
             try handOver(.saved(id), command.workoutID)
+        case .sampleCorrected(let revision, let id):
+            update { $0.markCorrected(command.workoutID, revision: revision) }
+            if let id, let workout = try workout(command.workoutID), workout.healthRecorder == .watch,
+               workout.healthKitID != id {
+                try change { try session.setHealthKitID(id, for: workout) }
+            }
         }
     }
 
@@ -287,10 +325,12 @@ final class WatchService: WorkoutObserver {
         let isCompleting = isCompleted == true && !set.isCompleted
         let isReopening = isCompleted == false && set.isCompleted
         if values != set.watchValues || isCompleting || isReopening {
-            try session.edit(workout) { _ in
-                set.watchValues = values
-                if isCompleting { set.completedAt = max(min(command.createdAt, .now), workout.startedAt) }
-                if isReopening { set.completedAt = nil }
+            try self.change {
+                try session.edit(workout) { _ in
+                    set.watchValues = values
+                    if isCompleting { set.completedAt = max(min(command.createdAt, .now), workout.startedAt) }
+                    if isReopening { set.completedAt = nil }
+                }
             }
         }
         if isCompleting, let exerciseID = set.exercise?.exerciseID, let seconds = automaticRest(after: exerciseID) {
@@ -333,12 +373,12 @@ final class WatchService: WorkoutObserver {
             healthKitID: workout.healthKitID, savesToHealth: settings.savesToHealth)
         switch decision {
         case .nothing: break
-        case .giveToWatch: try session.setHealthRecorder(.watch, for: workout)
-        case .takeBack: try session.setHealthRecorder(.phone, for: workout)
+        case .giveToWatch: try change { try session.setHealthRecorder(.watch, for: workout) }
+        case .takeBack: try change { try session.setHealthRecorder(.phone, for: workout) }
         case .takeBackAndExport:
-            try session.setHealthRecorder(.phone, for: workout)
+            try change { try session.setHealthRecorder(.phone, for: workout) }
             if settings.savesToHealth { health.export(workout) }
-        case .store(let healthKitID): try session.setHealthKitID(healthKitID, for: workout)
+        case .store(let healthKitID): try change { try session.setHealthKitID(healthKitID, for: workout) }
         }
         guard !workout.isActive else { return }
         update { log in
@@ -378,7 +418,7 @@ final class WatchService: WorkoutObserver {
 
     private func update(_ change: (inout PhoneSyncLog) -> Void) {
         change(&log)
-        defaults.set(try? JSONEncoder().encode(log), forKey: Self.logKey)
+        defaults?.set(try? JSONEncoder().encode(log), forKey: Self.logKey)
     }
 
     private func attempt(_ work: () throws -> Void) {

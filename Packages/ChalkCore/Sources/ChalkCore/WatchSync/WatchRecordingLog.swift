@@ -26,6 +26,7 @@ public struct WatchRecordingLog: Codable, Equatable, Sendable {
         /// The phone has stored the sample's ID.
         case settle(UUID)
         case deleteSample(UUID)
+        case correct(SampleCorrection)
     }
 
     /// The workout being recorded. Stays set after a crash.
@@ -66,23 +67,46 @@ public struct WatchRecordingLog: Codable, Equatable, Sendable {
     /// - Parameters:
     ///   - isRunning: whether a workout session for `recording` is alive.
     ///   - canSave: whether the user lets Chalk write workouts to Health.
+    ///   - failed: steps that did not work just now, so that one of them cannot hold up the others.
     ///   - ending: the unconfirmed finish or discard for the current workout.
     public func nextStep(
-        state: WatchState, ending: WatchCommand?, isRunning: Bool, canSave: Bool, now: Date = .now
+        state: WatchState, ending: WatchCommand?, isRunning: Bool, canSave: Bool,
+        failed: [Step] = [], pending: [WatchCommand] = [], now: Date = .now
     ) -> Step? {
-        for sample in samples {
+        if let step = recordingStep(state: state, ending: ending, isRunning: isRunning, canSave: canSave, now: now) {
+            return failed.contains(step) ? nil : step
+        }
+        return sampleSteps(state: state, pending: pending).first { !failed.contains($0) }
+    }
+
+    private func sampleSteps(state: WatchState, pending: [WatchCommand]) -> [Step] {
+        let settling = samples.compactMap { sample -> Step? in
             switch state.ending(of: sample.workoutID)?.result {
             case .finished(_, recorder: .watch, let stored):
-                if let stored, let id = sample.healthKitID {
-                    return stored == id ? .settle(sample.workoutID) : .deleteSample(sample.workoutID)
-                }
+                guard let id = sample.healthKitID else { return .identify(sample.workoutID) }
+                guard let stored else { return nil }
+                return stored == id ? .settle(sample.workoutID) : .deleteSample(sample.workoutID)
             case .finished, .discarded:
                 return .deleteSample(sample.workoutID)
             case nil:
-                break
+                return sample.healthKitID == nil ? .identify(sample.workoutID) : nil
             }
         }
+        // A correction may replace the sample, so its first ID has to be settled before.
+        let correcting = state.corrections.filter { correction in
+            correction.workoutID != recording
+                && !samples.contains { $0.workoutID == correction.workoutID }
+                && !pending.contains {
+                    guard case .sampleCorrected(correction.revision, _) = $0.action else { return false }
+                    return $0.workoutID == correction.workoutID
+                }
+        }
+        return settling + correcting.map(Step.correct)
+    }
 
+    private func recordingStep(
+        state: WatchState, ending: WatchCommand?, isRunning: Bool, canSave: Bool, now: Date
+    ) -> Step? {
         if let recording {
             if let result = state.ending(of: recording)?.result {
                 guard case .finished(let end, recorder: .watch, healthKitID: nil) = result else { return .drop(recording) }
@@ -101,7 +125,7 @@ public struct WatchRecordingLog: Codable, Equatable, Sendable {
         } else if let workout = state.workout, ending == nil, !closed.contains(workout.id) {
             return .start(workout.id)
         }
-        return samples.first { $0.healthKitID == nil }.map { .identify($0.workoutID) }
+        return nil
     }
 
     /// Whether nobody seems to be using the workout any more. A session must not run until the battery is empty.

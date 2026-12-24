@@ -134,6 +134,43 @@ import Testing
         #expect(next(recording, finished, running: false) == .recover(id))
     }
 
+    @Test func correctsASampleOnceItIsSettled() {
+        var phone = PhoneSyncLog()
+        phone.correct(id, .times(start: now, end: now))
+        phone.correct(id, .deleted)
+        #expect(phone.corrections.map(\.content) == [.deleted])
+        let correction = phone.corrections[0]
+        var state = state(active: false, .finished(at: now, recorder: .watch, healthKitID: sample))
+        state.corrections = [correction]
+
+        var log = recording
+        log.didSave(id, healthKitID: sample)
+        #expect(next(log, state, running: false) == .settle(id))
+        log.didSettle(id)
+        #expect(next(log, state, running: false) == .correct(correction))
+
+        var outbox = WatchOutbox()
+        outbox.add(.sampleCorrected(revision: correction.revision, healthKitID: nil), workoutID: id)
+        #expect(log.nextStep(
+            state: state, ending: nil, isRunning: false, canSave: true, pending: outbox.pending) == nil)
+
+        phone.markCorrected(id, revision: correction.revision - 1)
+        #expect(phone.corrections == [correction], "an older answer does not count")
+        phone.markCorrected(id, revision: correction.revision)
+        #expect(phone.corrections.isEmpty)
+    }
+
+    @Test func aFailedStepDoesNotBlockOthers() {
+        var log = recording
+        log.didSave(id, healthKitID: sample)
+        var state = state(active: false, .discarded)
+        let other = SampleCorrection(workoutID: UUID(), revision: 1, content: .deleted)
+        state.corrections = [other]
+        #expect(next(log, state, running: false) == .deleteSample(id))
+        #expect(log.nextStep(
+            state: state, ending: nil, isRunning: false, canSave: true, failed: [.deleteSample(id)]) == .correct(other))
+    }
+
     @Test func givesUpWhenAbandoned() {
         func abandoned(hours: Double, reachable: Bool) -> Bool {
             WatchRecordingLog.isAbandoned(

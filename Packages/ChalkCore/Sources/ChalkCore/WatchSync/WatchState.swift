@@ -10,18 +10,22 @@ public struct WatchState: Codable, Equatable, Sendable {
     public var endings: [WorkoutEnding]
     /// The last command handled from each watch.
     public var applied: [UUID: Int]
-    /// Recent commands that could not be carried out.
+    /// Recent commands with something to tell the user, usually that they could not be carried out.
     public var failures: [CommandFailure]
+    /// Finished workouts that were edited or deleted, whose Health sample the watch has to bring up to date.
+    public var corrections: [SampleCorrection]
 
     public init(
         revision: Int, workout: WorkoutSnapshot? = nil, endings: [WorkoutEnding] = [],
-        applied: [UUID: Int] = [:], failures: [CommandFailure] = []
+        applied: [UUID: Int] = [:], failures: [CommandFailure] = [],
+        corrections: [SampleCorrection] = []
     ) {
         self.revision = revision
         self.workout = workout
         self.endings = endings
         self.applied = applied
         self.failures = failures
+        self.corrections = corrections
     }
 
     public func ending(of id: UUID) -> WorkoutEnding? { endings.first { $0.workoutID == id } }
@@ -39,6 +43,26 @@ public struct WorkoutEnding: Codable, Equatable, Sendable {
     public init(workoutID: UUID, result: Result) {
         self.workoutID = workoutID
         self.result = result
+    }
+}
+
+/// What a sample written by the watch should look like now. Only the watch may be able to change its own samples.
+/// It says what should be true in the end, so doing it again changes nothing.
+public struct SampleCorrection: Codable, Equatable, Sendable {
+    public enum Content: Codable, Equatable, Sendable {
+        case deleted
+        case times(start: Date, end: Date)
+    }
+
+    public var workoutID: UUID
+    /// Grows with every correction. The newest one of a workout replaces the others.
+    public var revision: Int
+    public var content: Content
+
+    public init(workoutID: UUID, revision: Int, content: Content) {
+        self.workoutID = workoutID
+        self.revision = revision
+        self.content = content
     }
 }
 
