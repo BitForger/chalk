@@ -8,7 +8,7 @@ struct HistoryRow: View {
     @Environment(AppSettings.self) private var settings
     let workout: WorkoutSummary
     let onDelete: () -> Void
-    @State private var isConfirmingDelete = false
+    @Environment(\.confirm) private var confirm
     @State private var failure = ErrorThenAction()
 
     var body: some View {
@@ -31,7 +31,7 @@ struct HistoryRow: View {
         }
         .swipeActions(edge: .trailing) {
             // Not `.destructive`: that role removes the row before the user has confirmed.
-            Button("Delete", systemImage: "trash") { isConfirmingDelete = true }
+            Button("Delete", systemImage: "trash", action: requestDelete)
                 .tint(.red)
         }
         .swipeActions(edge: .leading) {
@@ -40,12 +40,7 @@ struct HistoryRow: View {
         }
         .contextMenu {
             Button("Repeat Workout", systemImage: "arrow.clockwise", action: startAgain)
-            Button("Delete Workout", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
-        }
-        .confirmationDialog("Delete This Workout?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
-            Button("Delete Workout", role: .destructive, action: delete)
-        } message: {
-            Text("Its sets are removed from your history and records. This can’t be undone.")
+            Button("Delete Workout", systemImage: "trash", role: .destructive, action: requestDelete)
         }
         .errorAlert($failure)
     }
@@ -66,6 +61,13 @@ struct HistoryRow: View {
         } catch {
             failure.error = error
         }
+    }
+
+    private func requestDelete() {
+        confirm(
+            Text("Delete This Workout?"),
+            message: Text("Its sets are removed from your history and records. This can’t be undone."),
+            button: "Delete Workout", action: delete)
     }
 
     private func delete() {

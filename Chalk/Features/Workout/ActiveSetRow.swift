@@ -14,7 +14,7 @@ struct ActiveSetRow: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric private var fieldWidth = SetRowMetrics.field
-    @State private var isConfirmingDeletion = false
+    @Environment(\.confirm) private var confirm
 
     var body: some View {
         let previous = editor.previousSet(for: set, in: exercise)
@@ -52,11 +52,6 @@ struct ActiveSetRow: View {
         .id(set.id)
         .swipeActions(allowsFullSwipe: false) {
             Button("Delete", systemImage: "trash", action: requestDeletion).tint(.red)
-        }
-        .confirmationDialog("Delete this set?", isPresented: $isConfirmingDeletion, titleVisibility: .visible) {
-            Button("Delete Set", role: .destructive) { editor.remove(set) }
-        } message: {
-            Text("Its numbers will be lost.")
         }
     }
 
@@ -106,6 +101,9 @@ struct ActiveSetRow: View {
     }
 
     private func requestDeletion() {
-        if editor.hasContent(set) { isConfirmingDeletion = true } else { editor.remove(set) }
+        guard editor.hasContent(set) else { return editor.remove(set) }
+        confirm(Text("Delete this set?"), message: Text("Its numbers will be lost."), button: "Delete Set") {
+            editor.remove(set)
+        }
     }
 }

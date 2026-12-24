@@ -141,7 +141,7 @@ private struct SafetyCopyRow: View {
     let onOpen: () -> Void
     let onDelete: () -> Void
 
-    @State private var isConfirmingDelete = false
+    @Environment(\.confirm) private var confirm
 
     var body: some View {
         Button(action: onOpen) {
@@ -153,18 +153,20 @@ private struct SafetyCopyRow: View {
             }
         }
         .swipeActions {
-            Button("Delete", systemImage: "trash") { isConfirmingDelete = true }.tint(.red)
+            Button("Delete", systemImage: "trash", action: requestDelete).tint(.red)
             ShareLink(item: copy.url)
         }
         .contextMenu {
             ShareLink(item: copy.url)
-            Button("Delete", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
+            Button("Delete", systemImage: "trash", role: .destructive, action: requestDelete)
         }
-        .confirmationDialog("Delete this backup?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
-            Button("Delete Backup", role: .destructive, action: onDelete)
-        } message: {
-            Text("The data in it can’t be brought back. What’s in Chalk now is not affected.")
-        }
+    }
+
+    private func requestDelete() {
+        confirm(
+            Text("Delete this backup?"),
+            message: Text("The data in it can’t be brought back. What’s in Chalk now is not affected."),
+            button: "Delete Backup", action: onDelete)
     }
 }
 

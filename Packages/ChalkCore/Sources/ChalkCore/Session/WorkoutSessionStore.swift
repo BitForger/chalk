@@ -49,6 +49,14 @@ public struct NotCreatedError: LocalizedError {
 public enum SessionError: LocalizedError, Equatable {
     case alreadyActive, noActiveWorkout, nothingLogged
 
+    public var title: String {
+        switch self {
+        case .alreadyActive: String(localized: "Workout in Progress", bundle: .module)
+        case .noActiveWorkout: String(localized: "No Workout in Progress", bundle: .module)
+        case .nothingLogged: String(localized: "No Sets Completed", bundle: .module)
+        }
+    }
+
     public var errorDescription: String? {
         switch self {
         case .alreadyActive: String(localized: "Finish or discard your current workout first.", bundle: .module)

@@ -51,6 +51,7 @@ struct FinishedWorkoutEditor: View {
                 }
             }
             .scrollDismissesKeyboard(.interactively)
+            .keyboardDoneBar(isShown: isTyping) { isTyping = false }
             .onReceive(
                 NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification),
                 perform: selectNumber)
@@ -69,16 +70,13 @@ struct FinishedWorkoutEditor: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: save)
                 }
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("Done") { isTyping = false }
-                }
             }
             .sheet(isPresented: $isPickingExercises) {
                 ExercisePicker { draft.add($0) }
             }
             .errorAlert($failure)
         }
+        .confirmationHost()
         .interactiveDismissDisabled(draft != original)
     }
 

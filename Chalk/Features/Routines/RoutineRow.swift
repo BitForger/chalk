@@ -13,9 +13,9 @@ struct RoutineRow: View {
     let onDelete: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.confirm) private var confirm
     @State private var isShowingDetail = false
     @State private var isEditing = false
-    @State private var isConfirmingDelete = false
     @State private var startsAfterDetail = false
 
     var body: some View {
@@ -45,7 +45,7 @@ struct RoutineRow: View {
         }
         .swipeActions(edge: .trailing) {
             // Not a destructive role: that would remove the row before the user confirms.
-            Button("Delete", systemImage: "trash") { isConfirmingDelete = true }
+            Button("Delete", systemImage: "trash", action: requestDelete)
                 .tint(.red)
             Button("Edit", systemImage: "pencil") { isEditing = true }
                 .tint(.orange)
@@ -61,15 +61,14 @@ struct RoutineRow: View {
             if let moveUp { Button("Move Up", systemImage: "arrow.up", action: moveUp) }
             if let moveDown { Button("Move Down", systemImage: "arrow.down", action: moveDown) }
             Divider()
-            Button("Delete", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
+            Button("Delete", systemImage: "trash", role: .destructive, action: requestDelete)
         }
-        .confirmationDialog(
-            "Delete “\(routine.name)”?", isPresented: $isConfirmingDelete, titleVisibility: .visible
-        ) {
-            Button("Delete Routine", role: .destructive, action: onDelete)
-        } message: {
-            Text("Workouts you did with it stay in your history.")
-        }
+    }
+
+    private func requestDelete() {
+        confirm(
+            Text("Delete “\(routine.name)”?"), message: Text("Workouts you did with it stay in your history."),
+            button: "Delete Routine", action: onDelete)
     }
 
     /// Starts only once the sheet is gone, so the workout can present its own screen.

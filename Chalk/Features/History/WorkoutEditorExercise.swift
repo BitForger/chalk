@@ -11,7 +11,7 @@ struct WorkoutEditorExercise: View {
     let onAddSet: () -> Void
     let onRemoveSet: (SetDraft.ID) -> Void
     let onRemove: () -> Void
-    @State private var isConfirmingRemoval = false
+    @Environment(\.confirm) private var confirm
 
     var body: some View {
         Section {
@@ -28,17 +28,10 @@ struct WorkoutEditorExercise: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader)
                 Spacer()
-                Button("Remove \(exercise.name)", systemImage: "trash", role: .destructive) {
-                    isConfirmingRemoval = true
-                }
+                Button("Remove \(exercise.name)", systemImage: "trash", role: .destructive, action: requestRemoval)
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
                 .frame(minWidth: 44, minHeight: 44)
-                .confirmationDialog(
-                    "Remove \(exercise.name)?", isPresented: $isConfirmingRemoval, titleVisibility: .visible
-                ) {
-                    Button("Remove Exercise", role: .destructive, action: onRemove)
-                }
             }
             ForEach($exercise.sets) { $set in
                 WorkoutEditorSetRow(
@@ -49,9 +42,13 @@ struct WorkoutEditorExercise: View {
         }
     }
 
+    private func requestRemoval() {
+        confirm(Text("Remove \(exercise.name)?"), button: "Remove Exercise", action: onRemove)
+    }
+
     /// The last set takes its exercise with it, so that asks first.
     private func remove(_ set: SetDraft.ID) {
-        if exercise.sets.count == 1 { isConfirmingRemoval = true } else { onRemoveSet(set) }
+        if exercise.sets.count == 1 { requestRemoval() } else { onRemoveSet(set) }
     }
 
     private func label(for set: SetDraft) -> String {

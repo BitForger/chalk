@@ -26,7 +26,7 @@ private struct ExerciseDetailContent: View {
     @Environment(ExerciseLibrary.self) private var library
     @Environment(\.dismiss) private var dismiss
     @State private var editing: ExerciseDraft?
-    @State private var isConfirmingDelete = false
+    @Environment(\.confirm) private var confirm
     @State private var error: (any Error)?
 
     var body: some View {
@@ -105,20 +105,19 @@ private struct ExerciseDetailContent: View {
                 Button("Hide", systemImage: "eye.slash") { setHidden(true) }
             }
             if exercise.isCustom {
-                Button("Delete", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
+                Button("Delete", systemImage: "trash", role: .destructive, action: requestDelete)
             }
-        }
-        .confirmationDialog(
-            "Delete “\(exercise.name)”?", isPresented: $isConfirmingDelete, titleVisibility: .visible
-        ) {
-            Button("Delete Exercise", role: .destructive, action: delete)
-        } message: {
-            Text("Workouts you logged with it keep their sets.")
         }
     }
 
     private func setHidden(_ value: Bool) {
         perform { try library.setHidden(value, for: exercise.id) }
+    }
+
+    private func requestDelete() {
+        confirm(
+            Text("Delete “\(exercise.name)”?"), message: Text("Workouts you logged with it keep their sets."),
+            button: "Delete Exercise", action: delete)
     }
 
     private func delete() {

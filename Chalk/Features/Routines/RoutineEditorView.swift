@@ -62,6 +62,7 @@ struct RoutineEditorView: View {
             }
             .listSectionSpacing(.compact)
             .scrollDismissesKeyboard(.interactively)
+            .keyboardDoneBar(isShown: focus != nil) { focus = nil }
             .navigationTitle(routine == nil ? "New Routine" : "Edit Routine")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -78,15 +79,12 @@ struct RoutineEditorView: View {
                     Button("Save", action: save)
                         .disabled(!draft.canSave)
                 }
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("Done") { focus = nil }
-                }
             }
             .sheet(isPresented: $isPicking) { ExercisePicker(onPick: add) }
             .sheet(isPresented: $isReordering) { RoutineReorderView(draft: $draft) }
             .errorAlert($error)
         }
+        .confirmationHost()
         .interactiveDismissDisabled(draft != original || hasFailedToSave)
         .onAppear {
             if routine == nil, draft.name.isEmpty { focus = .name }

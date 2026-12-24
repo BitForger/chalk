@@ -9,6 +9,7 @@ struct WorkoutDetailView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(AppRouter.self) private var router
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.confirm) private var confirm
 
     let workout: Workout
     /// Called after the workout was deleted here, for screens that do not close by being dismissed.
@@ -20,7 +21,6 @@ struct WorkoutDetailView: View {
     @State private var revision = 0
     @State private var draft: WorkoutDraft?
     @State private var isClosed = false
-    @State private var isConfirmingDelete = false
     @State private var failure = ErrorThenAction()
 
     private let distanceUnit = DistanceUnit.preferred()
@@ -39,15 +39,8 @@ struct WorkoutDetailView: View {
                     WorkoutDetailGroup(group: group, records: records, distanceUnit: distanceUnit)
                 }
                 Section {
-                    Button("Delete Workout", systemImage: "trash", role: .destructive) { isConfirmingDelete = true }
+                    Button("Delete Workout", systemImage: "trash", role: .destructive, action: requestDelete)
                         .foregroundStyle(.red)
-                        .confirmationDialog(
-                            "Delete This Workout?", isPresented: $isConfirmingDelete, titleVisibility: .visible
-                        ) {
-                            Button("Delete Workout", role: .destructive, action: delete)
-                        } message: {
-                            Text("Its sets are removed from your history and records. This can’t be undone.")
-                        }
                 }
             }
         }
@@ -105,6 +98,13 @@ struct WorkoutDetailView: View {
         } then: {
             router.tab = .workout
         }
+    }
+
+    private func requestDelete() {
+        confirm(
+            Text("Delete This Workout?"),
+            message: Text("Its sets are removed from your history and records. This can’t be undone."),
+            button: "Delete Workout", action: delete)
     }
 
     private func delete() {

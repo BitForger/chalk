@@ -8,7 +8,7 @@ struct RestorePreview: View {
     let onRestore: (RestoreMode) -> Void
 
     @Environment(WorkoutSessionStore.self) private var session
-    @State private var isConfirmingReplace = false
+    @Environment(\.confirm) private var confirm
 
     var body: some View {
         Form {
@@ -29,22 +29,22 @@ struct RestorePreview: View {
                 Text("Adds what’s missing. Everything already in Chalk stays as it is, and nothing is added twice.")
             }
             Section {
-                Button("Replace All My Data…", systemImage: "arrow.triangle.2.circlepath", role: .destructive) {
-                    isConfirmingReplace = true
-                }
+                Button("Replace All My Data…", systemImage: "arrow.triangle.2.circlepath", role: .destructive, action: requestReplace)
                 .foregroundStyle(session.active == nil ? Color.red : Color.secondary)
                 .disabled(session.active != nil)
-                .confirmationDialog("Replace all data in Chalk?", isPresented: $isConfirmingReplace, titleVisibility: .visible) {
-                    Button("Replace Everything", role: .destructive) { onRestore(.replace) }
-                } message: {
-                    Text("^[\(currentWorkouts) workout](inflect: true) now in Chalk will be replaced by ^[\(backup.workouts.count) workout](inflect: true) from this file. A copy of your current data is saved first under Automatic Backups.")
-                }
             } footer: {
                 Text(session.active == nil
                     ? "Makes Chalk match this file exactly. A copy of your current data is saved first, so you can go back."
                     : "Finish or discard your current workout before replacing your data.")
             }
         }
+    }
+
+    private func requestReplace() {
+        confirm(
+            Text("Replace all data in Chalk?"),
+            message: Text("^[\(currentWorkouts) workout](inflect: true) now in Chalk will be replaced by ^[\(backup.workouts.count) workout](inflect: true) from this file. A copy of your current data is saved first under Automatic Backups."),
+            button: "Replace Everything") { onRestore(.replace) }
     }
 }
 

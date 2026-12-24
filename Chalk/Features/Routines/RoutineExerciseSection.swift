@@ -8,7 +8,7 @@ struct RoutineExerciseSection: View {
     let focus: FocusState<RoutineField?>.Binding
 
     @Environment(ExerciseLibrary.self) private var library
-    @State private var isConfirmingRemoval = false
+    @Environment(\.confirm) private var confirm
     @State private var isShowingNotes = false
 
     private var definition: ExerciseDefinition? { library.definition(for: exercise.exerciseID) }
@@ -35,11 +35,6 @@ struct RoutineExerciseSection: View {
                         .imageScale(.large)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(.rect)
-                }
-                .confirmationDialog(
-                    "Remove \(name)?", isPresented: $isConfirmingRemoval, titleVisibility: .visible
-                ) {
-                    Button("Remove Exercise", role: .destructive, action: remove)
                 }
             }
             if isShowingNotes || !exercise.notes.isEmpty {
@@ -80,7 +75,9 @@ struct RoutineExerciseSection: View {
             }
         }
         Divider()
-        Button("Remove Exercise", systemImage: "trash", role: .destructive) { isConfirmingRemoval = true }
+        Button("Remove Exercise", systemImage: "trash", role: .destructive) {
+            confirm(Text("Remove \(name)?"), button: "Remove Exercise", action: remove)
+        }
     }
 
     private func remove() {

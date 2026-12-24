@@ -7,13 +7,12 @@ struct ActiveWorkoutView: View {
     @State private var editor: WorkoutEditor
     @State private var isAddingExercises = false
     @State private var isReordering = false
-    @State private var isConfirmingFinish = false
-    @State private var isConfirmingDiscard = false
     @State private var plateWeight: PlateCalculatorTarget?
     @State private var detailExerciseID: String?
     @State private var contentWidth: CGFloat = 0
     @FocusState private var focus: WorkoutEntryField?
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.confirm) private var confirm
 
     private let onFinish: (FinishedWorkoutSummary) -> Void
     private let onDiscardError: (any Error) -> Void
@@ -84,23 +83,13 @@ struct ActiveWorkoutView: View {
                 Menu("Workout Options", systemImage: "ellipsis.circle") {
                     Button("Reorder Exercises", systemImage: "arrow.up.arrow.down") { isReordering = true }
                         .disabled(exercises.count < 2)
-                    Button("Discard Workout", systemImage: "trash", role: .destructive) { isConfirmingDiscard = true }
-                }
-                .confirmationDialog("Discard this workout?", isPresented: $isConfirmingDiscard, titleVisibility: .visible) {
-                    Button("Discard Workout", role: .destructive, action: discard)
-                } message: {
-                    Text("Everything you logged in it will be deleted.")
+                    Button("Discard Workout", systemImage: "trash", role: .destructive, action: requestDiscard)
                 }
             }
             ToolbarItem(placement: .principal) { WorkoutElapsedTime(start: editor.workout.startedAt) }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Finish", action: requestFinish)
                     .bold()
-                    .confirmationDialog("Finish workout?", isPresented: $isConfirmingFinish, titleVisibility: .visible) {
-                        Button("Finish Workout", action: finish)
-                    } message: {
-                        Text("^[\(editor.unfinishedSetCount) unfinished set](inflect: true) will be removed.")
-                    }
             }
         }
         .navigationDestination(item: $detailExerciseID) { ExerciseDetailView(exerciseID: $0) }
@@ -154,7 +143,17 @@ struct ActiveWorkoutView: View {
 
     private func requestFinish() {
         focus = nil
-        if editor.canFinish, editor.unfinishedSetCount > 0 { isConfirmingFinish = true } else { finish() }
+        guard editor.canFinish, editor.unfinishedSetCount > 0 else { return finish() }
+        confirm(
+            Text("Finish workout?"),
+            message: Text("^[\(editor.unfinishedSetCount) unfinished set](inflect: true) will be removed."),
+            button: "Finish Workout", role: nil, action: finish)
+    }
+
+    private func requestDiscard() {
+        confirm(
+            Text("Discard this workout?"), message: Text("Everything you logged in it will be deleted."),
+            button: "Discard Workout", action: discard)
     }
 
     private func discard() {

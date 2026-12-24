@@ -24,6 +24,7 @@ struct SetEntryField: View {
             .multilineTextAlignment(.center)
             .font(.body.bold())
             .monospacedDigit()
+            .minimumScaleFactor(0.5)
             .focused(focus, equals: field)
             .onChange(of: text) { editor.tidyDraft() }
             .frame(minHeight: 44)

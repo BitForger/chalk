@@ -14,7 +14,7 @@ struct WorkoutTabView: View {
                     workout: workout, app: app, onFinish: { summary = $0 }, onDiscardError: { discardError = $0 })
                     .id(workout.id)
             } else if let summary {
-                // Not a sheet or an alert: iOS 27 drops those while the dialog that ended the workout is closing.
+                // Not a sheet: iOS 27 drops one that opens while the question that ended the workout is closing.
                 WorkoutSummaryView(summary: summary) { self.summary = nil }
             } else {
                 WorkoutStartView(discardError: discardError, onStartEmpty: startEmpty, onStartRoutine: start)

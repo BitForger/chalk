@@ -46,7 +46,7 @@ private struct OpensTransferFiles: ViewModifier {
         }
         // A file opened before onboarding is finished waits for it.
         .sheet(item: Binding(get: { settings.hasFinishedOnboarding ? presenter.file : nil }, set: { presenter.file = $0 })) {
-            TransferSheet(file: $0)
+            TransferSheet(file: $0).confirmationHost()
         }
     }
 }

@@ -14,7 +14,7 @@ struct WorkoutSummaryView: View {
                 LabeledContent("Duration", value: summary.duration.workoutLength)
                 LabeledContent("Sets", value: summary.setCount.formatted())
                 if summary.volumeKilograms > 0 {
-                    LabeledContent("Volume", value: settings.weightUnit.string(fromKilograms: summary.volumeKilograms))
+                    LabeledContent("Volume", value: settings.weightUnit.volume(fromKilograms: summary.volumeKilograms))
                 }
             } header: {
                 if summary.saveError == nil {

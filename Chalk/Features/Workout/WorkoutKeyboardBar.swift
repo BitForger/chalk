@@ -37,7 +37,7 @@ struct WorkoutKeyboardBar: View {
         .buttonStyle(.bordered)
         .lineLimit(1)
         // Larger than this, the buttons would no longer fit beside each other.
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .padding(.horizontal)
         .padding(.vertical, 6)
         .background(.bar)

@@ -24,6 +24,7 @@ struct RootView: View {
         .background { WindowAppearance(appearance: settings.appearance) }
         .onOpenURL(perform: router.open)
         .opensTransferFiles()
+        .confirmationHost()
     }
 }
 

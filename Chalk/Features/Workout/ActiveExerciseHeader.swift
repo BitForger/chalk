@@ -12,7 +12,7 @@ struct ActiveExerciseHeader: View {
     let onReorder: () -> Void
     let onAddNote: () -> Void
 
-    @State private var isConfirmingRemoval = false
+    @Environment(\.confirm) private var confirm
 
     var body: some View {
         HStack {
@@ -53,17 +53,15 @@ struct ActiveExerciseHeader: View {
                     .contentShape(.rect)
             }
             .buttonStyle(.borderless)
-            .confirmationDialog("Remove \(definition.name)?", isPresented: $isConfirmingRemoval, titleVisibility: .visible) {
-                Button("Remove Exercise", role: .destructive) { editor.remove(exercise) }
-            } message: {
-                Text("Its sets and notes will be deleted.")
-            }
         }
     }
 
     private func requestRemoval() {
         if !exercise.notes.isEmpty || exercise.orderedSets.contains(where: editor.hasContent) {
-            isConfirmingRemoval = true
+            confirm(
+                Text("Remove \(definition.name)?"), message: Text("Its sets and notes will be deleted."),
+                button: "Remove Exercise"
+            ) { editor.remove(exercise) }
         } else {
             editor.remove(exercise)
         }
