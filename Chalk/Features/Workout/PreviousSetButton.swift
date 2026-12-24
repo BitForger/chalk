@@ -3,6 +3,8 @@ import SwiftUI
 /// The same set last time. Tapping copies it.
 struct PreviousSetButton: View {
     let summary: String?
+    /// False once the set is completed, so a stray tap cannot replace what was logged.
+    let canCopy: Bool
     let onCopy: () -> Void
 
     var body: some View {
@@ -18,8 +20,8 @@ struct PreviousSetButton: View {
         }
         .buttonStyle(.borderless)
         .tint(.secondary)
-        .disabled(summary == nil)
+        .disabled(summary == nil || !canCopy)
         .accessibilityLabel(summary.map { Text("Previous: \($0)") } ?? Text("No previous set"))
-        .accessibilityHint(summary == nil ? "" : String(localized: "Copies these numbers"))
+        .accessibilityHint(summary == nil || !canCopy ? "" : String(localized: "Copies these numbers"))
     }
 }

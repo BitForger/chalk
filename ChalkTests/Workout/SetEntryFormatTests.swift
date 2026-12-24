@@ -20,7 +20,7 @@ import Testing
         #expect(german.parse("0.125", for: .weight) == .number(0.125))
     }
 
-    @Test(arguments: ["-5", "1.2.3", "abc", ".", "999999999999"])
+    @Test(arguments: ["-5", "1.2.3", "abc", "-", "999999999999"])
     func rejectsNonsense(text: String) {
         #expect(german.parse(text, for: .weight) == .invalid)
     }
@@ -28,6 +28,8 @@ import Testing
     @Test func readsOtherDigits() {
         #expect(american.parse("١٢", for: .reps) == .number(12))
         #expect(american.parse("", for: .reps) == .empty)
+        #expect(american.parse(".", for: .weight) == .empty)
+        #expect(german.parse(",5", for: .weight) == .number(0.5))
         #expect(american.parse("5.5", for: .reps) == .invalid)
     }
 

@@ -14,7 +14,7 @@ struct WorkoutTextField: View {
         let binding = Binding(get: { text }, set: { if focus.wrappedValue == field { editor.type($0, in: field) } })
         TextField(prompt, text: binding, axis: field == .title ? .horizontal : .vertical)
             .focused(focus, equals: field)
-            .submitLabel(.done)
+            .submitLabel(field == .title ? .done : .return)
             .accessibilityLabel(Text(prompt))
     }
 }

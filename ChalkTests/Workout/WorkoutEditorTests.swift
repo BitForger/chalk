@@ -147,10 +147,52 @@ import Testing
         let exercise = try add("Barbell_Squat")
         let set = exercise.orderedSets[0]
         editor.type("9", in: .set(set.id, .reps))
-        editor.copyPrevious(try #require(editor.previousSet(for: exercise, at: 0)), to: set, style: .weightAndReps)
+        editor.copyPrevious(try #require(editor.previousSet(for: set, in: exercise)), to: set, style: .weightAndReps)
         #expect(editor.draft == "5")
         editor.focusChanged(to: nil)
         #expect(set.reps == 5 && set.weightKilograms == 80)
+    }
+
+    @Test func warmUpsAreNotOfferedForWorkingSets() throws {
+        try logEarlier("Barbell_Squat", weight: 80, reps: 5)
+        let earlier = try #require(try WorkoutHistory(context: app.container.mainContext).finished().first)
+        try app.session.edit(earlier) { workout in
+            WorkoutSet(sortIndex: -1, kind: .warmUp, weightKilograms: 40, reps: 10, completedAt: .now)
+                .exercise = workout.orderedExercises[0]
+        }
+        editor.loadHistory()
+        let exercise = try add("Barbell_Squat")
+        let set = exercise.orderedSets[0]
+        #expect(editor.suggestion(for: .weight, in: set) == 80)
+        editor.setKind(.warmUp, of: set)
+        #expect(editor.suggestion(for: .weight, in: set) == 40)
+    }
+
+    @Test func charactersThatDoNotBelongAreTakenBack() throws {
+        let set = try add("Barbell_Squat").orderedSets[0]
+        editor.type("8", in: .set(set.id, .reps))
+        editor.type("8.", in: .set(set.id, .reps))
+        editor.type("8.x", in: .set(set.id, .reps))
+        editor.tidyDraft()
+        #expect(editor.draft == "8.")
+        editor.type("-", in: .set(set.id, .weight))
+        editor.tidyDraft()
+        #expect(editor.draft == "")
+    }
+
+    @Test func steppingATimeStopsAtZero() throws {
+        try logEarlier("Plank", weight: 0, reps: 0)
+        let exercise = try add("Plank")
+        let set = exercise.orderedSets[0]
+        editor.type("7", in: .set(set.id, .duration))
+        editor.tidyDraft()
+        for _ in 0..<3 {
+            editor.step(up: false)
+            editor.tidyDraft()
+        }
+        #expect(editor.draft == "0:00")
+        editor.flush()
+        #expect(set.durationSeconds == 0)
     }
 
     @Test func nextSkipsCompletedSets() throws {

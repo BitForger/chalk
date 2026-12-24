@@ -12,7 +12,11 @@ final class WorkoutEditor {
     let workout: Workout
     var error: (any Error)?
     private(set) var focused: WorkoutEntryField?
-    private(set) var draft = ""
+    private(set) var draft = "" {
+        didSet {
+            guard let value = focused?.setValue, format.parse(draft, for: value) == .invalid else { return readableDraft = draft }
+        }
+    }
     /// Records broken so far, by set ID.
     private(set) var records: [UUID: [RecordKind]] = [:]
     /// The record to announce. Replaced by the next one, cleared by the view.
@@ -21,6 +25,8 @@ final class WorkoutEditor {
     private(set) var completions = 0
     private var previous: [String: [LoggedSetValues]] = [:]
 
+    /// The last draft that made sense as a number.
+    @ObservationIgnored private var readableDraft = ""
     @ObservationIgnored private var pending: [WorkoutEntryField: Change] = [:]
     @ObservationIgnored private var earlierRecords: [String: ExerciseRecords] = [:]
     @ObservationIgnored private var saveTask: Task<Void, Never>?
@@ -79,10 +85,12 @@ final class WorkoutEditor {
         }
     }
 
-    /// Lays out a time as `1:30` while it is typed. Called after the field has updated, because a text field
+    /// Lays out a time as `1:30` while it is typed, and takes back characters that do not belong in a number. Called after the field has updated, because a text field
     /// ignores a different text that comes back while it is handing over its own.
     func tidyDraft() {
         guard let value = focused?.setValue else { return }
+        guard format.parse(draft, for: value) != .invalid else { return draft = readableDraft }
+        guard draft != format.text(0, for: value) else { return } // stepped down to 0:00
         let tidy = format.typed(draft, for: value)
         if tidy != draft { draft = tidy }
     }
@@ -90,17 +98,10 @@ final class WorkoutEditor {
     /// The minus and plus buttons above the keyboard. An empty field starts from its suggestion.
     func step(up: Bool) {
         guard let focused, let value = focused.setValue, let set = set(for: focused) else { return }
-        let current: Double? = switch format.parse(draft, for: value) {
-        case .number(let number): pendingNumber(for: focused) ?? value.stored(in: set) ?? number
-        case .empty, .invalid: suggestion(for: value, in: set)
-        }
-        let number = format.stepped(current, for: value, up: up)
+        let current = if case .number(let number, _) = pending[focused] { number } else { value.stored(in: set) }
+        let number = format.stepped(current ?? suggestion(for: value, in: set), for: value, up: up)
         draft = format.text(number, for: value)
         schedule(.number(number, value), for: focused)
-    }
-
-    private func pendingNumber(for field: WorkoutEntryField) -> Double? {
-        if case .number(let number, _) = pending[field] { number } else { nil }
     }
 
     private func schedule(_ change: Change, for field: WorkoutEntryField) {
@@ -204,17 +205,19 @@ final class WorkoutEditor {
         previous[exerciseID] = try history.previousSets(for: exerciseID).map(LoggedSetValues.init)
     }
 
-    /// The set at the same position the last time this exercise was done.
-    func previousSet(for exercise: WorkoutExercise, at index: Int) -> LoggedSetValues? {
-        guard let sets = previous[exercise.exerciseID], sets.indices.contains(index) else { return nil }
-        return sets[index]
+    /// The set at the same position the last time this exercise was done. Warm-ups are matched with warm-ups,
+    /// so skipping one does not offer its light weight for a working set.
+    func previousSet(for set: WorkoutSet, in exercise: WorkoutExercise) -> LoggedSetValues? {
+        let isWarmUp = set.kind == .warmUp
+        guard let earlier = previous[exercise.exerciseID]?.filter({ $0.isWarmUp == isWarmUp }),
+              let index = exercise.orderedSets.filter({ ($0.kind == .warmUp) == isWarmUp }).firstIndex(where: { $0 === set }),
+              earlier.indices.contains(index) else { return nil }
+        return earlier[index]
     }
 
     /// The number shown in grey in an empty field, and used if the set is ticked without typing one.
     func suggestion(for value: SetEntryValue, in set: WorkoutSet) -> Double? {
-        guard let exercise = set.exercise, let index = exercise.orderedSets.firstIndex(where: { $0 === set })
-        else { return nil }
-        return suggestion(for: value, in: set, previous: previousSet(for: exercise, at: index))
+        suggestion(for: value, in: set, previous: set.exercise.flatMap { previousSet(for: set, in: $0) })
     }
 
     /// An exact target comes first, then the last performance, then the set above in this workout.
@@ -311,6 +314,12 @@ final class WorkoutEditor {
 
     func addSet(to exercise: WorkoutExercise) {
         perform { try session.addSet(to: exercise) }
+    }
+
+    /// Whether deleting the set would lose anything, including what is being typed.
+    func hasContent(_ set: WorkoutSet) -> Bool {
+        flush()
+        return set.isCompleted || [SetEntryValue.weight, .reps, .duration, .distance].contains { $0.stored(in: set) != nil }
     }
 
     func remove(_ set: WorkoutSet) {

@@ -8,10 +8,10 @@ struct ActiveExerciseHeader: View {
     let superset: WorkoutSupersets.Position?
     let canJoinNext: Bool
     let editor: WorkoutEditor
+    let onShowDetails: () -> Void
     let onReorder: () -> Void
     let onAddNote: () -> Void
 
-    @State private var isShowingDetails = false
     @State private var isConfirmingRemoval = false
 
     var body: some View {
@@ -23,7 +23,7 @@ struct ActiveExerciseHeader: View {
                         .foregroundStyle(.secondary)
                         .accessibilityLabel("Superset \(superset.group + 1), \(superset.index + 1) of \(superset.count)")
                 }
-                Button(definition.name) { isShowingDetails = true }
+                Button(definition.name, action: onShowDetails)
                     .buttonStyle(.borderless)
                     .font(.headline)
                     .multilineTextAlignment(.leading)
@@ -56,14 +56,13 @@ struct ActiveExerciseHeader: View {
             .confirmationDialog("Remove \(definition.name)?", isPresented: $isConfirmingRemoval, titleVisibility: .visible) {
                 Button("Remove Exercise", role: .destructive) { editor.remove(exercise) }
             } message: {
-                Text("Its completed sets will be deleted.")
+                Text("Its sets and notes will be deleted.")
             }
         }
-        .navigationDestination(isPresented: $isShowingDetails) { ExerciseDetailView(exerciseID: exercise.exerciseID) }
     }
 
     private func requestRemoval() {
-        if exercise.orderedSets.contains(where: \.isCompleted) {
+        if !exercise.notes.isEmpty || exercise.orderedSets.contains(where: editor.hasContent) {
             isConfirmingRemoval = true
         } else {
             editor.remove(exercise)

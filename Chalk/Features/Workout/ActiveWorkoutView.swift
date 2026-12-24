@@ -10,6 +10,7 @@ struct ActiveWorkoutView: View {
     @State private var isConfirmingFinish = false
     @State private var isConfirmingDiscard = false
     @State private var plateWeight: PlateCalculatorTarget?
+    @State private var detailExerciseID: String?
     @State private var contentWidth: CGFloat = 0
     @FocusState private var focus: WorkoutEntryField?
     @Environment(\.scenePhase) private var scenePhase
@@ -41,6 +42,7 @@ struct ActiveWorkoutView: View {
                             exercise: exercise, superset: supersets[exercise.id],
                             canJoinNext: canJoinNext(exercise, in: exercises, supersets),
                             editor: editor, focus: $focus,
+                            onShowDetails: { detailExerciseID = exercise.exerciseID },
                             onReorder: { isReordering = true }, onShowPlates: { plateWeight = $0 })
                     }
                     Section {
@@ -101,6 +103,7 @@ struct ActiveWorkoutView: View {
                     }
             }
         }
+        .navigationDestination(item: $detailExerciseID) { ExerciseDetailView(exerciseID: $0) }
         .sheet(isPresented: $isAddingExercises) { ExercisePicker(onPick: editor.add) }
         .sheet(isPresented: $isReordering) { ReorderExercisesView(editor: editor) }
         .sheet(item: $plateWeight) { PlateCalculatorSheet(target: $0) }
@@ -127,8 +130,9 @@ struct ActiveWorkoutView: View {
 
     /// Selects a prefilled number so typing replaces it. SwiftUI's own selection needs one more state per field.
     private func selectNumber(in field: UITextField?) {
-        guard let field, field.keyboardType == .decimalPad || field.keyboardType == .numberPad else { return }
-        Task { field.selectAll(nil) }
+        guard let field, [.decimalPad, .numberPad, .numbersAndPunctuation].contains(field.keyboardType) else { return }
+        // Fields on other screens send this notification too.
+        Task { if focus?.setValue != nil { field.selectAll(nil) } }
     }
 
     private func moveFocus(to field: WorkoutEntryField?, _ proxy: ScrollViewProxy) {

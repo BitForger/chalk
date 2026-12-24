@@ -70,7 +70,8 @@ struct SetEntryFormat: Equatable {
 
     func parse(_ text: String, for value: SetEntryValue) -> Parsed {
         let text = text.filter { !$0.isWhitespace }
-        guard !text.isEmpty else { return .empty }
+        // A separator on its own is the start of a number such as .5
+        guard !text.isEmpty, text != ".", text != "," else { return .empty }
         if value == .duration { return parseClock(text) }
         guard let number = decimal(text), number <= 99_999 else { return .invalid }
         switch value {
@@ -113,7 +114,7 @@ struct SetEntryFormat: Equatable {
                 return nil
             }
         }
-        return normalized == "." ? nil : Double(normalized.hasPrefix(".") ? "0" + normalized : normalized)
+        return Double(normalized.hasPrefix(".") ? "0" + normalized : normalized)
     }
 
     // MARK: Steps

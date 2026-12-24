@@ -1,5 +1,6 @@
 import ChalkCore
 import SwiftUI
+import UIKit
 
 /// One number of a set, with its earlier or target value in grey while empty.
 struct SetEntryField: View {
@@ -18,7 +19,8 @@ struct SetEntryField: View {
         // The setter also runs while focus is leaving, when the text already belongs to another field.
         let binding = Binding(get: { text }, set: { if focus.wrappedValue == field { editor.type($0, in: field) } })
         TextField(accessibilityName, text: binding, prompt: Text(verbatim: suggested.isEmpty ? "–" : suggested))
-            .keyboardType(value == .weight || value == .distance ? .decimalPad : .numberPad)
+            .keyboardType(keyboard)
+            .autocorrectionDisabled()
             .multilineTextAlignment(.center)
             .font(.body.bold())
             .monospacedDigit()
@@ -33,5 +35,11 @@ struct SetEntryField: View {
             }
             .accessibilityLabel(accessibilityName)
             .accessibilityHint(suggested.isEmpty ? "" : String(localized: "Suggested: \(suggested)"))
+    }
+
+    /// On iPad the number pads open in a popover that swallows the next tap, such as ticking the set.
+    private var keyboard: UIKeyboardType {
+        if UIDevice.current.userInterfaceIdiom == .pad { return .numbersAndPunctuation }
+        return value == .weight || value == .distance ? .decimalPad : .numberPad
     }
 }

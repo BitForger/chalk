@@ -8,6 +8,7 @@ struct ActiveExerciseSection: View {
     let canJoinNext: Bool
     let editor: WorkoutEditor
     let focus: FocusState<WorkoutEntryField?>.Binding
+    let onShowDetails: () -> Void
     let onReorder: () -> Void
     let onShowPlates: (PlateCalculatorTarget) -> Void
 
@@ -21,7 +22,7 @@ struct ActiveExerciseSection: View {
             VStack(alignment: .leading) {
                 ActiveExerciseHeader(
                     exercise: exercise, definition: definition, superset: superset, canJoinNext: canJoinNext,
-                    editor: editor, onReorder: onReorder, onAddNote: addNote)
+                    editor: editor, onShowDetails: onShowDetails, onReorder: onReorder, onAddNote: addNote)
                 if isAddingNote || !exercise.notes.isEmpty {
                     WorkoutTextField(
                         prompt: "Exercise Notes", field: .exerciseNotes(exercise.id), stored: exercise.notes,

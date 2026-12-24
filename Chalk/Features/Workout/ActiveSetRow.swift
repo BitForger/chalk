@@ -17,7 +17,7 @@ struct ActiveSetRow: View {
     @State private var isConfirmingDeletion = false
 
     var body: some View {
-        let previous = editor.previousSet(for: exercise, at: index)
+        let previous = editor.previousSet(for: set, in: exercise)
         let format = editor.format
         VStack(alignment: .leading, spacing: 4) {
             if typeSize.isAccessibilitySize {
@@ -56,7 +56,7 @@ struct ActiveSetRow: View {
         .confirmationDialog("Delete this set?", isPresented: $isConfirmingDeletion, titleVisibility: .visible) {
             Button("Delete Set", role: .destructive) { editor.remove(set) }
         } message: {
-            Text("You have already completed it.")
+            Text("Its numbers will be lost.")
         }
     }
 
@@ -67,7 +67,9 @@ struct ActiveSetRow: View {
     }
 
     private func previousButton(_ previous: LoggedSetValues?, _ format: SetEntryFormat) -> some View {
-        PreviousSetButton(summary: previous.flatMap { format.summary(of: $0, style: definition.tracking) }) {
+        PreviousSetButton(
+            summary: previous.flatMap { format.summary(of: $0, style: definition.tracking) }, canCopy: !set.isCompleted
+        ) {
             if let previous { editor.copyPrevious(previous, to: set, style: definition.tracking) }
         }
     }
@@ -104,6 +106,6 @@ struct ActiveSetRow: View {
     }
 
     private func requestDeletion() {
-        if set.isCompleted { isConfirmingDeletion = true } else { editor.remove(set) }
+        if editor.hasContent(set) { isConfirmingDeletion = true } else { editor.remove(set) }
     }
 }
