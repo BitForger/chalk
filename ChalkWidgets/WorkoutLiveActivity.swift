@@ -19,6 +19,8 @@ struct WorkoutLiveActivity: Widget {
                         .lineLimit(1)
                         .foregroundStyle(.chalk)
                         .padding(.leading, 4)
+                        // Next to the camera only a few letters fit.
+                        .dynamicIsland(verticalPlacement: .belowIfTooWide)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     ElapsedTime(startedAt: context.state.startedAt)
@@ -27,9 +29,9 @@ struct WorkoutLiveActivity: Widget {
                         .padding(.trailing, 4)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    WorkoutProgressView(state: context.state, rest: context.runningRest)
+                    // The system cuts off anything taller than 160 points, so this is tighter than the Lock Screen.
+                    WorkoutProgressView(state: context.state, rest: context.runningRest, spacing: 4)
                         .padding(.horizontal, 4)
-                        .padding(.top, 6)
                 }
             } compactLeading: {
                 Image(systemName: context.runningRest == nil ? "dumbbell.fill" : "timer")
@@ -108,9 +110,10 @@ struct LockScreenWorkoutView: View {
 struct WorkoutProgressView: View {
     let state: WorkoutActivityState
     let rest: ClosedRange<Date>?
+    var spacing: CGFloat = 10
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: spacing) {
             HStack {
                 nextSet
                 Spacer(minLength: 8)
