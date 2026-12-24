@@ -78,10 +78,14 @@ struct HealthSettingsContent: View {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                 }
             } footer: {
-                if settings.savesToHealth {
-                    Text("In Settings, go to Apps, Chalk, Health and turn on Workouts. Chalk then saves what is waiting.")
-                } else {
-                    Text("In Settings, go to Apps, Chalk, Health and turn on Workouts. Then come back and turn on Save Workouts.")
+                VStack(alignment: .leading) {
+                    // Where the switch is depends on the iOS version.
+                    Text("In Settings, go to Apps, Chalk, Health and turn on Workouts. If Health is not listed there, go to Apps, Health, Data Access & Devices, Chalk.")
+                    if settings.savesToHealth {
+                        Text("Chalk then saves what is waiting.")
+                    } else {
+                        Text("Then come back and turn on Save Workouts.")
+                    }
                 }
             }
         } else if health.access == .notDetermined && settings.savesToHealth {
