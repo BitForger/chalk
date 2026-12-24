@@ -49,8 +49,27 @@ import UIKit
         #expect(found.entries[2].exercise.name.lowercased().hasPrefix("barbell squat"))
     }
 
-    @Test func typedHyphenSeparatesWords() {
-        #expect(sections(.init(query: "pull-up")).flatMap(\.entries).contains { $0.exercise.id == "Pullups" })
+    @Test(arguments: ["pull-up", "pullup", "pull up", "PULL  UP"])
+    func hyphensAndSpacesAreInterchangeable(query: String) {
+        let names = Set(sections(.init(query: query)).flatMap(\.entries).map(\.exercise.name))
+        #expect(names.isSuperset(of: ["Pullups", "Scapular Pull-Up"]))
+    }
+
+    @Test func hyphenatedWordStaysTogether() {
+        let names = sections(.init(query: "t-bar")).flatMap(\.entries).map(\.exercise.name)
+        #expect(names.contains("Lying T-Bar Row"))
+        #expect(names.allSatisfy { $0.localizedStandardContains("t-bar") })
+    }
+
+    @Test func leadingMatchesIgnoreHyphens() throws {
+        let names = try #require(sections(.init(query: "push up")).first).entries.map(\.exercise.name)
+        let leading = try #require(names.firstIndex(of: "Push-Up Wide"))
+        #expect(leading < (try #require(names.firstIndex(of: "Clock Push-Up"))))
+    }
+
+    @Test func loneHyphenIsNotASearch() {
+        #expect(!ExerciseFilter(query: " - ").isSearching)
+        #expect(sections(.init(query: "-")).first?.id == .letter("#"))
     }
 
     @Test func hiddenExercisesLeaveEverySection() throws {

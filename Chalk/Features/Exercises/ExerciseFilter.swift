@@ -9,7 +9,7 @@ struct ExerciseFilter: Equatable {
     var favoritesOnly = false
 
     var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
-    var isSearching: Bool { !trimmedQuery.isEmpty }
+    var isSearching: Bool { !ExerciseNameSearch(query).isEmpty }
 
     /// Whether anything besides the search text narrows the list.
     var hasFilters: Bool { muscle != nil || equipment != nil || favoritesOnly }
@@ -18,8 +18,8 @@ struct ExerciseFilter: Equatable {
     mutating func clearFilters() { self = ExerciseFilter(query: query) }
 
     func matches(in library: ExerciseLibrary) -> [ExerciseDefinition] {
-        // Names mix "Pullups", "Pull-Up" and "Pull Up", so a typed hyphen only separates words.
-        let words = query.replacing("-", with: " ")
-        return library.search(words, muscle: muscle, equipment: equipment, favoritesOnly: favoritesOnly)
+        let search = ExerciseNameSearch(query)
+        return library.search("", muscle: muscle, equipment: equipment, favoritesOnly: favoritesOnly)
+            .filter { search.matches($0.name) }
     }
 }

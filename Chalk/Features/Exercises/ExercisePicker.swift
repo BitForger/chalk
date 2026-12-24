@@ -18,14 +18,16 @@ struct ExercisePicker: View {
 
     var body: some View {
         NavigationStack {
-            ExerciseList(filter: $filter) { name in
+            ExerciseList(filter: $filter, allowsHiding: false) { name in
                 newExercise = ExerciseDraft(name: name)
             } row: { exercise in
                 ExercisePickRow(
                     exercise: exercise, showsPosition: allowsMultipleSelection, picks: picks
                 ) { choose(exercise.id) }
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) { ExercisePickBar(picks: picks, onAdd: finish) }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if allowsMultipleSelection { ExercisePickBar(picks: picks, onAdd: finish) }
+            }
             .navigationTitle(allowsMultipleSelection ? "Add Exercises" : "Choose Exercise")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

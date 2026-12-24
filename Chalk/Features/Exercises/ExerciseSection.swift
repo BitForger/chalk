@@ -57,13 +57,13 @@ struct ExerciseSection: Identifiable, Equatable {
     private static func ranked(
         _ matches: [ExerciseDefinition], for filter: ExerciseFilter, in library: ExerciseLibrary, recentIDs: [String]
     ) -> [ExerciseDefinition] {
+        let search = ExerciseNameSearch(filter.query)
         let recent = Set(recentIDs)
         var known: [ExerciseDefinition] = [], leading: [ExerciseDefinition] = [], rest: [ExerciseDefinition] = []
         for exercise in matches {
             if recent.contains(exercise.id) || library.isFavorite(exercise.id) {
                 known.append(exercise)
-            } else if exercise.name.range(
-                of: filter.trimmedQuery, options: [.anchored, .caseInsensitive, .diacriticInsensitive]) != nil {
+            } else if search.isPrefix(of: exercise.name) {
                 leading.append(exercise)
             } else {
                 rest.append(exercise)

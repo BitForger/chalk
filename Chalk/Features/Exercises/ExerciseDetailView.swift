@@ -139,32 +139,26 @@ private struct ExerciseDetailContent: View {
     }
 }
 
-/// Saves shortly after typing stops and when it leaves the screen. Nothing is written unless the user typed.
+/// Saves on every edit, so a failure is reported while the note is still on screen.
 private struct ExerciseNoteField: View {
     let exerciseID: String
     @Binding var error: (any Error)?
 
     @Environment(ExerciseLibrary.self) private var library
-    @State private var draft: String?
 
     var body: some View {
         TextField(
             "Seat height, grip, cues…",
-            text: Binding(get: { draft ?? library.note(for: exerciseID) }, set: { draft = $0 }),
+            text: Binding(get: { library.note(for: exerciseID) }, set: save),
             axis: .vertical
         )
         .accessibilityLabel("Note")
-        .task(id: draft) {
-            guard draft != nil, (try? await Task.sleep(for: .seconds(0.7))) != nil else { return }
-            save()
-        }
-        .onDisappear(perform: save)
     }
 
-    private func save() {
-        guard let draft, draft != library.note(for: exerciseID), library.definition(for: exerciseID) != nil
-        else { return }
-        do { try library.setNote(draft, for: exerciseID) } catch { self.error = error }
+    private func save(_ note: String) {
+        // Text fields also report their value when nothing changed, for example on losing focus.
+        guard note != library.note(for: exerciseID) else { return }
+        do { try library.setNote(note, for: exerciseID) } catch { self.error = error }
     }
 }
 

@@ -8,6 +8,8 @@ import SwiftUI
 /// Callers should keep faster-changing state, such as a selection, out of the view that creates this one.
 struct ExerciseList<Row: View>: View {
     @Binding var filter: ExerciseFilter
+    /// Off in the picker, where hiding an exercise that is already picked would make it impossible to unpick.
+    var allowsHiding = true
     /// Called with the search text when nothing was found and the user wants to add it.
     let onCreate: (String) -> Void
     @ViewBuilder let row: (ExerciseDefinition) -> Row
@@ -24,7 +26,8 @@ struct ExerciseList<Row: View>: View {
                 Section {
                     ForEach(section.entries) { entry in
                         row(entry.exercise)
-                            .modifier(ExerciseRowActions(exerciseID: entry.exercise.id, error: $error))
+                            .modifier(ExerciseRowActions(
+                                exerciseID: entry.exercise.id, allowsHiding: allowsHiding, error: $error))
                     }
                 } header: {
                     ExerciseSectionHeader(kind: section.id, count: section.entries.count)
@@ -109,6 +112,7 @@ private struct ExerciseListEmptyState: View {
 /// Favourite and hide, as swipe actions and in the context menu.
 private struct ExerciseRowActions: ViewModifier {
     let exerciseID: String
+    let allowsHiding: Bool
     @Binding var error: (any Error)?
 
     @Environment(ExerciseLibrary.self) private var library
@@ -116,10 +120,12 @@ private struct ExerciseRowActions: ViewModifier {
     func body(content: Content) -> some View {
         content
             .swipeActions(edge: .leading) { favoriteButton.tint(.pink) }
-            .swipeActions(edge: .trailing, allowsFullSwipe: false) { hideButton.tint(.gray) }
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                if allowsHiding { hideButton.tint(.gray) }
+            }
             .contextMenu {
                 favoriteButton
-                hideButton
+                if allowsHiding { hideButton }
             }
     }
 
