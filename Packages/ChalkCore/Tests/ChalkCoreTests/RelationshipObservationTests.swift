@@ -44,3 +44,26 @@ struct RelationshipObservationTests {
         let value = Mutex(false)
     }
 }
+
+/// A row can be drawn once more after its model was deleted. Reading a relationship then crashed iOS 18.
+@MainActor
+struct DeletedModelTests {
+    @Test func deletedModelsReadAsEmpty() throws {
+        let container = try ChalkStore.inMemory()
+        let session = try WorkoutSessionStore(context: container.mainContext)
+        let workout = try session.startEmpty()
+        let exercise = try session.addExercise(ExerciseCatalog.bundled.exercises[0], to: workout)
+        let set = exercise.orderedSets[0]
+        try session.remove(exercise)
+        #expect(exercise.orderedSets.isEmpty)
+        #expect(set.weightKilograms == nil)
+        try session.discard()
+        #expect(workout.orderedExercises.isEmpty)
+    }
+
+    @Test func newModelsCanBeReadBeforeTheyAreStored() {
+        let exercise = WorkoutExercise(exerciseID: "a", exerciseName: "A")
+        exercise.append(WorkoutSet())
+        #expect(exercise.orderedSets.count == 1)
+    }
+}

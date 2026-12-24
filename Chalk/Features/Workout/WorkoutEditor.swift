@@ -141,7 +141,7 @@ final class WorkoutEditor {
 
     private func set(for field: WorkoutEntryField) -> WorkoutSet? {
         guard let id = field.setID else { return nil }
-        for exercise in workout.exercises ?? [] {
+        for exercise in workout.orderedExercises {
             if let set = exercise.sets?.first(where: { $0.id == id }) { return set }
         }
         return nil
@@ -191,7 +191,7 @@ final class WorkoutEditor {
         do {
             previous = [:]
             earlierRecords = [:]
-            for id in Set((workout.exercises ?? []).map(\.exerciseID)) { try loadHistory(for: id) }
+            for id in Set(workout.orderedExercises.map(\.exerciseID)) { try loadHistory(for: id) }
             refreshRecords()
         } catch {
             self.error = error
@@ -208,6 +208,7 @@ final class WorkoutEditor {
     /// The set at the same position the last time this exercise was done. Warm-ups are matched with warm-ups,
     /// so skipping one does not offer its light weight for a working set.
     func previousSet(for set: WorkoutSet, in exercise: WorkoutExercise) -> LoggedSetValues? {
+        guard !set.wasDeleted else { return nil }
         let isWarmUp = set.kind == .warmUp
         guard let earlier = previous[exercise.exerciseID]?.filter({ $0.isWarmUp == isWarmUp }),
               let index = exercise.orderedSets.filter({ ($0.kind == .warmUp) == isWarmUp }).firstIndex(where: { $0 === set }),
@@ -217,11 +218,13 @@ final class WorkoutEditor {
 
     /// The number shown in grey in an empty field, and used if the set is ticked without typing one.
     func suggestion(for value: SetEntryValue, in set: WorkoutSet) -> Double? {
-        suggestion(for: value, in: set, previous: set.exercise.flatMap { previousSet(for: set, in: $0) })
+        guard !set.wasDeleted else { return nil }
+        return suggestion(for: value, in: set, previous: set.exercise.flatMap { previousSet(for: set, in: $0) })
     }
 
     /// An exact target comes first, then the last performance, then the set above in this workout.
     func suggestion(for value: SetEntryValue, in set: WorkoutSet, previous: LoggedSetValues?) -> Double? {
+        guard !set.wasDeleted else { return nil }
         if value == .reps, let lower = set.targetRepsLower, lower == set.targetRepsUpper { return Double(lower) }
         if let previous { return previous[value] }
         let above = set.exercise?.orderedSets.last {
@@ -372,10 +375,10 @@ final class WorkoutEditor {
     // MARK: Ending
 
     var unfinishedSetCount: Int {
-        (workout.exercises ?? []).reduce(0) { $0 + ($1.sets ?? []).count { !$0.isCompleted } }
+        workout.orderedExercises.reduce(0) { $0 + $1.orderedSets.count { !$0.isCompleted } }
     }
 
-    var canFinish: Bool { (workout.exercises ?? []).contains { ($0.sets ?? []).contains(where: \.isCompleted) } }
+    var canFinish: Bool { workout.orderedExercises.contains { $0.orderedSets.contains(where: \.isCompleted) } }
 
     /// - Returns: the summary, or `nil` if the workout could not be finished.
     func finish() -> FinishedWorkoutSummary? {
