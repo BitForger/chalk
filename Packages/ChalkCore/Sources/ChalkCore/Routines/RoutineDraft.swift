@@ -16,7 +16,7 @@ public struct RoutineDraft: Hashable, Sendable {
         public var sets: [ExerciseSet] = []
         /// Which numbers to edit when the exercise itself has been deleted.
         /// Decided once, so clearing a field while typing does not swap it for another.
-        public private(set) var fallbackTracking = TrackingStyle.weightAndReps
+        public fileprivate(set) var fallbackTracking = TrackingStyle.weightAndReps
         /// Whether reps are entered as a range. Turning it off keeps the lower number, or the only one.
         public var usesRepRange = false {
             didSet {
