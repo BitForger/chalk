@@ -4,6 +4,7 @@ import SwiftUI
 
 @main
 struct ChalkApp: App {
+    @Environment(\.scenePhase) private var scenePhase
     @State private var launch: Result<AppModel, any Error>
 
     /// Launches here, not in the property's default value, which SwiftUI only evaluates once a scene appears.
@@ -24,6 +25,10 @@ struct ChalkApp: App {
                     .environment(model.restTimer)
                     .environment(model.router)
                     .modelContainer(model.container)
+                    .onChange(of: scenePhase) {
+                        // The user was told when the change first failed to save.
+                        if scenePhase != .active { try? model.session.saveIfNeeded() }
+                    }
             case .failure(let error):
                 // Never delete the store to recover. The user's history may still be in it.
                 ContentUnavailableView {

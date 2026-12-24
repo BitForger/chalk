@@ -17,7 +17,8 @@ Folders are synchronized with Xcode: adding a file never needs a project file ch
 - Swift 6 language mode, no concurrency warnings. The app is main-actor by default; `ChalkCore` is not.
 - `@Observable`, async/await, SwiftUI, Swift Testing. XCTest only for UI tests. No third-party packages.
 - Support iOS 18. Put newer APIs behind `if #available`.
-- Change workouts only through `WorkoutSessionStore`, and exercises or their preferences only through `ExerciseLibrary`. Both save at once and undo the change if saving fails. Never use `try?` on a save; show errors with `.errorAlert`.
+- Change workouts only through `WorkoutSessionStore`, and exercises or their preferences only through `ExerciseLibrary`. Both save at once. If saving fails the change stays in memory, `SaveError` is thrown, and the next save includes it. Show errors with `.errorAlert`; never hide a failed save with `try?`.
+- Never call `ModelContext.rollback()` on the shared context. On iOS 18 it leaves wrong values in loaded models and can crash. Edit forms work on plain value drafts and write once. Bulk work uses its own context.
 - Weights are stored in kilograms. Convert and format with `WeightUnit`, and never write back a value the user did not edit.
 - Models must stay ready for iCloud sync. The rules are at the top of `ChalkSchemaV1.swift`.
 - Built-in exercises are referenced by catalog ID and never stored in the database.

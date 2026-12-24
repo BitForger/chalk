@@ -24,6 +24,19 @@ extension WorkoutObserver {
     public func finishedWorkoutDidDelete(id: UUID, healthKitID: UUID?) {}
 }
 
+/// A change was made but could not be written to storage. It is kept in memory and saved with the next change.
+public struct SaveError: LocalizedError {
+    public let underlying: any Error
+
+    public init(underlying: any Error) { self.underlying = underlying }
+
+    public var errorDescription: String? {
+        String(
+            localized: "Your last change isn’t saved yet. Chalk will keep trying. Check that your device has free storage.",
+            bundle: .module)
+    }
+}
+
 public enum SessionError: LocalizedError, Equatable {
     case alreadyActive, noActiveWorkout, nothingLogged
 
@@ -37,7 +50,8 @@ public enum SessionError: LocalizedError, Equatable {
 }
 
 /// The only place workouts are created, changed or deleted.
-/// Every call saves before returning. If saving fails, the change is undone and the error is thrown.
+/// Every call saves before returning. If saving fails, the change stays in memory, everything carries on
+/// as usual, and `SaveError` is thrown so the user can be told. The next change saves it too.
 @MainActor @Observable
 public final class WorkoutSessionStore {
     public private(set) var active: Workout?
@@ -45,8 +59,16 @@ public final class WorkoutSessionStore {
     @ObservationIgnored public let context: ModelContext
     @ObservationIgnored private var observers: [any WorkoutObserver] = []
 
-    public init(context: ModelContext) throws {
+    @ObservationIgnored private let save: (ModelContext) throws -> Void
+
+    public convenience init(context: ModelContext) throws {
+        try self.init(context: context) { try $0.save() }
+    }
+
+    /// Tests pass their own `save` to make it fail.
+    init(context: ModelContext, save: @escaping (ModelContext) throws -> Void) throws {
         self.context = context
+        self.save = save
         context.autosaveEnabled = false
         try reload()
     }
@@ -118,9 +140,10 @@ public final class WorkoutSessionStore {
         try commit {
             context.insert(workout)
             fill(workout)
+        } then: {
+            active = workout
+            notify { $0.workoutDidStart(workout) }
         }
-        active = workout
-        notify { $0.workoutDidStart(workout) }
         return workout
     }
 
@@ -128,6 +151,7 @@ public final class WorkoutSessionStore {
 
     /// Applies any change to a workout, saves it, and tells the observers.
     /// Order is repaired afterwards, so callers may insert, delete and move freely.
+    /// `change` may only throw before it has changed anything.
     public func edit(_ workout: Workout, _ change: (Workout) throws -> Void) throws {
         try commit {
             try change(workout)
@@ -137,8 +161,9 @@ public final class WorkoutSessionStore {
                     set.sortIndex = setIndex
                 }
             }
+        } then: {
+            notifyChange(of: workout)
         }
-        notifyChange(of: workout)
     }
 
     /// Adds an exercise with one empty set.
@@ -217,9 +242,10 @@ public final class WorkoutSessionStore {
                 for (setIndex, set) in exercise.orderedSets.enumerated() { set.sortIndex = setIndex }
             }
             workout.endedAt = max(date, workout.startedAt)
+        } then: {
+            active = nil
+            notify { $0.workoutDidFinish(workout) }
         }
-        active = nil
-        notify { $0.workoutDidFinish(workout) }
         return workout
     }
 
@@ -227,17 +253,19 @@ public final class WorkoutSessionStore {
     public func discard() throws {
         guard let workout = active else { throw SessionError.noActiveWorkout }
         let id = workout.id
-        try commit { context.delete(workout) }
-        active = nil
-        notify { $0.workoutDidDiscard(id: id) }
+        try commit { context.delete(workout) } then: {
+            active = nil
+            notify { $0.workoutDidDiscard(id: id) }
+        }
     }
 
     /// Deletes a finished workout for good. Ask the user first.
     public func delete(_ workout: Workout) throws {
         guard !workout.isActive else { return try discard() }
         let (id, healthKitID) = (workout.id, workout.healthKitID)
-        try commit { context.delete(workout) }
-        notify { $0.finishedWorkoutDidDelete(id: id, healthKitID: healthKitID) }
+        try commit { context.delete(workout) } then: {
+            notify { $0.finishedWorkoutDidDelete(id: id, healthKitID: healthKitID) }
+        }
     }
 
     /// Records the Apple Health sample for a workout. Observers are not told, since nothing they show changed.
@@ -256,14 +284,21 @@ public final class WorkoutSessionStore {
         return workout
     }
 
-    private func commit(_ change: () throws -> Void) throws {
-        do {
-            try change()
-            try context.save()
-        } catch {
-            context.rollback()
-            throw error
-        }
+    /// Tries again to save changes that could not be saved earlier.
+    public func saveIfNeeded() throws {
+        guard context.hasChanges else { return }
+        do { try save(context) } catch { throw SaveError(underlying: error) }
+    }
+
+    /// Changes the models, saves, then runs `then` even when saving failed, so memory and screen agree.
+    ///
+    /// Never call `ModelContext.rollback()` here. On iOS 18 it leaves changed values and removed
+    /// children in the loaded models, and can crash on the next save.
+    private func commit(_ change: () throws -> Void, then: () -> Void = {}) throws {
+        try change()
+        let result = Result { try save(context) }
+        then()
+        if case .failure(let error) = result { throw SaveError(underlying: error) }
     }
 
     private func notifyChange(of workout: Workout) {
