@@ -1,0 +1,88 @@
+import SwiftUI
+
+struct AboutView: View {
+    var body: some View {
+        List {
+            Section {
+                VStack(spacing: 8) {
+                    TallyMark()
+                        .padding(18)
+                        .frame(width: 96, height: 96)
+                        .background(Chalkboard.gradient, in: .rect(cornerRadius: 22))
+                        .accessibilityHidden(true)
+                    Text("Chalk")
+                        .font(.title.bold())
+                    Text("Version \(AppVersion.current.version) (\(AppVersion.current.build))")
+                        .foregroundStyle(.secondary)
+                    Text("Your workouts are stored on this device.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .combine)
+            }
+            .listRowBackground(Color.clear)
+
+            Section {
+                WebLink("Source Code", systemImage: "chevron.left.forwardslash.chevron.right",
+                        url: "https://github.com/BitForger/chalk")
+                WebLink("Report a Problem", systemImage: "exclamationmark.bubble",
+                        url: "https://github.com/BitForger/chalk/issues")
+            } footer: {
+                Text("Problems are reported as issues on GitHub, where anyone can read them.")
+            }
+
+            Section {
+                WebLink("free-exercise-db", systemImage: "list.bullet",
+                        url: "https://github.com/yuhonas/free-exercise-db")
+            } header: {
+                Text("Exercise Data")
+            } footer: {
+                Text("Exercise names and instructions come from free-exercise-db (The Unlicense), based on exercises.json by wrkout.")
+            }
+
+            Section {
+                WebLink("Iron", systemImage: "dumbbell", url: "https://github.com/karimknaebel/Iron")
+            } header: {
+                Text("Inspiration")
+            } footer: {
+                Text("Chalk is inspired by Iron, a workout tracker by Karim Abou Zeid.")
+            }
+        }
+        .navigationTitle("About")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// A row that opens a page in the browser.
+private struct WebLink: View {
+    private let title: LocalizedStringKey
+    private let systemImage: String
+    private let url: String
+
+    init(_ title: LocalizedStringKey, systemImage: String, url: String) {
+        self.title = title
+        self.systemImage = systemImage
+        self.url = url
+    }
+
+    var body: some View {
+        if let url = URL(string: url) {
+            Link(destination: url) {
+                LabeledContent {
+                    Image(systemName: "arrow.up.right")
+                        .font(.footnote.bold())
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                } label: {
+                    Label(title, systemImage: systemImage)
+                }
+            }
+        }
+    }
+}
+
+#Preview(traits: .sampleData) {
+    NavigationStack { AboutView() }
+}

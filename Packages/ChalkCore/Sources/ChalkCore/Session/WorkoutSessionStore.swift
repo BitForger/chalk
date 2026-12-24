@@ -37,8 +37,25 @@ public struct SaveError: LocalizedError {
     }
 }
 
+/// Something new could not be stored and was removed again, so the user can simply try once more.
+public struct NotCreatedError: LocalizedError {
+    public init() {}
+
+    public var errorDescription: String? {
+        String(localized: "This couldn’t be saved. Check that your device has free storage, then try again.", bundle: .module)
+    }
+}
+
 public enum SessionError: LocalizedError, Equatable {
     case alreadyActive, noActiveWorkout, nothingLogged
+
+    public var title: String {
+        switch self {
+        case .alreadyActive: String(localized: "Workout in Progress", bundle: .module)
+        case .noActiveWorkout: String(localized: "No Workout in Progress", bundle: .module)
+        case .nothingLogged: String(localized: "No Sets Completed", bundle: .module)
+        }
+    }
 
     public var errorDescription: String? {
         switch self {
@@ -57,6 +74,8 @@ public final class WorkoutSessionStore {
     public private(set) var active: Workout?
 
     @ObservationIgnored public let context: ModelContext
+    /// A context does not keep its container alive, and models are destroyed with it.
+    @ObservationIgnored private let container: ModelContainer
     @ObservationIgnored private var observers: [any WorkoutObserver] = []
 
     @ObservationIgnored private let save: (ModelContext) throws -> Void
@@ -68,6 +87,7 @@ public final class WorkoutSessionStore {
     /// Tests pass their own `save` to make it fail.
     init(context: ModelContext, save: @escaping (ModelContext) throws -> Void) throws {
         self.context = context
+        container = context.container
         self.save = save
         context.autosaveEnabled = false
         try reload()
@@ -77,12 +97,14 @@ public final class WorkoutSessionStore {
 
     /// Looks up the active workout again, for example after restoring a backup.
     public func reload() throws {
+        let hadActive = active != nil
         var descriptor = FetchDescriptor<Workout>(
             predicate: #Predicate { $0.endedAt == nil },
             sortBy: [SortDescriptor(\.startedAt, order: .reverse)]
         )
         descriptor.fetchLimit = 1
         active = try context.fetch(descriptor).first
+        if !hadActive, let active { notifyChange(of: active) }
     }
 
     // MARK: Starting
@@ -103,14 +125,14 @@ public final class WorkoutSessionStore {
                     exerciseID: source.exerciseID, exerciseName: source.exerciseName, sortIndex: index)
                 exercise.supersetID = source.supersetID
                 exercise.notes = source.notes
-                exercise.workout = workout
+                workout.append(exercise)
                 for (setIndex, template) in source.orderedSets.enumerated() {
                     let set = WorkoutSet(
                         sortIndex: setIndex, kind: template.kind, weightKilograms: template.weightKilograms,
                         durationSeconds: template.durationSeconds, distanceMeters: template.distanceMeters)
                     set.targetRepsLower = template.targetRepsLower
                     set.targetRepsUpper = template.targetRepsUpper
-                    set.exercise = exercise
+                    exercise.append(set)
                 }
             }
         }
@@ -126,10 +148,10 @@ public final class WorkoutSessionStore {
                 let exercise = WorkoutExercise(
                     exerciseID: source.exerciseID, exerciseName: source.exerciseName, sortIndex: index)
                 exercise.supersetID = source.supersetID
-                exercise.workout = workout
+                workout.append(exercise)
                 for (setIndex, old) in source.orderedSets.enumerated() {
                     let set = old.copy(sortIndex: setIndex)
-                    set.exercise = exercise
+                    exercise.append(set)
                 }
             }
         }
@@ -173,8 +195,8 @@ public final class WorkoutSessionStore {
             exerciseID: definition.id, exerciseName: definition.name,
             sortIndex: (workout.orderedExercises.last?.sortIndex ?? -1) + 1)
         try edit(workout) { workout in
-            exercise.workout = workout
-            WorkoutSet().exercise = exercise
+            workout.append(exercise)
+            exercise.append(WorkoutSet())
         }
         return exercise
     }
@@ -186,7 +208,7 @@ public final class WorkoutSessionStore {
         let index = (last?.sortIndex ?? -1) + 1
         let set = last?.copy(sortIndex: index) ?? WorkoutSet(sortIndex: index)
         if set.kind != .warmUp { set.kind = .working }
-        try edit(owner(of: exercise)) { _ in set.exercise = exercise }
+        try edit(owner(of: exercise)) { _ in exercise.append(set) }
         return set
     }
 

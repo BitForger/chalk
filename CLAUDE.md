@@ -20,9 +20,13 @@ Folders are synchronized with Xcode: adding a file never needs a project file ch
 - Change workouts only through `WorkoutSessionStore`, and exercises or their preferences only through `ExerciseLibrary`. Both save at once. If saving fails the change stays in memory, `SaveError` is thrown, and the next save includes it. Show errors with `.errorAlert`; never hide a failed save with `try?`.
 - Never call `ModelContext.rollback()` on the shared context. On iOS 18 it leaves wrong values in loaded models and can crash. Edit forms work on plain value drafts and write once. Bulk work uses its own context.
 - Weights are stored in kilograms. Convert and format with `WeightUnit`, and never write back a value the user did not edit.
+- Add children with `append` on the parent (`workout.append(exercise)`), never by setting the child's side (`exercise.workout = workout`). On iOS 18 the latter saves but does not update screens.
+- A `#Predicate` must not reach through two optional relationships (`$0.exercise?.workout?.startedAt`). It crashes on iOS 18 and works on 27, so always test queries on both.
+- Read children through `orderedExercises` and `orderedSets`, which are empty once a model is deleted. A row can be drawn once more after that, and reading the relationship itself crashes iOS 18. `wasDeleted` tells.
 - Models must stay ready for iCloud sync. The rules are at the top of `ChalkSchemaV1.swift`.
 - Built-in exercises are referenced by catalog ID and never stored in the database.
-- Confirm before deleting anything. Attach the dialog so it also works on iPad.
+- Confirm before deleting anything, with `@Environment(\.confirm)`. Never attach a dialog to a row or screen that its own button removes: on iOS 27 every later popup is then dead until relaunch. A sheet that asks needs its own `.confirmationHost()`.
+- Never put `minimumScaleFactor` on a `TextField`. At the largest text size it can freeze iOS 27.
 - Prefer system controls, text styles and materials. Support Dynamic Type, VoiceOver, dark mode and iPad.
 - Write user-facing text as plain string literals so it lands in the string catalog.
 - Do not copy code, art or text from other apps, including the Iron fork.

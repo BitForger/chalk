@@ -67,13 +67,23 @@ extension ChalkSchemaV1 {
 
 extension ChalkSchemaV1.Routine {
     public var orderedExercises: [RoutineExercise] {
-        (exercises ?? []).sorted { $0.sortIndex < $1.sortIndex }
+        wasDeleted ? [] : (exercises ?? []).sorted { $0.sortIndex < $1.sortIndex }
+    }
+
+    /// Always add this way, for the same reason as `Workout.append`.
+    public func append(_ exercise: RoutineExercise) {
+        exercises = (exercises ?? []) + [exercise]
     }
 }
 
 extension ChalkSchemaV1.RoutineExercise {
     public var orderedSets: [RoutineSet] {
-        (sets ?? []).sorted { $0.sortIndex < $1.sortIndex }
+        wasDeleted ? [] : (sets ?? []).sorted { $0.sortIndex < $1.sortIndex }
+    }
+
+    /// Always add this way, for the same reason as `Workout.append`.
+    public func append(_ set: RoutineSet) {
+        sets = (sets ?? []) + [set]
     }
 }
 

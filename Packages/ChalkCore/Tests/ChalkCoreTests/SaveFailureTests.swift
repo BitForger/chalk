@@ -61,7 +61,7 @@ import Testing
         let library = try ExerciseLibrary(context: container.mainContext, save: disk.save)
         let draft = ExerciseDefinition(id: "", name: "Chalk Test Lift", isCustom: true)
         disk.isFull = true
-        #expect(throws: SaveError.self) { try library.saveCustom(draft) }
+        #expect(throws: NotCreatedError.self) { try library.saveCustom(draft) }
         #expect(throws: SaveError.self) { try library.setFavorite(true, for: squat.id) }
         #expect(library.isFavorite(squat.id))
         disk.isFull = false

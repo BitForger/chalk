@@ -103,7 +103,7 @@ public final class ExerciseLibrary {
             // Without this, trying again would create the exercise twice.
             if existing == nil { context.delete(model) }
             try reload()
-            throw error
+            throw existing == nil ? NotCreatedError() : error
         }
         try reload()
         return byID[model.exerciseID] ?? definition
