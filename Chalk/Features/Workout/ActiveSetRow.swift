@@ -27,8 +27,14 @@ struct ActiveSetRow: View {
                     checkButton
                 }
                 ForEach(SetEntryValue.shown(for: definition.tracking), id: \.self) { value in
-                    LabeledContent(format.title(for: value, style: definition.tracking)) {
+                    HStack {
+                        Text(format.title(for: value, style: definition.tracking))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityHidden(true)
                         field(value, previous, format)
+                            .frame(maxWidth: .infinity)
                     }
                 }
             } else {
@@ -79,7 +85,7 @@ struct ActiveSetRow: View {
             Image(systemName: set.isCompleted ? "checkmark.circle.fill" : "circle")
                 .font(.title2)
                 .foregroundStyle(set.isCompleted ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary))
-                .frame(width: SetRowMetrics.check, height: 44)
+                .frame(minWidth: SetRowMetrics.check, minHeight: 44)
                 .contentShape(.rect)
         }
         .buttonStyle(.borderless)

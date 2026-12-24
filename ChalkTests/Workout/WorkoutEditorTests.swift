@@ -1,5 +1,6 @@
 @testable import ChalkCore
 import Foundation
+import Observation
 import SwiftData
 import Testing
 @testable import Chalk
@@ -8,6 +9,7 @@ import Testing
     let app: AppModel
     let workout: Workout
     let editor: WorkoutEditor
+    let restTimer = RestTimer(defaults: UserDefaults(suiteName: "chalk.tests.\(UUID())"))
 
     init() throws {
         let settings = AppSettings(defaults: UserDefaults(suiteName: "chalk.tests.\(UUID())"))
@@ -15,7 +17,7 @@ import Testing
         app = try AppModel(container: ChalkStore.inMemory(), settings: settings)
         workout = try app.session.startEmpty(title: "Test")
         editor = WorkoutEditor(
-            workout: workout, session: app.session, library: app.library, settings: settings, restTimer: app.restTimer)
+            workout: workout, session: app.session, library: app.library, settings: settings, restTimer: restTimer)
     }
 
     @discardableResult
@@ -56,6 +58,17 @@ import Testing
         #expect(try savedSets()[0].reps == 8)
     }
 
+    @Test func typingOnlyUpdatesTheFocusedField() throws {
+        let set = try add("Barbell_Squat").orderedSets[0]
+        let (weight, reps) = (WorkoutEntryField.set(set.id, .weight), WorkoutEntryField.set(set.id, .reps))
+        editor.type("1", in: weight)
+        nonisolated(unsafe) var updates: [String] = []
+        withObservationTracking { _ = editor.text(for: weight, stored: "") } onChange: { updates.append("weight") }
+        withObservationTracking { _ = editor.text(for: reps, stored: "") } onChange: { updates.append("reps") }
+        editor.type("10", in: weight)
+        #expect(updates == ["weight"])
+    }
+
     @Test func visitingAFieldNeverRewritesItsValue() throws {
         let set = try add("Barbell_Squat").orderedSets[0]
         try app.session.edit(workout) { _ in set.weightKilograms = 60 }
@@ -73,11 +86,11 @@ import Testing
         let set = exercise.orderedSets[0]
         #expect(editor.toggle(set, in: exercise) == nil)
         #expect(set.isCompleted && set.weightKilograms == 80 && set.reps == 5)
-        #expect(app.restTimer.duration == 75)
-        app.restTimer.stop()
+        #expect(restTimer.duration == 75)
+        restTimer.stop()
         _ = editor.toggle(set, in: exercise)
         #expect(!set.isCompleted)
-        #expect(!app.restTimer.isRunning())
+        #expect(!restTimer.isRunning())
     }
 
     @Test func tickingAnEmptySetAsksForItsNumbers() throws {
@@ -85,7 +98,7 @@ import Testing
         let set = exercise.orderedSets[0]
         #expect(editor.toggle(set, in: exercise) == .set(set.id, .reps))
         #expect(!set.isCompleted)
-        #expect(!app.restTimer.isRunning())
+        #expect(!restTimer.isRunning())
     }
 
     @Test func setsWithoutHistorySuggestTheSetAbove() throws {
@@ -106,7 +119,7 @@ import Testing
         editor.type("8", in: .set(exercise.orderedSets[0].id, .reps))
         _ = editor.toggle(exercise.orderedSets[0], in: exercise)
         #expect(exercise.orderedSets[0].isCompleted)
-        #expect(!app.restTimer.isRunning())
+        #expect(!restTimer.isRunning())
     }
 
     @Test func recordsCountEarlierSetsOfTheSameWorkout() throws {
@@ -178,7 +191,7 @@ import Testing
         }
         let workout = try #require(session.active)
         let editor = WorkoutEditor(
-            workout: workout, session: session, library: app.library, settings: app.settings, restTimer: app.restTimer)
+            workout: workout, session: session, library: app.library, settings: app.settings, restTimer: restTimer)
         editor.add([try #require(app.library.definition(for: "Pullups"))])
         let exercise = workout.orderedExercises[0]
         let set = exercise.orderedSets[0]
@@ -187,7 +200,7 @@ import Testing
         _ = editor.toggle(set, in: exercise)
         #expect(editor.error is SaveError)
         #expect(set.reps == 8 && set.isCompleted)
-        #expect(app.restTimer.isRunning())
+        #expect(restTimer.isRunning())
         let summary = try #require(editor.finish())
         #expect(summary.setCount == 1 && summary.saveError != nil)
         #expect(session.active == nil)
