@@ -2,16 +2,24 @@ import Foundation
 import SwiftData
 
 /// The only place routines are created, changed or deleted.
-/// Every call saves before returning. If saving fails, the change is undone and the error is thrown.
+/// Every call saves before returning. If saving fails, `SaveError` is thrown. An update, deletion or new order
+/// stays in memory and is saved with the next change. A new routine is removed again, so the caller can retry.
 @MainActor
 public struct RoutineStore {
     private let context: ModelContext
+    private let save: (ModelContext) throws -> Void
 
     /// The order routines are shown in.
     public static let sortOrder = [SortDescriptor(\Routine.sortIndex), SortDescriptor(\Routine.createdAt)]
 
     public init(context: ModelContext) {
+        self.init(context: context) { try $0.save() }
+    }
+
+    /// Tests pass their own `save` to make it fail.
+    init(context: ModelContext, save: @escaping (ModelContext) throws -> Void) {
         self.context = context
+        self.save = save
     }
 
     public func all() throws -> [Routine] {
@@ -21,27 +29,27 @@ public struct RoutineStore {
     /// Writes a draft to `routine`, or to a new routine at the end of the list when it is `nil` or was deleted.
     @discardableResult
     public func save(_ draft: RoutineDraft, to routine: Routine? = nil) throws -> Routine {
-        try commit(changing: [routine].compactMap(\.self)) {
-            if let routine, routine.modelContext != nil, !routine.isDeleted {
-                write(draft, to: routine)
-                return routine
-            }
-            return try insert(draft)
+        if let routine, routine.modelContext != nil, !routine.isDeleted {
+            write(draft, to: routine)
+            try commit()
+            return routine
         }
+        let routine = try insert(draft)
+        try commit(new: routine)
+        return routine
     }
 
     /// Adds a copy directly below the original.
     @discardableResult
     public func duplicate(_ routine: Routine) throws -> Routine {
+        var draft = RoutineDraft(routine)
+        draft.name = String(localized: "\(routine.name) Copy", bundle: .module)
         var order = try all()
-        return try commit(changing: order) {
-            var draft = RoutineDraft(routine)
-            draft.name = String(localized: "\(routine.name) Copy", bundle: .module)
-            let copy = try insert(draft)
-            order.insert(copy, at: (order.firstIndex { $0 === routine } ?? order.count - 1) + 1)
-            number(order)
-            return copy
-        }
+        let copy = try insert(draft)
+        order.insert(copy, at: (order.firstIndex { $0 === routine } ?? order.count - 1) + 1)
+        number(order)
+        try commit(new: copy)
+        return copy
     }
 
     /// Makes a routine from what was done in a finished workout.
@@ -54,12 +62,14 @@ public struct RoutineStore {
 
     /// Deletes the routine for good. Workouts started from it are kept. Ask the user first.
     public func delete(_ routine: Routine) throws {
-        try commit(changing: []) { context.delete(routine) }
+        context.delete(routine)
+        try commit()
     }
 
     /// Stores the order of the given list, which should hold every routine.
     public func reorder(_ routines: [Routine]) throws {
-        try commit(changing: routines) { number(routines) }
+        number(routines)
+        try commit()
     }
 
     // MARK: Helpers
@@ -125,41 +135,18 @@ public struct RoutineStore {
         set.distanceMeters = values.distanceMeters
     }
 
-    /// Pass the routines whose values change. On iOS 18 `rollback` drops the changes from the context
-    /// but leaves the new values in models that are already loaded. They are put back by hand,
-    /// and a second `rollback` keeps that from counting as a new change.
-    private func commit<Value>(changing routines: [Routine], _ change: () throws -> Value) throws -> Value {
-        let restore = routines.filter { $0.modelContext != nil }.map(restorer)
-        do {
-            let value = try change()
-            try context.save()
-            return value
-        } catch {
-            context.rollback()
-            restore.forEach { $0() }
-            context.rollback()
-            throw error
-        }
+    /// Saves. A change that cannot be saved stays in memory; see `WorkoutSessionStore` for why.
+    private func commit() throws {
+        do { try save(context) } catch { throw SaveError(underlying: error) }
     }
 
-    /// Remembers every value `write` and `number` can change.
-    private func restorer(of routine: Routine) -> () -> Void {
-        let (name, notes, sortIndex) = (routine.name, routine.notes, routine.sortIndex)
-        let exercises = routine.orderedExercises.map { exercise in
-            (exercise, exercise.sortIndex, exercise.supersetID, exercise.notes,
-             exercise.orderedSets.map { ($0, $0.sortIndex, RoutineDraft.ExerciseSet($0)) })
-        }
-        return {
-            routine.exercises = exercises.map(\.0)
-            (routine.name, routine.notes, routine.sortIndex) = (name, notes, sortIndex)
-            for (exercise, sortIndex, supersetID, notes, sets) in exercises {
-                exercise.sets = sets.map(\.0)
-                (exercise.sortIndex, exercise.supersetID, exercise.notes) = (sortIndex, supersetID, notes)
-                for (set, sortIndex, values) in sets {
-                    set.sortIndex = sortIndex
-                    apply(values, to: set)
-                }
-            }
+    /// Saves a routine that was just inserted, or removes it again so that another try does not create it twice.
+    private func commit(new routine: Routine) throws {
+        do {
+            try commit()
+        } catch {
+            context.delete(routine)
+            throw error
         }
     }
 }

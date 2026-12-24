@@ -15,6 +15,7 @@ struct RoutineEditorView: View {
     @State private var isReordering = false
     @State private var isConfirmingCancel = false
     @State private var isSaved = false
+    @State private var hasFailedToSave = false
     @State private var error: (any Error)?
     @FocusState private var focus: RoutineField?
 
@@ -68,7 +69,7 @@ struct RoutineEditorView: View {
                         .confirmationDialog(
                             "Discard your changes?", isPresented: $isConfirmingCancel, titleVisibility: .visible
                         ) {
-                            Button("Discard Changes", role: .destructive) { dismiss() }
+                            Button("Discard Changes", role: .destructive, action: discard)
                             Button("Keep Editing", role: .cancel) {}
                         }
                 }
@@ -96,7 +97,7 @@ struct RoutineEditorView: View {
     }
 
     private func cancel() {
-        if draft == original { dismiss() } else { isConfirmingCancel = true }
+        if draft == original { discard() } else { isConfirmingCancel = true }
     }
 
     private func save() {
@@ -107,8 +108,25 @@ struct RoutineEditorView: View {
             isSaved = true
             dismiss()
         } catch {
+            // Stays open with the draft, so the user can try again.
+            hasFailedToSave = true
             self.error = error
         }
+    }
+
+    /// After a failed save the edited values are still in memory and would be saved later, so the old ones go back.
+    private func discard() {
+        if hasFailedToSave, let routine {
+            do {
+                try RoutineStore(context: context).save(original, to: routine)
+            } catch is SaveError {
+                // The user has already been told. The old values are in memory and the next save stores them.
+            } catch {
+                self.error = error
+                return
+            }
+        }
+        dismiss()
     }
 }
 

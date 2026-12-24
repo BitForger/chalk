@@ -26,7 +26,8 @@ struct RoutineListSection: View {
                     routine: routine,
                     moveUp: routine === routines.first ? nil : { move(routine, by: -1) },
                     moveDown: routine === routines.last ? nil : { move(routine, by: 1) },
-                    onStart: { onStart(routine) }
+                    onStart: { onStart(routine) },
+                    error: $error
                 )
             }
             .onMove(perform: move)

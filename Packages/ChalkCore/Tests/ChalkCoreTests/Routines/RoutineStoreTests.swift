@@ -197,48 +197,84 @@ import Testing
         #expect(workout.orderedExercises[0].supersetID == workout.orderedExercises[1].supersetID)
     }
 
-    @Test func failedSaveIsUndone() throws {
-        let folder = FileManager.default.temporaryDirectory.appending(path: "chalk.\(UUID())")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = folder.appending(path: "Chalk.store")
-        let writable = try ChalkStore.container(at: url)
-        let writer = RoutineStore(context: writable.mainContext)
-        try writer.save(draft("Legs", [squat, pullups]))
-        try writer.save(draft("Core", [plank]))
+    // MARK: When storage fails
 
-        let schema = Schema(versionedSchema: ChalkSchemaV1.self)
-        let readOnly = try ModelContainer(
-            for: schema,
-            configurations: ModelConfiguration(schema: schema, url: url, allowsSave: false, cloudKitDatabase: .none))
-        let store = RoutineStore(context: readOnly.mainContext)
-        let routine = try #require(try store.all().first)
-        let before = RoutineDraft(routine)
-        var edited = before
+    private struct DiskFull: Error {}
+
+    private var failing: RoutineStore {
+        RoutineStore(context: container.mainContext) { _ in throw DiskFull() }
+    }
+
+    @Test func failedCreateCanBeRetriedWithoutADuplicate() throws {
+        let draft = draft("Legs", [squat, plank])
+        #expect(throws: SaveError.self) { try failing.save(draft) }
+        #expect(try store.all().isEmpty)
+        try store.save(draft)
+        #expect(try savedNames() == ["Legs"])
+        #expect(try count(RoutineExercise.self) == 2)
+        #expect(try count(RoutineSet.self) == 2)
+    }
+
+    @Test func failedDuplicateCanBeRetriedWithoutADuplicate() throws {
+        let routine = try store.save(draft("A", [squat]))
+        try store.save(draft("B", [plank]))
+        #expect(throws: SaveError.self) { try failing.duplicate(routine) }
+        #expect(try store.all().map(\.name) == ["A", "B"])
+        try store.duplicate(routine)
+        #expect(try savedNames() == ["A", "A Copy", "B"])
+        #expect(try count(RoutineExercise.self) == 3)
+    }
+
+    @Test(arguments: [true, false])
+    func failedUpdateIsKeptAndSavedLater(retries: Bool) throws {
+        let routine = try store.save(draft("Legs", [squat, pullups]))
+        var edited = RoutineDraft(routine)
         edited.name = "Changed"
         edited.remove(edited.exercises[0].id)
         edited.add(plank)
         edit(&edited, 0) { exercise in
-            exercise.sets[0].weightKilograms = 50
+            exercise.sets[0].weightKilograms = 10
             exercise.addSet()
         }
+        #expect(throws: SaveError.self) { try failing.save(edited, to: routine) }
+        #expect(routine.name == "Changed")
+        #expect(try savedNames() == ["Legs"])
 
-        func expectUnchanged(after action: String) throws {
-            #expect(RoutineDraft(routine) == before, "after a failed \(action)")
-            let names = try store.all().map(\.name)
-            print("PROBE", action, names, routine.isDeleted, routine.modelContext == nil, try store.all().map { "\($0.name) \($0.sortIndex) \($0 === routine)" }, RoutineDraft(routine).exercises.map { ($0.exerciseID, $0.sets.count) })
-            #expect(names == ["Legs", "Core"], "after a failed \(action)")
-            #expect(!readOnly.mainContext.hasChanges, "after a failed \(action)")
-        }
-        #expect(throws: (any Error).self) { try store.save(edited, to: routine) }
-        try expectUnchanged(after: "update")
-        #expect(throws: (any Error).self) { try store.save(edited) }
-        try expectUnchanged(after: "insert")
-        #expect(throws: (any Error).self) { try store.duplicate(routine) }
-        try expectUnchanged(after: "duplicate")
-        #expect(throws: (any Error).self) { try store.reorder(store.all().reversed()) }
-        try expectUnchanged(after: "reorder")
-        #expect(throws: (any Error).self) { try store.delete(routine) }
-        try expectUnchanged(after: "delete")
+        // Either the user taps Save again, or any other feature saves next.
+        if retries { try store.save(edited, to: routine) } else { try session.startEmpty() }
+        let separate = ModelContext(container)
+        let saved = try #require(try RoutineStore(context: separate).all().first)
+        #expect(saved.name == "Changed")
+        #expect(saved.orderedExercises.map(\.exerciseID) == [pullups.id, plank.id])
+        #expect(saved.orderedExercises[0].orderedSets.map(\.weightKilograms) == [10, 10])
+        #expect(try count(RoutineExercise.self) == 2)
+        #expect(try count(RoutineSet.self) == 3)
+    }
+
+    @Test func discardingAfterAFailedUpdateBringsTheOriginalBack() throws {
+        let routine = try store.save(draft("Legs", [squat, pullups]))
+        let original = RoutineDraft(routine)
+        var edited = original
+        edited.name = "Changed"
+        edited.remove(edited.exercises[0].id)
+        #expect(throws: SaveError.self) { try failing.save(edited, to: routine) }
+        #expect(throws: SaveError.self) { try failing.save(original, to: routine) }
+        try session.startEmpty()
+        #expect(try savedNames() == ["Legs"])
+        #expect(routine.orderedExercises.map(\.exerciseID) == [squat.id, pullups.id])
+        #expect(try count(RoutineExercise.self) == 2)
+        #expect(try count(RoutineSet.self) == 2)
+    }
+
+    @Test func failedReorderAndDeleteAreKeptAndSavedLater() throws {
+        for name in ["A", "B", "C"] { try store.save(draft(name, [squat])) }
+        #expect(throws: SaveError.self) { try failing.reorder(store.all().reversed()) }
+        let last = try #require(try store.all().last)
+        #expect(throws: SaveError.self) { try failing.delete(last) }
+        #expect(try store.all().map(\.name) == ["C", "B"])
+        #expect(try savedNames() == ["A", "B", "C"])
+        try session.startEmpty()
+        #expect(try savedNames() == ["C", "B"])
+        #expect(try count(RoutineSet.self) == 2)
     }
 }

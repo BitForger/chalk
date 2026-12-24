@@ -9,6 +9,8 @@ struct RoutineRow: View {
     let moveUp: (() -> Void)?
     let moveDown: (() -> Void)?
     let onStart: () -> Void
+    /// Shown by the section, because this row is gone after deleting.
+    @Binding var error: (any Error)?
 
     @Environment(\.modelContext) private var context
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -16,7 +18,6 @@ struct RoutineRow: View {
     @State private var isEditing = false
     @State private var isConfirmingDelete = false
     @State private var startsAfterDetail = false
-    @State private var error: (any Error)?
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize
@@ -70,7 +71,6 @@ struct RoutineRow: View {
         } message: {
             Text("Workouts you did with it stay in your history.")
         }
-        .errorAlert($error)
     }
 
     /// Starts only once the sheet is gone, so the workout can present its own screen.
