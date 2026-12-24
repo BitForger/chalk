@@ -1,4 +1,4 @@
-import ChalkCore
+@testable import ChalkCore
 import Foundation
 import SwiftData
 import Testing
@@ -11,10 +11,20 @@ import Testing
     let defaults = UserDefaults(suiteName: "chalk.tests.\(UUID())")!
     let store = FakeHealthStore()
     let health: HealthService
+    let storage = Storage()
+
+    /// Makes saving to disk fail, as with no free space.
+    @MainActor final class Storage {
+        var isFull = false
+        func save(_ context: ModelContext) throws {
+            if isFull { throw FakeHealthStore.Failure() }
+            try context.save()
+        }
+    }
 
     init() throws {
         container = try ChalkStore.inMemory()
-        session = try WorkoutSessionStore(context: container.mainContext)
+        session = try WorkoutSessionStore(context: container.mainContext, save: storage.save)
         settings = AppSettings(defaults: UserDefaults(suiteName: "chalk.tests.\(UUID())"))
         settings.savesToHealth = true
         health = HealthService(session: session, settings: settings, store: store, defaults: defaults)
@@ -258,6 +268,82 @@ import Testing
         health.retryWaiting()
         await health.finishWork()
         #expect(store.stored.count == 1)
+    }
+
+    // MARK: Storage that fails
+
+    @Test func nothingReachesHealthBeforeTheWorkoutIsStored() async throws {
+        let workout = try session.startEmpty(title: "Legs", at: .now.addingTimeInterval(-600))
+        let squat = try #require(ExerciseCatalog.bundled["Barbell_Squat"])
+        let exercise = try session.addExercise(squat, to: workout)
+        try session.setCompleted(true, try #require(exercise.orderedSets.first))
+        storage.isFull = true
+        #expect(throws: SaveError.self) { try session.finish() }
+        for _ in 0..<10 {
+            await health.finishWork()
+            health.retryWaiting()
+        }
+        await health.finishWork()
+        #expect(store.saveAttempts == 0 && health.waitingCount == 1 && health.lastProblem != nil)
+        storage.isFull = false
+        health.retryWaiting()
+        await health.finishWork()
+        #expect(store.stored.count == 1 && health.waitingCount == 0)
+    }
+
+    @Test func failingToStoreTheIDDoesNotSaveTwice() async throws {
+        store.afterSaving = { [storage] in storage.isFull = true }
+        let workout = try finishWorkout()
+        await health.finishWork()
+        #expect(workout.healthKitID == store.stored.first?.id)
+        #expect(health.waitingCount == 1)
+        health.retryWaiting()
+        await health.finishWork()
+        storage.isFull = false
+        health.retryWaiting()
+        await health.finishWork()
+        #expect(store.saveAttempts == 1 && store.stored.count == 1)
+        #expect(health.waitingCount == 0 && !session.context.hasChanges)
+    }
+
+    @Test func lostIDIsFoundAgainAfterRelaunch() async throws {
+        store.afterSaving = { [storage] in storage.isFull = true }
+        try finishWorkout()
+        await health.finishWork()
+
+        // A new context reads only what was stored, as after a relaunch.
+        let context = ModelContext(container)
+        let session = try WorkoutSessionStore(context: context)
+        let workout = try #require(try context.fetch(FetchDescriptor<Workout>()).first)
+        #expect(workout.healthKitID == nil)
+        let relaunched = HealthService(session: session, settings: settings, store: store, defaults: defaults)
+        relaunched.retryWaiting()
+        await relaunched.finishWork()
+        #expect(store.saveAttempts == 1 && workout.healthKitID == store.stored.first?.id)
+    }
+
+    @Test func deletingAWorkoutWithALostIDRemovesItsSample() async throws {
+        let workout = try finishWorkout()
+        await health.finishWork()
+        try session.setHealthKitID(nil, for: workout)
+        try session.delete(workout)
+        await health.finishWork()
+        #expect(store.stored.isEmpty)
+    }
+
+    @Test func deletionThatWasNeverStoredKeepsTheSample() async throws {
+        let workout = try finishWorkout()
+        await health.finishWork()
+        storage.isFull = true
+        #expect(throws: SaveError.self) { try session.delete(workout) }
+        await health.finishWork()
+        #expect(store.stored.count == 1 && health.waitingCount == 1)
+
+        let session = try WorkoutSessionStore(context: ModelContext(container))
+        let relaunched = HealthService(session: session, settings: settings, store: store, defaults: defaults)
+        relaunched.retryWaiting()
+        await relaunched.finishWork()
+        #expect(store.stored.count == 1 && store.saveAttempts == 1 && relaunched.waitingCount == 0)
     }
 
     // MARK: Permission and past workouts

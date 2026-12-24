@@ -12,6 +12,9 @@ import UIKit
 /// Every change goes into `queue` first and is then handled by one task, one workout at a time.
 /// The queue holds what should be true in the end, so an edit or delete that arrives while the same workout
 /// is being saved is handled right after it.
+///
+/// Observers may hear of a change that could not be stored yet. Health is only touched once the change is stored,
+/// and an entry stays in the queue until the sample's ID is stored too, so a relaunch cannot lose or duplicate a sample.
 @Observable
 final class HealthService: WorkoutObserver {
     struct Backfill: Equatable {
@@ -109,9 +112,10 @@ final class HealthService: WorkoutObserver {
         enqueue(.save, workout.id)
     }
 
-    /// Also runs when saving is off, so no sample outlives its workout.
+    /// Also runs when saving is off, so no sample outlives its workout. With permission it looks for a sample
+    /// even without an ID, in case the ID was lost.
     func finishedWorkoutDidDelete(id: UUID, healthKitID: UUID?) {
-        guard isAvailable, healthKitID != nil || queue[id] != nil else { return }
+        guard isAvailable, healthKitID != nil || queue[id] != nil || store.writeAccess == .authorized else { return }
         enqueue(.delete, id, healthKitID: healthKitID)
     }
 
@@ -253,9 +257,7 @@ final class HealthService: WorkoutObserver {
         do {
             switch entry.action {
             case .save: guard try await save(id) else { return }
-            case .delete:
-                let samples = try await store.samples(for: id).map(\.id)
-                try await store.delete(Set(samples + [entry.healthKitID].compactMap(\.self)))
+            case .delete: try await delete(entry)
             }
             // Listed again means it changed meanwhile, so it is not done yet.
             if !ready.contains(id) { queue[id] = nil }
@@ -263,11 +265,26 @@ final class HealthService: WorkoutObserver {
             persist()
         } catch {
             if !ready.contains(id), var entry = queue[id] {
-                if case HealthError.locked = error {} else { entry.failures += 1 }
+                // Waiting for an unlock or for free storage does not use up attempts.
+                switch error {
+                case HealthError.locked, is SaveError: break
+                default: entry.failures += 1
+                }
                 queue[id] = entry
             }
             report(error)
         }
+    }
+
+    private func delete(_ entry: HealthQueue.Entry) async throws {
+        try session.saveIfNeeded()
+        // The app quit before the deletion was stored, so the workout is back and keeps its sample.
+        if let workout = try workout(entry.workoutID) {
+            if workout.healthKitID != nil { enqueue(.save, workout.id) }
+            return
+        }
+        let samples = try await store.samples(for: entry.workoutID).map(\.id)
+        try await store.delete(Set(samples + [entry.healthKitID].compactMap(\.self)))
     }
 
     /// Makes Health hold exactly one up-to-date sample. The new one is saved before old ones are deleted.
@@ -275,6 +292,7 @@ final class HealthService: WorkoutObserver {
     private func save(_ id: UUID) async throws -> Bool {
         let existing = try await store.samples(for: id)
         guard settings.savesToHealth else { return false }
+        try session.saveIfNeeded()
         guard let workout = try workout(id), belongsToPhone(workout), let content = HealthWorkout(workout)
         else { return true }
 
@@ -294,8 +312,16 @@ final class HealthService: WorkoutObserver {
             return true
         }
         let old = Set(existing.map(\.id) + [workout.healthKitID].compactMap(\.self)).subtracting([sampleID])
-        if workout.healthKitID != sampleID { try session.setHealthKitID(sampleID, for: workout) }
+        // If storing the ID fails, the retry finds this sample by its workout ID and does not save another.
+        let stored = Result {
+            if workout.healthKitID == sampleID {
+                try session.saveIfNeeded()
+            } else {
+                try session.setHealthKitID(sampleID, for: workout)
+            }
+        }
         try await store.delete(old)
+        try stored.get()
         return true
     }
 
