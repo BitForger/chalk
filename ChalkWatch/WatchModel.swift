@@ -13,7 +13,11 @@ final class WatchModel {
     /// Set when the user finished or discarded and the phone has not confirmed it yet.
     private(set) var ending: WatchCommand?
     private(set) var selectedSetID: UUID?
-    private(set) var isPhoneReachable = false
+    /// Whether changes are stuck. The system can call the phone reachable for a while after it is gone,
+    /// so a change without an answer counts too.
+    var isWaitingForPhone: Bool { !isPhoneReachable || isPhoneSilent }
+    private var isPhoneReachable = false
+    private var isPhoneSilent = false
     private(set) var recordingProblem: RecordingProblem?
     /// Changes the phone could not carry out.
     var failureMessage: String?
@@ -102,7 +106,7 @@ final class WatchModel {
         case .statusChanged:
             isPhoneReachable = link.isReachable
             flush()
-        case .sendFailed: queueOutbox()
+        case .sendFailed: phoneDidNotAnswer()
         }
     }
 
@@ -111,6 +115,7 @@ final class WatchModel {
         guard new.revision > state?.revision ?? 0 else { return }
         state = new
         lastActivity = .now
+        isPhoneSilent = false
         recording.update(with: new)
         let failures = outbox.acknowledge(new)
         if !failures.isEmpty { failureMessage = Set(failures.map(\.message)).sorted().joined(separator: "\n") }
@@ -259,8 +264,14 @@ final class WatchModel {
         retryTask?.cancel()
         retryTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(8))
-            if !Task.isCancelled { self?.queueOutbox() }
+            if !Task.isCancelled { self?.phoneDidNotAnswer() }
         }
+    }
+
+    private func phoneDidNotAnswer() {
+        guard !outbox.pending.isEmpty else { return }
+        isPhoneSilent = true
+        queueOutbox()
     }
 
     private func queueOutbox() {

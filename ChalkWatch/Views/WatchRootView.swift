@@ -10,7 +10,7 @@ struct WatchRootView: View {
                     "No Workout", systemImage: "dumbbell",
                     description: Text("Start a workout on your iPhone."))
             } else if let ending = model.ending {
-                EndingView(isDiscarding: ending.action == .discard, isPhoneReachable: model.isPhoneReachable)
+                EndingView(isDiscarding: ending.action == .discard, isWaitingForPhone: model.isWaitingForPhone)
             } else {
                 WorkoutView()
             }
@@ -30,15 +30,15 @@ struct WatchRootView: View {
 /// Shown until the phone confirms that the workout is over.
 struct EndingView: View {
     let isDiscarding: Bool
-    let isPhoneReachable: Bool
+    let isWaitingForPhone: Bool
 
     var body: some View {
-        if isPhoneReachable {
-            ProgressView(isDiscarding ? "Discarding" : "Finishing")
-        } else {
+        if isWaitingForPhone {
             ContentUnavailableView(
                 isDiscarding ? "Discarding" : "Finishing", systemImage: "iphone.slash",
                 description: Text("Waiting for your iPhone. This is saved and will be sent when it is nearby."))
+        } else {
+            ProgressView(isDiscarding ? "Discarding" : "Finishing")
         }
     }
 }

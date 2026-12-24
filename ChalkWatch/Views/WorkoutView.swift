@@ -25,7 +25,10 @@ struct WorkoutView: View {
         // Next to the clock. A navigation bar would take a quarter of a small screen.
         .overlay(alignment: .topLeading) {
             GeometryReader { proxy in
+                // The other pages scroll underneath and show the same themselves.
                 StatusLabel()
+                    .opacity(page == .set || isLuminanceReduced ? 1 : 0)
+                    .accessibilityHidden(page != .set)
                     .font(.callout)
                     .padding(.leading, 24)
                     .frame(height: 20)
@@ -51,7 +54,7 @@ private struct StatusLabel: View {
 
     var body: some View {
         let waiting = model.waitingChangeCount
-        if waiting > 0, !model.isPhoneReachable {
+        if waiting > 0, model.isWaitingForPhone {
             Label("\(waiting)", systemImage: "iphone.slash")
                 .labelStyle(.titleAndIcon)
                 .foregroundStyle(.orange)

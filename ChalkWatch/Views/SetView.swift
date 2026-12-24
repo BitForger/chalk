@@ -16,6 +16,8 @@ struct SetView: View {
                 content(exercise, index, set, workout.units, isCompact: true)
                 ScrollView { content(exercise, index, set, workout.units, isCompact: false) }
             }
+            .padding(.bottom, 6)
+            .ignoresSafeArea(edges: .bottom)
             .onAppear { focus = focus ?? exercise.tracking.fields.last }
             .onChange(of: exercise.id) { focus = exercise.tracking.fields.last }
             .sheet(isPresented: $isShowingExercises) { ExerciseListView() }
@@ -29,7 +31,7 @@ struct SetView: View {
         _ exercise: WorkoutSnapshot.Exercise, _ index: Int, _ set: WorkoutSnapshot.Set, _ units: DisplayUnits,
         isCompact: Bool
     ) -> some View {
-        VStack(spacing: 3) {
+        VStack(spacing: isCompact ? 1 : 3) {
             Button { isShowingExercises = true } label: {
                 HStack(spacing: 4) {
                     Text(exercise.name).font(.headline).lineLimit(1)
@@ -40,11 +42,12 @@ struct SetView: View {
             .buttonStyle(.plain)
             .accessibilityHint("Shows all exercises")
 
-            SetStepper(title: set.title(at: index, of: exercise.sets))
+            SetStepper(title: set.title(at: index, of: exercise.sets), height: isCompact ? 20 : 24)
 
             HStack(spacing: 6) {
                 ForEach(exercise.tracking.fields) { field in
-                    ValueTile(field: field, values: model.values, units: units, isFocused: focus == field)
+                    ValueTile(field: field, values: model.values, units: units, isFocused: focus == field,
+                        isCompact: isCompact)
                         .focusable()
                         .focused($focus, equals: field)
                         .modifier(CrownClicks { model.adjust(field, by: $0) })
@@ -56,7 +59,7 @@ struct SetView: View {
             }
 
             SetFootnote(
-                reference: isCompact ? nil : set.reference(exercise.tracking, units), rest: model.workout?.rest)
+                reference: set.reference(exercise.tracking, units), rest: model.workout?.rest)
 
             Button(action: model.toggleCompleted) {
                 Label(
@@ -108,11 +111,13 @@ private struct CrownClicks: ViewModifier {
 private struct SetStepper: View {
     @Environment(WatchModel.self) private var model
     let title: String
+    let height: CGFloat
 
     var body: some View {
-        HStack {
+        HStack(spacing: 0) {
             button("Previous Set", "chevron.left", offset: -1)
-            Text(title).font(.caption).foregroundStyle(.secondary).lineLimit(1).frame(maxWidth: .infinity)
+            Text(title).font(.caption).foregroundStyle(.secondary)
+                .lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity)
             button("Next Set", "chevron.right", offset: 1)
         }
     }
@@ -121,7 +126,7 @@ private struct SetStepper: View {
         Button(title, systemImage: image) { model.moveSelection(by: offset) }
             .labelStyle(.iconOnly)
             .buttonStyle(.plain)
-            .frame(width: 40, height: 24)
+            .frame(width: 36, height: height)
             .contentShape(.rect)
             .disabled(model.neighbor(offset) == nil)
     }

@@ -7,11 +7,12 @@ struct ValueTile: View {
     let values: SetValues
     let units: DisplayUnits
     let isFocused: Bool
+    let isCompact: Bool
 
     var body: some View {
         VStack(spacing: 0) {
             Text(values.text(for: field, units: units) ?? "–")
-                .font(.title2.weight(.semibold))
+                .font((isCompact ? Font.title3 : .title2).weight(.semibold))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
