@@ -71,7 +71,7 @@ struct WorkoutDetailView: View {
             revision += 1
         }
         .sheet(item: $draft) { draft in
-            WorkoutEditor(workout: workout, draft: draft) { revision += 1 }
+            FinishedWorkoutEditor(workout: workout, draft: draft) { revision += 1 }
         }
         .errorAlert($failure)
     }

@@ -2,7 +2,7 @@ import ChalkCore
 import SwiftUI
 
 /// Edits a finished workout. Present it as a sheet; it brings its own navigation stack.
-struct WorkoutEditor: View {
+struct FinishedWorkoutEditor: View {
     @Environment(WorkoutSessionStore.self) private var session
     @Environment(\.dismiss) private var dismiss
 
