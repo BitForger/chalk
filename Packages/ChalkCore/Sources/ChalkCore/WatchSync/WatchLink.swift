@@ -35,6 +35,7 @@ public final class WatchLink: NSObject, WCSessionDelegate, Sendable {
     }
 
     public var isActivated: Bool { Self.isSupported && WCSession.default.activationState == .activated }
+    public var hasContentPending: Bool { WCSession.default.hasContentPending }
     public var isReachable: Bool { isActivated && WCSession.default.isReachable }
 
     /// Without an app on the other side there is nobody to send to, and trying is an error.

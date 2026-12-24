@@ -3,16 +3,16 @@ import Foundation
 extension WorkoutSnapshot {
     /// - Parameters:
     ///   - previous: completed sets from the last time, by exercise ID.
-    ///   - restSeconds: rest after a set, by exercise ID. Return `nil` when rest does not start by itself.
+    ///   - restSeconds: the rest time by exercise ID.
     @MainActor
     public init(
-        _ workout: Workout, units: DisplayUnits, savesToHealth: Bool, rest: Rest?,
+        _ workout: Workout, units: DisplayUnits, savesToHealth: Bool, startsRest: Bool, rest: Rest?,
         definition: (WorkoutExercise) -> ExerciseDefinition,
-        previous: (String) -> [WorkoutSet], restSeconds: (String) -> Double?
+        previous: (String) -> [WorkoutSet], restSeconds: (String) -> Double
     ) {
         self.init(
             id: workout.id, title: workout.title, startedAt: workout.startedAt, units: units,
-            savesToHealth: savesToHealth, recorder: workout.healthRecorder, rest: rest,
+            savesToHealth: savesToHealth, recorder: workout.healthRecorder, startsRest: startsRest, rest: rest,
             exercises: workout.orderedExercises.map { exercise in
                 let definition = definition(exercise)
                 let sets = exercise.orderedSets

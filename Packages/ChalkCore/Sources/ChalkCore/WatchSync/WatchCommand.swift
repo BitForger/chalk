@@ -78,7 +78,7 @@ extension WorkoutSnapshot {
                     $0.values = change.applied(to: $0.values)
                     $0.isCompleted = isCompleted
                 }
-                if isCompleted, let seconds = result.location(of: setID)?.exercise.restSeconds, seconds > 0 {
+                if isCompleted, startsRest, let seconds = result.location(of: setID)?.exercise.restSeconds, seconds > 0 {
                     result.rest = Rest(end: command.createdAt.addingTimeInterval(seconds), duration: seconds)
                 }
             case .startRest(let seconds):

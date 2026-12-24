@@ -6,7 +6,7 @@ private let start = Date(timeIntervalSinceReferenceDate: 800_000_000)
 private let kilograms = DisplayUnits(weight: .kilograms, usesMiles: false)
 
 private func snapshot(
-    sets: Int = 3, exercises: Int = 1, superset: Bool = false, rest: Double? = 90,
+    sets: Int = 3, exercises: Int = 1, superset: Bool = false, rest: Double = 90,
     recorder: HealthRecorder = .phone, savesToHealth: Bool = true
 ) -> WorkoutSnapshot {
     let group = superset ? UUID() : nil
@@ -73,6 +73,22 @@ private func snapshot(
         var values = SetValues(weightKilograms: WeightUnit.pounds.kilograms(from: 135))
         for clicks in [5, -3, 3] { values.adjust(.weight, by: clicks, units: .init(weight: .pounds, usesMiles: true)) }
         #expect(WeightUnit.pounds.number(fromKilograms: values.weightKilograms!) == "140")
+    }
+
+    @Test func aDraftNeverOverwritesThePhone() {
+        let seen = WorkoutSnapshot.Set(id: UUID(), values: .init(weightKilograms: 80), previous: .init(reps: 5))
+        var draft = SetDraft(seen)
+        draft.adjust(.weight, by: 5, units: kilograms)
+        #expect(draft.change == SetChange(from: .init(weightKilograms: 80), to: .init(weightKilograms: 82.5)))
+        #expect(draft.completion(of: seen).to == .init(weightKilograms: 82.5, reps: 5))
+
+        // The phone logs the set before the draft is sent.
+        var logged = seen
+        logged.values = .init(weightKilograms: 85, reps: 6)
+        logged.isCompleted = true
+        #expect(draft.values(over: logged) == .init(weightKilograms: 82.5, reps: 6))
+        #expect(draft.change.applied(to: logged.values) == logged.values)
+        #expect(draft.completion(of: logged).applied(to: logged.values) == logged.values)
     }
 
     @Test func suggestsLastTimeThenTarget() {

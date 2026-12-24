@@ -18,7 +18,8 @@ final class WorkoutRecorder {
     @ObservationIgnored private var session: HKWorkoutSession?
     @ObservationIgnored private var builder: HKLiveWorkoutBuilder?
     @ObservationIgnored private var events: RecorderEvents?
-    @ObservationIgnored private var isCollecting = false
+    /// Whether the session belongs to a workout. Before that it only keeps the app running.
+    @ObservationIgnored private(set) var isCollecting = false
 
     enum Failure: Error { case unavailable, notCollecting, locked }
 
@@ -29,7 +30,8 @@ final class WorkoutRecorder {
         guard session == nil else { return }
         guard HKHealthStore.isHealthDataAvailable() else { throw Failure.unavailable }
         try await store.requestAuthorization(
-            toShare: [.workoutType()], read: [HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned)])
+            toShare: [.workoutType(), HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned)],
+            read: [HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned)])
         guard session == nil else { return }
         let configuration = HKWorkoutConfiguration.strength
         let session = try HKWorkoutSession(healthStore: store, configuration: configuration)
@@ -52,8 +54,9 @@ final class WorkoutRecorder {
 
     /// Picks up the session of a crashed app. Returns whether there was one.
     func recover() async -> Bool {
-        guard session == nil, let session = try? await store.recoverActiveWorkoutSession() else { return false }
-        attach(session, configuration: session.workoutConfiguration)
+        guard session == nil, let recovered = try? await store.recoverActiveWorkoutSession(), session == nil
+        else { return false }
+        attach(recovered, configuration: recovered.workoutConfiguration)
         isCollecting = builder?.startDate != nil
         return true
     }
@@ -115,6 +118,7 @@ final class WorkoutRecorder {
             try await delete(existing.filter { $0.uuid != match.uuid })
             return match.uuid
         }
+        let measurements = try await measurements(of: newest, from: start, to: end)
         // Samples cannot be changed. Health replaces the old one because the new version is higher.
         let builder = HKWorkoutBuilder(
             healthStore: store, configuration: newest.workoutActivities.first?.workoutConfiguration ?? .strength,
@@ -124,7 +128,13 @@ final class WorkoutRecorder {
             try await builder.addMetadata(Self.metadata(
                 for: correction.workoutID, title: newest.metadata?[HKMetadataKeyWorkoutBrandName] as? String ?? "",
                 version: max(correction.revision, newest.syncVersion + 1)))
+            if !measurements.isEmpty { try await builder.addSamples(measurements) }
             try await builder.endCollection(at: max(start, end))
+        } catch let error as HKError where
+            [.errorAuthorizationDenied, .errorAuthorizationNotDetermined].contains(error.code) {
+            // Heart rate and energy may not be added to the new one. Keep them rather than the exact times.
+            builder.discardWorkout()
+            return newest.uuid
         } catch {
             builder.discardWorkout()
             throw error
@@ -133,6 +143,17 @@ final class WorkoutRecorder {
         guard let replacement = try await builder.finishWorkout() else { throw Failure.locked }
         try await delete(existing)
         return replacement.uuid
+    }
+
+    /// The heart rate and energy that belong to a workout.
+    private func measurements(of workout: HKWorkout, from start: Date, to end: Date) async throws -> [HKSample] {
+        let belongsToWorkout = HKQuery.predicateForObjects(from: workout)
+        return try await HKSampleQueryDescriptor(
+            predicates: [
+                .quantitySample(type: HKQuantityType(.heartRate), predicate: belongsToWorkout),
+                .quantitySample(type: HKQuantityType(.activeEnergyBurned), predicate: belongsToWorkout),
+            ], sortDescriptors: []
+        ).result(for: store).filter { $0.startDate >= start && $0.endDate <= end }
     }
 
     private func samples(for workoutID: UUID) async throws -> [HKWorkout] {

@@ -36,7 +36,7 @@ struct MetricsView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(name)
-        .accessibilityValue(value?.formatted(.number.precision(.fractionLength(0))) ?? "No reading")
+        .accessibilityValue(value?.formatted(.number.precision(.fractionLength(0))) ?? String(localized: "No reading"))
     }
 }
 

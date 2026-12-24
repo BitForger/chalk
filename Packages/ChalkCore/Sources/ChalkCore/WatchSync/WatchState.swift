@@ -92,13 +92,13 @@ public struct WorkoutSnapshot: Codable, Equatable, Sendable, Identifiable {
         public var name: String
         public var tracking: TrackingStyle
         public var supersetID: UUID?
-        /// Rest to start after each set. `nil` when rest does not start by itself.
-        public var restSeconds: Double?
+        /// The user's rest time for this exercise. Zero means no rest.
+        public var restSeconds: Double
         public var sets: [Set]
 
         public init(
             id: UUID, name: String, tracking: TrackingStyle, supersetID: UUID? = nil,
-            restSeconds: Double? = nil, sets: [Set]
+            restSeconds: Double = 0, sets: [Set]
         ) {
             self.id = id
             self.name = name
@@ -147,12 +147,14 @@ public struct WorkoutSnapshot: Codable, Equatable, Sendable, Identifiable {
     public var units: DisplayUnits
     public var savesToHealth: Bool
     public var recorder: HealthRecorder
+    /// Whether completing a set starts the rest.
+    public var startsRest: Bool
     public var rest: Rest?
     public var exercises: [Exercise]
 
     public init(
         id: UUID, title: String, startedAt: Date, units: DisplayUnits, savesToHealth: Bool = false,
-        recorder: HealthRecorder = .phone, rest: Rest? = nil, exercises: [Exercise]
+        recorder: HealthRecorder = .phone, startsRest: Bool = true, rest: Rest? = nil, exercises: [Exercise]
     ) {
         self.id = id
         self.title = title
@@ -160,6 +162,7 @@ public struct WorkoutSnapshot: Codable, Equatable, Sendable, Identifiable {
         self.units = units
         self.savesToHealth = savesToHealth
         self.recorder = recorder
+        self.startsRest = startsRest
         self.rest = rest
         self.exercises = exercises
     }

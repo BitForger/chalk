@@ -63,7 +63,8 @@ final class WatchService: WorkoutObserver {
         scheduleDeadline(noEarlierThan: 20)
         followSettings()
         settingsDidChange()
-        if !log.corrections.isEmpty { link.activate() }
+        // The watch may still have an answer to these, also after it was switched off.
+        if !log.corrections.isEmpty || !log.waiting.isEmpty { link.activate() }
         #if DEBUG
         WatchDebugHost.showIfAsked(watch: self, session: session, restTimer: restTimer, settings: settings)
         #endif
@@ -169,9 +170,9 @@ final class WatchService: WorkoutObserver {
 
     // MARK: Sending
 
+    /// While the watch is switched off only the link of earlier work may be active, and no workout is sent.
     /// Sends once after all changes of the current step, for example finishing, which also stops the rest timer.
-    private func scheduleSend(mustArrive: Bool = false, evenIfOff: Bool = false) {
-        guard settings.usesWatch || wasInUse || evenIfOff || !log.corrections.isEmpty else { return }
+    private func scheduleSend(mustArrive: Bool = false) {
         if mustArrive { needsDelivery = true }
         guard !isSendScheduled else { return }
         isSendScheduled = true
@@ -217,12 +218,12 @@ final class WatchService: WorkoutObserver {
         return WorkoutSnapshot(
             workout,
             units: DisplayUnits(weight: settings.weightUnit, usesMiles: Locale.current.measurementSystem != .metric),
-            savesToHealth: settings.savesToHealth, rest: rest, definition: library.definition(for:),
-            previous: { previousSets[$0] ?? [] }, restSeconds: automaticRest)
+            savesToHealth: settings.savesToHealth, startsRest: settings.startsRestAutomatically, rest: rest, definition: library.definition(for:),
+            previous: { previousSets[$0] ?? [] }, restSeconds: restSeconds)
     }
 
-    private func automaticRest(after exerciseID: String) -> Double? {
-        settings.startsRestAutomatically ? library.restSeconds(for: exerciseID) ?? settings.defaultRestSeconds : nil
+    private func restSeconds(for exerciseID: String) -> Double {
+        library.restSeconds(for: exerciseID) ?? settings.defaultRestSeconds
     }
 
     private func ending(of id: UUID) throws -> WorkoutEnding? {
@@ -240,8 +241,7 @@ final class WatchService: WorkoutObserver {
         switch event {
         case .received(.commands(let commands)):
             receive(commands)
-            // Answer even if the watch was just switched off, so nothing stays pending there.
-            scheduleSend(evenIfOff: true)
+            scheduleSend()
         case .received(.state), .sendFailed:
             break // The latest state also waits for the watch in the application context.
         case .statusChanged:
@@ -336,8 +336,8 @@ final class WatchService: WorkoutObserver {
                 }
             }
         }
-        if isCompleting, let exerciseID = set.exercise?.exerciseID, let seconds = automaticRest(after: exerciseID) {
-            startRest(seconds, for: command)
+        if isCompleting, settings.startsRestAutomatically, let exerciseID = set.exercise?.exerciseID {
+            startRest(restSeconds(for: exerciseID), for: command)
         }
     }
 
@@ -345,7 +345,7 @@ final class WatchService: WorkoutObserver {
     private func startRest(_ seconds: Double, for command: WatchCommand) {
         guard session.active?.id == command.workoutID else { return }
         let start = min(command.createdAt, .now)
-        guard start.addingTimeInterval(seconds) > .now else { return }
+        guard seconds > 0, start.addingTimeInterval(seconds) > .now else { return }
         if let end = restTimer.endDate, end > .now, end.addingTimeInterval(-restTimer.duration) > start { return }
         restTimer.start(seconds: seconds, at: start)
     }
@@ -394,7 +394,7 @@ final class WatchService: WorkoutObserver {
     func takeOverdueWorkouts(at date: Date = .now) {
         for id in log.overdue(at: date) {
             attempt { try handOver(.timedOut, id) }
-            scheduleSend()
+            scheduleSend(mustArrive: true) // The watch may have saved it and has to delete its sample.
         }
     }
 

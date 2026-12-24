@@ -23,7 +23,7 @@ final class WatchModel {
     enum RecordingProblem { case failed, abandoned }
 
     /// Numbers changed with the crown but not sent yet.
-    private var draft: SetValues?
+    private var draft: SetDraft?
 
     @ObservationIgnored private let link = WatchLink()
     @ObservationIgnored private let defaults: UserDefaults
@@ -31,7 +31,7 @@ final class WatchModel {
     @ObservationIgnored private var recording: WatchRecordingLog
     @ObservationIgnored private let restAlert = RestAlert()
     @ObservationIgnored private var hasLaunched = false
-    @ObservationIgnored private var hasRecovered = false
+    @ObservationIgnored private var recovery: Task<Void, Never>?
     @ObservationIgnored private var lastActivity = Date.now
     @ObservationIgnored private var draftTask: Task<Void, Never>?
     @ObservationIgnored private var retryTask: Task<Void, Never>?
@@ -156,7 +156,10 @@ final class WatchModel {
     var selectedSet: WorkoutSnapshot.Set? { selection.map { $0.exercise.sets[$0.index] } }
 
     /// The numbers to show for the selected set.
-    var values: SetValues { draft ?? selectedSet?.suggested ?? SetValues() }
+    var values: SetValues {
+        guard let set = selectedSet else { return SetValues() }
+        return draft?.values(over: set) ?? set.suggested
+    }
 
     func select(_ id: UUID?) {
         guard id != selectedSetID else { return }
@@ -179,8 +182,8 @@ final class WatchModel {
     }
 
     func adjust(_ field: SetField, by clicks: Int) {
-        guard let units = workout?.units, selectedSet != nil else { return }
-        var new = values
+        guard let units = workout?.units, let set = selectedSet else { return }
+        var new = draft ?? SetDraft(set)
         new.adjust(field, by: clicks, units: units)
         draft = new
         // Send when the crown rests, not for every click.
@@ -195,19 +198,14 @@ final class WatchModel {
         draftTask?.cancel()
         guard let draft, let set = selectedSet else { return }
         self.draft = nil
-        // Only the numbers the user turned. A suggestion becomes a value when the set is completed.
-        let shown = set.suggested
-        var new = set.values
-        if draft.weightKilograms != shown.weightKilograms { new.weightKilograms = draft.weightKilograms }
-        if draft.reps != shown.reps { new.reps = draft.reps }
-        if draft.durationSeconds != shown.durationSeconds { new.durationSeconds = draft.durationSeconds }
-        if draft.distanceMeters != shown.distanceMeters { new.distanceMeters = draft.distanceMeters }
-        if new != set.values { send(.changeSet(set.id, SetChange(from: set.values, to: new))) }
+        // Suggestions only become values when the set is completed.
+        let change = draft.change
+        if change.from != change.to { send(.changeSet(set.id, change)) }
     }
 
     func toggleCompleted() {
         guard let set = selectedSet else { return }
-        let change = SetChange(from: set.values, to: values)
+        let change = draft?.completion(of: set) ?? SetChange(from: set.values, to: set.suggested)
         draftTask?.cancel()
         draft = nil
         send(.completeSet(set.id, change, isCompleted: !set.isCompleted))
@@ -223,7 +221,7 @@ final class WatchModel {
         send(.startRest(seconds: seconds))
     }
 
-    var manualRestSeconds: Double? { selection.map { $0.exercise.restSeconds ?? 120 } }
+    var manualRestSeconds: Double? { selection.map(\.exercise.restSeconds).flatMap { $0 > 0 ? $0 : nil } }
 
     func skipRest() { send(.skipRest) }
 
@@ -298,7 +296,7 @@ final class WatchModel {
                 var failed: [WatchRecordingLog.Step] = []
                 while let state, let step = recording.nextStep(
                     state: state, ending: state.workout.flatMap { outbox.ending(of: $0.id) },
-                    isRunning: recorder.isRunning, canSave: recorder.canSave, failed: failed, pending: outbox.pending
+                    isRunning: recorder.isCollecting, canSave: recorder.canSave, failed: failed, pending: outbox.pending
                 ) {
                     if await !perform(step, in: state) { failed.append(step) }
                 }
@@ -308,19 +306,23 @@ final class WatchModel {
         }
     }
 
-    /// Waits for the current work, for a background task that has only a short time.
+    /// Waits until everything received has been handled, for a background task that has only a short time.
     func finishWork() async {
-        for _ in 0..<50 {
+        var quietChecks = 0
+        for _ in 0..<75 where quietChecks < 3 {
             try? await Task.sleep(for: .milliseconds(200))
-            if !isReconciling, !needsReconcile { return }
+            let isQuiet = link.isActivated && !link.hasContentPending && !isReconciling
+            quietChecks = isQuiet ? quietChecks + 1 : 0
         }
     }
 
     private func recoverOnce() async {
-        guard !hasRecovered else { return }
-        hasRecovered = true
-        // A session whose workout is unknown cannot be continued.
-        if await recorder.recover(), recording.recording == nil { recorder.stop() }
+        let recovery = recovery ?? Task {
+            // A session whose workout is unknown cannot be continued.
+            if await recorder.recover(), recording.recording == nil { recorder.stop() }
+        }
+        self.recovery = recovery
+        await recovery.value
     }
 
     /// Returns `false` when the step has to be tried again later.

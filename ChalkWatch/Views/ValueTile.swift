@@ -18,6 +18,7 @@ struct ValueTile: View {
             Text(field.unitName(units)).font(.caption2).foregroundStyle(.secondary)
         }
         .padding(.vertical, 1)
+        .padding(.horizontal, 5)
         .frame(maxWidth: .infinity)
         .background(.fill.tertiary, in: .rect(cornerRadius: 10))
         .overlay {
@@ -25,6 +26,6 @@ struct ValueTile: View {
         }
         .accessibilityElement()
         .accessibilityLabel(field.name)
-        .accessibilityValue(values.text(for: field, units: units).map { "\($0) \(field.unitName(units))" } ?? "Not set")
+        .accessibilityValue(values.text(for: field, units: units).map { "\($0) \(field.unitName(units))" } ?? String(localized: "Not set"))
     }
 }
