@@ -21,7 +21,7 @@ final class AppModel {
         self.settings = settings
         session = try WorkoutSessionStore(context: container.mainContext)
         library = try ExerciseLibrary(context: container.mainContext)
-        restTimer = RestTimer()
+        restTimer = RestTimer(settings: settings)
         router = AppRouter()
         health = HealthService(session: session, settings: settings)
         liveActivity = LiveActivityService(session: session, restTimer: restTimer, settings: settings)

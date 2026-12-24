@@ -81,7 +81,7 @@ struct ActiveSetRow: View {
         Button(action: toggle) {
             Image(systemName: set.isCompleted ? "checkmark.circle.fill" : "circle")
                 .font(.title2)
-                .foregroundStyle(set.isCompleted ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary))
+                .foregroundStyle(set.isCompleted ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                 .frame(minWidth: SetRowMetrics.check, minHeight: 44)
                 .contentShape(.rect)
         }

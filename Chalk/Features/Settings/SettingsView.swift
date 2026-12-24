@@ -4,6 +4,7 @@ import WatchConnectivity
 
 struct SettingsView: View {
     @Environment(AppSettings.self) private var settings
+    @Environment(RestTimer.self) private var restTimer
 
     var body: some View {
         @Bindable var settings = settings
@@ -31,8 +32,15 @@ struct SettingsView: View {
                                 .tag(seconds)
                         }
                     }
+                    SettingsPicker(
+                        title: "Rest Sound", systemImage: "speaker.wave.2.fill", color: .red,
+                        selection: $settings.restSound
+                    ) {
+                        ForEach(RestSound.allCases) { Text($0.title).tag($0) }
+                    }
+                    .onChange(of: settings.restSound) { restTimer.soundDidChange() }
                     Toggle(isOn: $settings.startsRestAutomatically) {
-                        SettingsLabel("Start Rest Automatically", systemImage: "play.fill", color: .green)
+                        SettingsLabel("Start Rest Automatically", systemImage: "play.fill", color: .purple)
                     }
                     Toggle(isOn: $settings.keepsScreenAwake) {
                         SettingsLabel("Keep Screen Awake", systemImage: "sun.max.fill", color: .indigo)
@@ -49,6 +57,11 @@ struct SettingsView: View {
                         selection: $settings.appearance
                     ) {
                         ForEach(Appearance.allCases) { Text($0.title).tag($0) }
+                    }
+                    NavigationLink {
+                        AppIconView()
+                    } label: {
+                        SettingsLabel("App Icon", systemImage: "app.fill", color: .accentColor)
                     }
                 }
 

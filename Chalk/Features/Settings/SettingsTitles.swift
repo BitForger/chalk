@@ -10,6 +10,15 @@ extension WeightUnit {
     }
 }
 
+extension RestSound {
+    var title: LocalizedStringKey {
+        switch self {
+        case .chime: "Chime"
+        case .knock: "Knock"
+        }
+    }
+}
+
 extension Appearance {
     var title: LocalizedStringKey {
         switch self {

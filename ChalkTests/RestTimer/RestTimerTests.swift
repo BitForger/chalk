@@ -1,3 +1,4 @@
+import ChalkCore
 import Foundation
 import Testing
 @testable import Chalk
@@ -62,6 +63,20 @@ import Testing
         #expect(!RestTimer(defaults: defaults).isRunning())
     }
 
+    @Test func newSoundPlaysAndReachesARunningRest() {
+        let timer = RestTimer(defaults: defaults, alerts: alerts)
+        timer.soundDidChange()
+        #expect(alerts.played == 1 && alerts.scheduled == nil)
+        timer.start(seconds: 60)
+        alerts.scheduled = nil
+        timer.soundDidChange()
+        #expect(alerts.played == 2 && alerts.scheduled == timer.endDate)
+    }
+
+    @Test(arguments: RestSound.allCases) func soundIsInTheBundle(_ sound: RestSound) {
+        #expect(Bundle.main.url(forResource: sound.fileName, withExtension: nil) != nil)
+    }
+
     @Test func notificationActions() {
         #expect(RestNotifications.Action(identifier: "rest.add") == .add(30))
         #expect(RestNotifications.Action(identifier: "rest.stop") == .stop)
@@ -73,9 +88,11 @@ final class RecordingAlerts: RestAlerts {
     var scheduled: Date?
     var cancelled = 0
     var ended = 0
+    var played = 0
 
     func schedule(at end: Date) { scheduled = end }
     func cancel() { scheduled = nil; cancelled += 1 }
     func restDidEnd(at end: Date) { ended += 1 }
     func finishScheduling() async {}
+    func playSound() { played += 1 }
 }

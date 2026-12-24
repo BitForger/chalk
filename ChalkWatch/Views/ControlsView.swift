@@ -22,7 +22,7 @@ struct ControlsView: View {
                     }
                 }
                 Button("Finish", systemImage: "checkmark") { isFinishing = true }
-                    .tint(.green)
+                    .tint(.accentColor)
                     .disabled(!hasCompletedSets)
                     .confirmationDialog("Finish workout?", isPresented: $isFinishing, titleVisibility: .visible) {
                         Button("Finish", action: model.finish)

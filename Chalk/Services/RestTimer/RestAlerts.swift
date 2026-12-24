@@ -8,4 +8,6 @@ protocol RestAlerts: AnyObject {
     /// The time ran out while the app was running.
     func restDidEnd(at end: Date)
     func finishScheduling() async
+    /// Lets the user hear the chosen sound.
+    func playSound()
 }

@@ -71,7 +71,7 @@ struct SetView: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(isCompact ? .small : .regular)
-            .tint(set.isCompleted ? .gray : .green)
+            .tint(set.isCompleted ? .gray : .accentColor)
             .disabled(!set.isCompleted && !model.values.isLoggable(as: exercise.tracking))
             .accessibilityHint(set.isCompleted ? "Marks the set as not done" : "")
         }

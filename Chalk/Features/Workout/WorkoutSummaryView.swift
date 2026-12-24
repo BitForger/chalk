@@ -20,7 +20,7 @@ struct WorkoutSummaryView: View {
                 if summary.saveError == nil {
                     Label("Workout Saved", systemImage: "checkmark.circle.fill")
                         .font(.headline)
-                        .foregroundStyle(.green)
+                        .foregroundStyle(.tint)
                         .textCase(nil)
                 }
             } footer: {
