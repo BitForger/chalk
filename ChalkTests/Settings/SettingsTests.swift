@@ -13,6 +13,9 @@ import Testing
         settings.defaultRestSeconds = 90
         settings.startsRestAutomatically = false
         settings.keepsScreenAwake = true
+        settings.savesToHealth = true
+        settings.usesWatch = true
+        settings.pinnedExerciseIDs = ["b", "a"]
         settings.appearance = .dark
         settings.hasFinishedOnboarding = true
 
@@ -21,6 +24,9 @@ import Testing
         #expect(relaunched.defaultRestSeconds == 90)
         #expect(!relaunched.startsRestAutomatically)
         #expect(relaunched.keepsScreenAwake)
+        #expect(relaunched.savesToHealth)
+        #expect(relaunched.usesWatch)
+        #expect(relaunched.pinnedExerciseIDs == ["b", "a"])
         #expect(relaunched.appearance == .dark)
         #expect(relaunched.hasFinishedOnboarding)
     }
@@ -40,7 +46,7 @@ import Testing
         #expect(AppVersion.current.version != "–")
     }
 
-    @Test func appearanceAppliesToTheWholeWindow() {
+    @Test func appearanceAppliesToTheWholeWindow() async throws {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
         let controller = UIHostingController(rootView: WindowAppearance(appearance: .dark))
         window.rootViewController = controller
@@ -49,7 +55,10 @@ import Testing
         #expect(window.overrideUserInterfaceStyle == .dark)
 
         controller.rootView = WindowAppearance(appearance: .system)
-        controller.view.layoutIfNeeded()
+        // SwiftUI applies the new root view on a later turn of the run loop.
+        for _ in 0..<100 where window.overrideUserInterfaceStyle != .unspecified {
+            try await Task.sleep(for: .milliseconds(20))
+        }
         #expect(window.overrideUserInterfaceStyle == .unspecified)
     }
 }

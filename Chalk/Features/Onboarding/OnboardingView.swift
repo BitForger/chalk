@@ -11,7 +11,7 @@ struct OnboardingView: View {
     var body: some View {
         NavigationStack(path: $path) {
             OnboardingPage(title: "Welcome to Chalk", buttonTitle: "Continue") {
-                path.append(.weightUnit)
+                path = [.weightUnit]
             } header: {
                 TallyMark(isAnimated: true)
                     .frame(maxWidth: 200)
@@ -39,7 +39,7 @@ struct OnboardingView: View {
 
     private var weightUnitPage: some View {
         OnboardingPage(title: "Kilograms or Pounds?", buttonTitle: "Continue") {
-            path.append(.history)
+            path = [.weightUnit, .history]
         } header: {
             OnboardingSymbol(systemImage: "scalemass")
         } content: {
