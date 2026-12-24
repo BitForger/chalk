@@ -14,6 +14,9 @@ public struct RoutineDraft: Hashable, Sendable {
         public var supersetID: UUID?
         public var notes = ""
         public var sets: [ExerciseSet] = []
+        /// Which numbers to edit when the exercise itself has been deleted.
+        /// Decided once, so clearing a field while typing does not swap it for another.
+        public private(set) var fallbackTracking = TrackingStyle.weightAndReps
         /// Whether reps are entered as a range. Turning it off keeps the lower number, or the only one.
         public var usesRepRange = false {
             didSet {
@@ -52,6 +55,7 @@ public struct RoutineDraft: Hashable, Sendable {
     public mutating func add(_ definition: ExerciseDefinition) {
         var exercise = Exercise(id: UUID(), exerciseID: definition.id, name: definition.name)
         exercise.sets = [ExerciseSet()]
+        exercise.fallbackTracking = definition.tracking
         exercises.append(exercise)
     }
 
@@ -134,8 +138,7 @@ extension RoutineDraft.Exercise {
         sets.append(set)
     }
 
-    /// Which numbers to edit when the exercise itself has been deleted.
-    public var likelyTracking: TrackingStyle {
+    fileprivate var trackingFromSets: TrackingStyle {
         if sets.contains(where: { $0.distanceMeters != nil }) { return .distanceAndDuration }
         if sets.contains(where: { $0.durationSeconds != nil }) { return .duration }
         return .weightAndReps
@@ -163,6 +166,7 @@ extension RoutineDraft {
             exercise.notes = source.notes
             exercise.sets = source.orderedSets.map(ExerciseSet.init)
             exercise.usesRepRange = exercise.sets.contains(where: \.hasRange)
+            exercise.fallbackTracking = exercise.trackingFromSets
             return exercise
         }
     }
@@ -180,6 +184,7 @@ extension RoutineDraft {
             exercise.notes = source.notes
             exercise.sets = completed.map(ExerciseSet.init)
             exercise.usesRepRange = exercise.sets.contains(where: \.hasRange)
+            exercise.fallbackTracking = exercise.trackingFromSets
             return exercise
         }
         repairSupersets()

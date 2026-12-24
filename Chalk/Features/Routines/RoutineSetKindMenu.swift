@@ -5,7 +5,7 @@ import SwiftUI
 struct RoutineSetKindMenu: View {
     @Binding var kind: SetKind
     let number: Int
-    let onDelete: () -> Void
+    let onDelete: (() -> Void)?
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -14,8 +14,10 @@ struct RoutineSetKindMenu: View {
             Picker("Set Type", selection: $kind) {
                 ForEach(SetKind.allCases) { Text(RoutineTargetText.name(of: $0)).tag($0) }
             }
-            Divider()
-            Button("Delete Set", systemImage: "trash", role: .destructive, action: onDelete)
+            if let onDelete {
+                Divider()
+                Button("Delete Set", systemImage: "trash", role: .destructive, action: onDelete)
+            }
         } label: {
             HStack(spacing: 4) {
                 switch kind {

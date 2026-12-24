@@ -10,7 +10,7 @@ struct RoutineExerciseSummary: View {
     @Environment(AppSettings.self) private var settings
 
     private var lines: [String] {
-        let tracking = library.definition(for: exercise.exerciseID)?.tracking ?? exercise.likelyTracking
+        let tracking = library.definition(for: exercise.exerciseID)?.tracking ?? exercise.fallbackTracking
         return RoutineTargetText.lines(for: exercise.sets, tracking: tracking, unit: settings.weightUnit)
     }
 

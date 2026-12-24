@@ -12,7 +12,7 @@ struct RoutineExerciseSection: View {
     @State private var isShowingNotes = false
 
     private var definition: ExerciseDefinition? { library.definition(for: exercise.exerciseID) }
-    private var tracking: TrackingStyle { definition?.tracking ?? exercise.likelyTracking }
+    private var tracking: TrackingStyle { definition?.tracking ?? exercise.fallbackTracking }
     private var name: String { definition?.name ?? exercise.name }
     private var usesReps: Bool { tracking == .weightAndReps || tracking == .bodyweightReps }
 
@@ -51,13 +51,16 @@ struct RoutineExerciseSection: View {
                 RoutineSetRow(
                     set: $exercise[set: set], number: index + 1, tracking: tracking,
                     usesRepRange: exercise.usesRepRange, focus: focus,
-                    onDelete: { withAnimation { exercise.sets.removeAll { $0.id == set.id } } }
+                    onDelete: exercise.sets.count == 1 ? nil : { withAnimation { exercise.sets.removeAll { $0.id == set.id } } }
                 )
                 .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             }
             .onDelete { exercise.sets.remove(atOffsets: $0) }
+            .deleteDisabled(exercise.sets.count == 1)
             Button("Add Set", systemImage: "plus") { withAnimation { exercise.addSet() } }
         }
+        // The change rewrites reps, so a field must stop showing what was typed in it.
+        .onChange(of: exercise.usesRepRange) { focus.wrappedValue = nil }
     }
 
     @ViewBuilder private var options: some View {

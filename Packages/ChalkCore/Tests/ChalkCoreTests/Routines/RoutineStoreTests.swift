@@ -124,6 +124,15 @@ import Testing
         #expect(try count(RoutineExercise.self) == 2)
     }
 
+    @Test func clearingATimeKeepsTheTrackingOfADeletedExercise() throws {
+        var draft = draft("Core", [plank])
+        edit(&draft, 0) { $0.sets[0].durationSeconds = 90 }
+        var reloaded = RoutineDraft(try store.save(draft))
+        #expect(reloaded.exercises[0].fallbackTracking == .duration)
+        edit(&reloaded, 0) { $0.sets[0].durationSeconds = nil }
+        #expect(reloaded.exercises[0].fallbackTracking == .duration)
+    }
+
     @Test func deleteKeepsWorkouts() throws {
         let routine = try store.save(draft("Legs", [squat]))
         let workout = try session.start(routine)

@@ -8,7 +8,8 @@ struct RoutineSetRow: View {
     let tracking: TrackingStyle
     let usesRepRange: Bool
     let focus: FocusState<RoutineField?>.Binding
-    let onDelete: () -> Void
+    /// `nil` for the only set.
+    let onDelete: (() -> Void)?
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.dynamicTypeSize) private var typeSize

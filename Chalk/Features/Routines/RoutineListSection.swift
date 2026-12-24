@@ -11,6 +11,8 @@ struct RoutineListSection: View {
     @Query(sort: RoutineStore.sortOrder) private var routines: [Routine]
     @State private var isCreating = false
     @State private var error: (any Error)?
+    /// The routine whose row shows `error`: one that is on screen, or `nil` for the "New Routine" row.
+    @State private var errorRowID: UUID?
 
     init(onStart: @escaping (Routine) -> Void) {
         self.onStart = onStart
@@ -27,14 +29,16 @@ struct RoutineListSection: View {
                     moveUp: routine === routines.first ? nil : { move(routine, by: -1) },
                     moveDown: routine === routines.last ? nil : { move(routine, by: 1) },
                     onStart: { onStart(routine) },
-                    error: $error
+                    onDuplicate: { duplicate(routine) },
+                    onDelete: { delete(routine) }
                 )
+                .errorAlert(error(for: routine.id))
             }
             .onMove(perform: move)
             // Presentation is attached to rows because modifiers on a section repeat for each of its rows.
             Button("New Routine", systemImage: "plus") { isCreating = true }
                 .sheet(isPresented: $isCreating) { RoutineEditorView() }
-                .errorAlert($error)
+                .errorAlert(error(for: nil))
         }
     }
 
@@ -44,21 +48,39 @@ struct RoutineListSection: View {
         guard routines.indices.contains(target) else { return }
         var order = routines
         order.swapAt(index, target)
-        save(order)
+        perform(showingErrorsOn: routine) { try $0.reorder(order) }
     }
 
     private func move(from offsets: IndexSet, to destination: Int) {
         var order = routines
         order.move(fromOffsets: offsets, toOffset: destination)
-        save(order)
+        perform(showingErrorsOn: offsets.first.map { routines[$0] }) { try $0.reorder(order) }
     }
 
-    private func save(_ order: [Routine]) {
+    private func duplicate(_ routine: Routine) {
+        perform(showingErrorsOn: routine) { store in
+            do { try store.duplicate(routine) } catch is SaveError { throw RoutineNotCreatedError() }
+        }
+    }
+
+    private func delete(_ routine: Routine) {
+        // The row disappears even when saving fails, so a neighbor shows the error.
+        let index = routines.firstIndex { $0 === routine } ?? 0
+        let neighbor = routines.indices.contains(index + 1) ? routines[index + 1] : routines.dropLast().last
+        perform(showingErrorsOn: neighbor) { try $0.delete(routine) }
+    }
+
+    private func perform(showingErrorsOn routine: Routine?, _ change: (RoutineStore) throws -> Void) {
+        errorRowID = routine?.id
         do {
-            try RoutineStore(context: context).reorder(order)
+            try withAnimation { try change(RoutineStore(context: context)) }
         } catch {
             self.error = error
         }
+    }
+
+    private func error(for id: UUID?) -> Binding<(any Error)?> {
+        Binding(get: { errorRowID == id ? error : nil }, set: { if errorRowID == id { error = $0 } })
     }
 }
 

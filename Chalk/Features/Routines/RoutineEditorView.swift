@@ -6,10 +6,11 @@ import SwiftUI
 struct RoutineEditorView: View {
     /// `nil` creates a new routine.
     private let routine: Routine?
-    private let original: RoutineDraft
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
+    /// State, because a failed save changes the routine and would otherwise change this too.
+    @State private var original: RoutineDraft
     @State private var draft: RoutineDraft
     @State private var isPicking = false
     @State private var isReordering = false
@@ -30,7 +31,7 @@ struct RoutineEditorView: View {
 
     private init(routine: Routine?, draft: RoutineDraft) {
         self.routine = routine
-        original = draft
+        _original = State(initialValue: draft)
         _draft = State(initialValue: draft)
     }
 
@@ -86,7 +87,7 @@ struct RoutineEditorView: View {
             .sheet(isPresented: $isReordering) { RoutineReorderView(draft: $draft) }
             .errorAlert($error)
         }
-        .interactiveDismissDisabled(draft != original)
+        .interactiveDismissDisabled(draft != original || hasFailedToSave)
         .onAppear {
             if routine == nil, draft.name.isEmpty { focus = .name }
         }
@@ -110,7 +111,7 @@ struct RoutineEditorView: View {
         } catch {
             // Stays open with the draft, so the user can try again.
             hasFailedToSave = true
-            self.error = error
+            self.error = routine == nil && error is SaveError ? RoutineNotCreatedError() : error
         }
     }
 

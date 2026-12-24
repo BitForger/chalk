@@ -9,10 +9,9 @@ struct RoutineRow: View {
     let moveUp: (() -> Void)?
     let moveDown: (() -> Void)?
     let onStart: () -> Void
-    /// Shown by the section, because this row is gone after deleting.
-    @Binding var error: (any Error)?
+    let onDuplicate: () -> Void
+    let onDelete: () -> Void
 
-    @Environment(\.modelContext) private var context
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var isShowingDetail = false
     @State private var isEditing = false
@@ -52,13 +51,13 @@ struct RoutineRow: View {
                 .tint(.orange)
         }
         .swipeActions(edge: .leading) {
-            Button("Duplicate", systemImage: "plus.square.on.square", action: duplicate)
+            Button("Duplicate", systemImage: "plus.square.on.square", action: onDuplicate)
                 .tint(.indigo)
         }
         .contextMenu {
             Button("Start", systemImage: "play", action: onStart)
             Button("Edit", systemImage: "pencil") { isEditing = true }
-            Button("Duplicate", systemImage: "plus.square.on.square", action: duplicate)
+            Button("Duplicate", systemImage: "plus.square.on.square", action: onDuplicate)
             if let moveUp { Button("Move Up", systemImage: "arrow.up", action: moveUp) }
             if let moveDown { Button("Move Down", systemImage: "arrow.down", action: moveDown) }
             Divider()
@@ -67,7 +66,7 @@ struct RoutineRow: View {
         .confirmationDialog(
             "Delete “\(routine.name)”?", isPresented: $isConfirmingDelete, titleVisibility: .visible
         ) {
-            Button("Delete Routine", role: .destructive, action: delete)
+            Button("Delete Routine", role: .destructive, action: onDelete)
         } message: {
             Text("Workouts you did with it stay in your history.")
         }
@@ -78,21 +77,5 @@ struct RoutineRow: View {
         guard startsAfterDetail else { return }
         startsAfterDetail = false
         onStart()
-    }
-
-    private func duplicate() {
-        perform { try $0.duplicate(routine) }
-    }
-
-    private func delete() {
-        perform { try $0.delete(routine) }
-    }
-
-    private func perform(_ change: (RoutineStore) throws -> Void) {
-        do {
-            try withAnimation { try change(RoutineStore(context: context)) }
-        } catch {
-            self.error = error
-        }
     }
 }
