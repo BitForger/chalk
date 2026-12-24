@@ -4,7 +4,13 @@ import SwiftUI
 
 @main
 struct ChalkApp: App {
-    @State private var launch = Result { try AppModel.launch() }
+    @State private var launch: Result<AppModel, any Error>
+
+    /// Launches here, not in the property's default value, which SwiftUI only evaluates once a scene appears.
+    /// A Live Activity button starts the app without one.
+    init() {
+        _launch = State(initialValue: Result { try AppModel.launch() })
+    }
 
     var body: some Scene {
         WindowGroup {
