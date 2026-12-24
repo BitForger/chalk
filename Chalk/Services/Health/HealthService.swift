@@ -128,9 +128,6 @@ final class HealthService: WorkoutObserver {
     @objc private func appDidBecomeActive() {
         refresh()
         retryWaiting()
-        #if DEBUG
-        HealthDebugView.presentIfRequested(health: self, session: session, settings: settings)
-        #endif
     }
 
     /// Tries every waiting change once more, except those that failed too often.

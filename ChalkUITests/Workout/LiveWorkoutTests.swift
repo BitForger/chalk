@@ -1,28 +1,59 @@
 import XCTest
 
 final class LiveWorkoutTests: XCTestCase {
+    /// The main journey: pick exercises, log a set, finish, find it in History.
     @MainActor
-    func testLogASetAndFinish() {
+    func testStartPickLogAndFinish() {
         let app = XCUIApplication()
-        app.launchArguments = ["-in-memory", "-skip-onboarding", "-workout-demo"]
+        app.launchArguments = ["-in-memory", "-sample-data", "-skip-onboarding"]
         app.launch()
 
+        let start = app.buttons["Start Empty Workout"].firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 20))
+        start.tap()
+        app.buttons["Add Exercises"].firstMatch.tap()
+        exercise("Barbell Deadlift", in: app).tap()
+        exercise("Barbell Squat", in: app).tap()
+        app.buttons["Add 2 Exercises"].firstMatch.tap()
+
+        // The deadlift was picked first, so its set comes first.
         let weight = app.textFields.matching(NSPredicate(format: "label BEGINSWITH 'Set 1, Weight'")).firstMatch
-        XCTAssertTrue(weight.waitForExistence(timeout: 20))
+        XCTAssertTrue(weight.waitForExistence(timeout: 10))
+        let deadlift = app.buttons["Barbell Deadlift"].firstMatch
+        let squat = app.buttons["Barbell Squat"].firstMatch
+        XCTAssertLessThan(deadlift.frame.minY, squat.frame.minY)
+
         weight.tap()
         weight.typeText("102.5")
-        XCTAssertEqual(weight.value as? String, "102.5")
-        app.buttons["Next"].tap()
+        app.buttons["Next"].firstMatch.tap()
         app.textFields["Set 1, Reps"].firstMatch.typeText("5")
         app.buttons["Set 1 complete"].firstMatch.tap()
+
+        // Completing a set starts the rest timer, which asks about notifications the first time.
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+        XCTAssertTrue(app.buttons["Skip rest"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Set 1 complete"].firstMatch.isSelected)
         XCTAssertEqual(weight.value as? String, "102.5")
-        XCTAssertEqual(app.textFields["Set 1, Reps"].firstMatch.value as? String, "5")
 
-        app.buttons["Finish"].tap()
+        app.buttons["Finish"].firstMatch.tap()
         let confirm = app.buttons["Finish Workout"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         confirm.tap()
         XCTAssertTrue(app.staticTexts["Workout Saved"].waitForExistence(timeout: 5))
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Skip rest"].exists)
+
+        app.buttons["History"].firstMatch.tap()
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Barbell Deadlift'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    private func exercise(_ name: String, in app: XCUIApplication) -> XCUIElement {
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "\(name) is not in the picker")
+        return row
     }
 }

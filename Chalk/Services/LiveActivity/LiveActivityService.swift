@@ -59,9 +59,6 @@ final class LiveActivityService: WorkoutObserver {
     /// That covers workouts begun on the watch and the system's 8-hour limit.
     @objc private func appDidBecomeActive() {
         update()
-        #if DEBUG
-        RestTimerDemo.presentIfAsked(session: session, restTimer: restTimer)
-        #endif
     }
 
     /// Picks up settings changed in the app, such as the weight unit, before the activity is next seen.

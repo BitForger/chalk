@@ -83,7 +83,7 @@ struct RoutineEditorView: View {
                     Button("Done") { focus = nil }
                 }
             }
-            .sheet(isPresented: $isPicking) { RoutineExercisePicker(onPick: add) }
+            .sheet(isPresented: $isPicking) { ExercisePicker(onPick: add) }
             .sheet(isPresented: $isReordering) { RoutineReorderView(draft: $draft) }
             .errorAlert($error)
         }

@@ -29,11 +29,6 @@ struct ExercisesView: View {
                 }
             }
             .toolbar {
-                #if DEBUG
-                if ExercisePickerDemo.isEnabled {
-                    ToolbarItem(placement: .topBarLeading) { ExercisePickerDemo() }
-                }
-                #endif
                 if library.all.contains(where: { library.isHidden($0.id) }) {
                     ToolbarItem(placement: .topBarTrailing) {
                         NavigationLink(value: ExerciseRoute.hidden) {

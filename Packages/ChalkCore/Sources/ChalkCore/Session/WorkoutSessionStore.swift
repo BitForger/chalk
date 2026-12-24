@@ -37,6 +37,15 @@ public struct SaveError: LocalizedError {
     }
 }
 
+/// Something new could not be stored and was removed again, so the user can simply try once more.
+public struct NotCreatedError: LocalizedError {
+    public init() {}
+
+    public var errorDescription: String? {
+        String(localized: "This couldn’t be saved. Check that your device has free storage, then try again.", bundle: .module)
+    }
+}
+
 public enum SessionError: LocalizedError, Equatable {
     case alreadyActive, noActiveWorkout, nothingLogged
 

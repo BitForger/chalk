@@ -33,7 +33,7 @@ struct WorkoutDetailView: View {
                 }
                 Section {
                     Button("Repeat Workout", systemImage: "arrow.clockwise", action: startAgain)
-                    // "Save as Routine" belongs here, next to Repeat.
+                    SaveAsRoutineButton(workout: workout)
                 }
                 ForEach(detail.groups) { group in
                     WorkoutDetailGroup(group: group, records: records, distanceUnit: distanceUnit)

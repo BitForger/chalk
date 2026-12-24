@@ -109,6 +109,7 @@ final class RestNotifications: NSObject, RestAlerts, UNUserNotificationCenterDel
         content.body = String(localized: "Time for your next set.")
         content.sound = UNNotificationSound(named: UNNotificationSoundName(Self.soundName))
         content.categoryIdentifier = Self.identifier
+        content.interruptionLevel = .timeSensitive // people often train with a Focus on
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(end.timeIntervalSinceNow, 0.1), repeats: false)
         // The same identifier replaces the earlier request.
         center.removeDeliveredNotifications(withIdentifiers: [Self.identifier])

@@ -12,19 +12,6 @@ extension SetKind {
     }
 }
 
-extension RecordKind {
-    var name: String {
-        switch self {
-        case .heaviestWeight: String(localized: "Heaviest weight")
-        case .estimatedOneRepMax: String(localized: "Best estimated 1RM")
-        case .setVolume: String(localized: "Best set volume")
-        case .mostReps: String(localized: "Most reps")
-        case .longestDuration: String(localized: "Longest time")
-        case .longestDistance: String(localized: "Longest distance")
-        }
-    }
-}
-
 extension WeightUnit {
     /// A workout total such as `4,520 kg`. Decimals only add noise to sums this large.
     func volume(fromKilograms kilograms: Double) -> String {

@@ -18,9 +18,6 @@ struct WorkoutTabView: View {
         }
         .sheet(item: $summary) { WorkoutSummaryView(summary: $0) }
         .errorAlert($error)
-        #if DEBUG
-        .task { WorkoutDemo.startIfRequested(app) }
-        #endif
     }
 
     private func startEmpty() {
