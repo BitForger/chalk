@@ -1,0 +1,171 @@
+import ChalkCore
+import SwiftUI
+
+/// The current set: turn the crown to change the highlighted number, tap the button to complete it.
+struct SetView: View {
+    @Environment(WatchModel.self) private var model
+    @FocusState private var focus: SetField?
+    @State private var isShowingExercises = Self.opensList
+
+    var body: some View {
+        if let workout = model.workout, let (exercise, index) = model.selection {
+            let set = exercise.sets[index]
+            // Scrolls only when large text does not fit, because the crown is needed for the numbers.
+            ViewThatFits(in: .vertical) {
+                content(exercise, index, set, workout.units, isCompact: false)
+                content(exercise, index, set, workout.units, isCompact: true)
+                ScrollView { content(exercise, index, set, workout.units, isCompact: false) }
+            }
+            .padding(.bottom, 6)
+            .ignoresSafeArea(edges: .bottom)
+            .onAppear { focus = focus ?? exercise.tracking.fields.last }
+            .onChange(of: exercise.id) { focus = exercise.tracking.fields.last }
+            .sheet(isPresented: $isShowingExercises) { ExerciseListView() }
+        } else {
+            ContentUnavailableView(
+                "No Exercises", systemImage: "dumbbell", description: Text("Add exercises on your iPhone."))
+        }
+    }
+
+    private func content(
+        _ exercise: WorkoutSnapshot.Exercise, _ index: Int, _ set: WorkoutSnapshot.Set, _ units: DisplayUnits,
+        isCompact: Bool
+    ) -> some View {
+        VStack(spacing: isCompact ? 1 : 3) {
+            Button { isShowingExercises = true } label: {
+                HStack(spacing: 4) {
+                    Text(exercise.name).font(.headline).lineLimit(1)
+                    Image(systemName: "chevron.up.chevron.down").font(.caption2).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Shows all exercises")
+
+            SetStepper(title: set.title(at: index, of: exercise.sets), height: isCompact ? 20 : 24)
+
+            HStack(spacing: 6) {
+                ForEach(exercise.tracking.fields) { field in
+                    ValueTile(field: field, values: model.values, units: units, isFocused: focus == field,
+                        isCompact: isCompact)
+                        .focusable()
+                        .focused($focus, equals: field)
+                        .modifier(CrownClicks { model.adjust(field, by: $0) })
+                        .onTapGesture { focus = field }
+                        .accessibilityAdjustableAction { direction in
+                            model.adjust(field, by: direction == .increment ? 1 : -1)
+                        }
+                }
+            }
+
+            SetFootnote(
+                reference: set.reference(exercise.tracking, units), rest: model.workout?.rest)
+
+            Button(action: model.toggleCompleted) {
+                Label(
+                    set.isCompleted ? "Completed" : "Complete Set",
+                    systemImage: set.isCompleted ? "checkmark.circle.fill" : "checkmark")
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(isCompact ? .small : .regular)
+            .tint(set.isCompleted ? .gray : .green)
+            .disabled(!set.isCompleted && !model.values.isLoggable(as: exercise.tracking))
+            .accessibilityHint(set.isCompleted ? "Marks the set as not done" : "")
+        }
+        .padding(.horizontal, 4)
+        .sensoryFeedback(.success, trigger: model.workout?.completedSetCount ?? 0) { $1 > $0 }
+    }
+
+    private static var opensList: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "list")
+        #else
+        false
+        #endif
+    }
+}
+
+/// Turns crown movement into whole clicks.
+private struct CrownClicks: ViewModifier {
+    let onClicks: (Int) -> Void
+    @State private var position = 0.0
+    @State private var counted = 0
+
+    func body(content: Content) -> some View {
+        content
+            .digitalCrownRotation(
+                $position, from: -100_000, through: 100_000, by: 1, sensitivity: .medium,
+                isContinuous: false, isHapticFeedbackEnabled: true)
+            .onChange(of: position) {
+                let clicks = Int(position.rounded())
+                guard clicks != counted else { return }
+                onClicks(clicks - counted)
+                counted = clicks
+            }
+    }
+}
+
+private struct SetStepper: View {
+    @Environment(WatchModel.self) private var model
+    let title: String
+    let height: CGFloat
+
+    var body: some View {
+        HStack(spacing: 0) {
+            button("Previous Set", "chevron.left", offset: -1)
+            Text(title).font(.caption).foregroundStyle(.secondary)
+                .lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity)
+            button("Next Set", "chevron.right", offset: 1)
+        }
+    }
+
+    private func button(_ title: LocalizedStringKey, _ image: String, offset: Int) -> some View {
+        Button(title, systemImage: image) { model.moveSelection(by: offset) }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.plain)
+            .frame(width: 36, height: height)
+            .contentShape(.rect)
+            .disabled(model.neighbor(offset) == nil)
+    }
+}
+
+/// The running rest, or else last time's numbers and the target.
+private struct SetFootnote: View {
+    @Environment(WatchModel.self) private var model
+    let reference: String?
+    let rest: WorkoutSnapshot.Rest?
+
+    var body: some View {
+        if let rest, rest.end > .now {
+            HStack {
+                RestCountdown(rest: rest).font(.headline)
+                Spacer()
+                Button("Skip", action: model.skipRest)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.tint)
+                    .padding(.horizontal, 8)
+                    .contentShape(.rect)
+                    .accessibilityLabel("Skip rest")
+            }
+        } else if let reference {
+            Text(reference).font(.footnote).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+        }
+    }
+}
+
+struct RestCountdown: View {
+    let rest: WorkoutSnapshot.Rest
+
+    var body: some View {
+        Label {
+            Text(timerInterval: min(rest.end, .now)...rest.end).monospacedDigit()
+        } icon: {
+            Image(systemName: "timer")
+        }
+        .foregroundStyle(.orange)
+        .accessibilityLabel("Rest")
+    }
+}
