@@ -1,0 +1,30 @@
+import ChalkCore
+import SwiftUI
+
+/// One number of the set, highlighted while the crown changes it.
+struct ValueTile: View {
+    let field: SetField
+    let values: SetValues
+    let units: DisplayUnits
+    let isFocused: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(values.text(for: field, units: units) ?? "–")
+                .font(.title2.weight(.semibold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+            Text(field.unitName(units)).font(.caption2).foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 1)
+        .frame(maxWidth: .infinity)
+        .background(.fill.tertiary, in: .rect(cornerRadius: 10))
+        .overlay {
+            RoundedRectangle(cornerRadius: 10).strokeBorder(.tint, lineWidth: 2).opacity(isFocused ? 1 : 0)
+        }
+        .accessibilityElement()
+        .accessibilityLabel(field.name)
+        .accessibilityValue(values.text(for: field, units: units).map { "\($0) \(field.unitName(units))" } ?? "Not set")
+    }
+}

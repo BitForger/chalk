@@ -1,25 +1,396 @@
 import ChalkCore
 import Foundation
+import HealthKit
+import Observation
+import SwiftData
 
-/// The phone's side of the Apple Watch connection. This version does nothing yet.
+/// The phone's side of the Apple Watch connection.
 ///
-/// When the watch starts recording a workout, set its recorder to `.watch` so the phone does not
-/// also write it to Health. If the watch then fails, set it back and call `health.export`.
+/// It sends the watch the current state after every change, and carries out the watch's commands.
+/// When the watch starts recording a workout, its recorder becomes `.watch` so the phone does not
+/// also write it to Health. If the watch then fails, it is set back and `health.export` is called.
+@Observable
 final class WatchService: WorkoutObserver {
-    private let session: WorkoutSessionStore
-    private let library: ExerciseLibrary
-    private let restTimer: RestTimer
-    private let settings: AppSettings
-    private let health: HealthService
+    private(set) var isPaired = false
+    private(set) var isWatchAppInstalled = false
+    /// The last thing that went wrong. `WatchSettingsView` shows it.
+    var problem: (any Error)?
+
+    @ObservationIgnored private let session: WorkoutSessionStore
+    @ObservationIgnored private let library: ExerciseLibrary
+    @ObservationIgnored private let restTimer: RestTimer
+    @ObservationIgnored private let settings: AppSettings
+    @ObservationIgnored private let health: HealthService
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let link = WatchLink()
+
+    @ObservationIgnored private(set) var log: PhoneSyncLog
+    @ObservationIgnored private var previousSets: [String: [WorkoutSet]] = [:]
+    @ObservationIgnored private var wasInUse = false
+    @ObservationIgnored private var wantsWatchApp = false
+    @ObservationIgnored private var isSendScheduled = false
+    @ObservationIgnored private var needsDelivery = false
+    @ObservationIgnored private var deadlineTask: Task<Void, Never>?
+
+    static var isSupported: Bool { WatchLink.isSupported }
+    private static let logKey = "watchSyncLog"
 
     init(
         session: WorkoutSessionStore, library: ExerciseLibrary, restTimer: RestTimer,
-        settings: AppSettings, health: HealthService
+        settings: AppSettings, health: HealthService,
+        defaults: UserDefaults? = UserDefaults(suiteName: ChalkStore.appGroup)
     ) {
         self.session = session
         self.library = library
         self.restTimer = restTimer
         self.settings = settings
         self.health = health
+        let defaults = defaults ?? .standard
+        self.defaults = defaults
+        log = defaults.data(forKey: Self.logKey)
+            .flatMap { try? JSONDecoder().decode(PhoneSyncLog.self, from: $0) } ?? PhoneSyncLog()
+
+        Task { [weak self, events = link.events] in // Ends with `link`, which finishes the stream.
+            for await event in events { self?.handle(event) }
+        }
+        restTimer.onChange { [weak self] in self?.scheduleSend() }
+        // A result the watch queued while the app was closed arrives first.
+        scheduleDeadline(noEarlierThan: 20)
+        followSettings()
+        settingsDidChange()
+        #if DEBUG
+        WatchDebugHost.showIfAsked(watch: self, session: session, restTimer: restTimer, settings: settings)
+        #endif
+    }
+
+    // MARK: Settings
+
+    /// Calls `settingsDidChange` whenever something the watch shows changes outside of a workout edit.
+    private func followSettings() {
+        withObservationTracking {
+            _ = (settings.usesWatch, settings.savesToHealth, settings.weightUnit)
+            _ = (settings.defaultRestSeconds, settings.startsRestAutomatically)
+            _ = (library.all, library.restSeconds(for: ""), session.active)
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                self?.followSettings()
+                self?.settingsDidChange()
+            }
+        }
+    }
+
+    private func settingsDidChange() {
+        let isInUse = settings.usesWatch
+        if isInUse, !wasInUse {
+            link.activate()
+            wantsWatchApp = session.active != nil
+        }
+        if let workout = session.active, workout.healthRecorder == .watch, !isInUse || !settings.savesToHealth {
+            attempt { try session.setHealthRecorder(.phone, for: workout) }
+        }
+        if isInUse || wasInUse { scheduleSend() }
+        wasInUse = isInUse
+    }
+
+    // MARK: Workout changes
+
+    func workoutDidStart(_ workout: Workout) {
+        previousSets = [:]
+        scheduleSend()
+        wantsWatchApp = settings.usesWatch
+        openWatchAppIfWanted()
+    }
+
+    func workoutDidChange(_ workout: Workout) { scheduleSend() }
+
+    func workoutDidFinish(_ workout: Workout) {
+        wantsWatchApp = false
+        update { log in
+            log.markEnded(workout.id)
+            if workout.healthRecorder == .watch, workout.healthKitID == nil {
+                log.wait(for: workout.id, until: .now.addingTimeInterval(HealthHandoff.patience))
+            }
+        }
+        scheduleDeadline()
+        scheduleSend(isEnding: true)
+    }
+
+    func workoutDidDiscard(id: UUID) {
+        wantsWatchApp = false
+        update { $0.markEnded(id) }
+        scheduleSend(isEnding: true)
+    }
+
+    func finishedWorkoutDidChange(_ workout: Workout) { finishedWorkoutsDidChange() }
+
+    func finishedWorkoutDidDelete(id: UUID, healthKitID: UUID?) {
+        update { $0.stopWaiting(for: id) }
+        finishedWorkoutsDidChange()
+    }
+
+    private func finishedWorkoutsDidChange() {
+        previousSets = [:]
+        if session.active != nil { scheduleSend() }
+    }
+
+    /// Starts recording on the watch, which also opens its app.
+    private func openWatchAppIfWanted() {
+        guard wantsWatchApp, link.isWatchAppInstalled, HKHealthStore.isHealthDataAvailable() else { return }
+        wantsWatchApp = false
+        Task {
+            do {
+                try await HKHealthStore().startWatchApp(toHandle: .strengthTraining)
+            } catch {
+                // The workout goes on without the watch, and the user can still open the app there.
+                problem = error
+            }
+        }
+    }
+
+    // MARK: Sending
+
+    /// Sends once after all changes of the current step, for example finishing, which also stops the rest timer.
+    private func scheduleSend(isEnding: Bool = false, evenIfOff: Bool = false) {
+        guard settings.usesWatch || wasInUse || evenIfOff else { return }
+        if isEnding { needsDelivery = true }
+        guard !isSendScheduled else { return }
+        isSendScheduled = true
+        Task {
+            isSendScheduled = false
+            send()
+        }
+    }
+
+    private func send() {
+        guard link.isActivated else { return }
+        attempt {
+            let state = try currentState()
+            let message = WatchMessage.state(state)
+            try link.setLatest(message)
+            // The watch keeps recording until it hears about the end, so that is queued as well.
+            if needsDelivery {
+                try link.queue(message)
+                needsDelivery = false
+            }
+            if link.isReachable { try link.sendLive(message) }
+        }
+    }
+
+    func currentState(at now: Date = .now) throws -> WatchState {
+        var revision = 0
+        update { revision = $0.nextRevision(at: now) }
+        return WatchState(
+            revision: revision, workout: settings.usesWatch ? try session.active.map(snapshot) : nil,
+            endings: try log.ended.compactMap(ending), applied: log.applied, failures: log.failures)
+    }
+
+    private func snapshot(of workout: Workout) throws -> WorkoutSnapshot {
+        let history = WorkoutHistory(context: session.context)
+        for exercise in workout.orderedExercises where previousSets[exercise.exerciseID] == nil {
+            previousSets[exercise.exerciseID] = try history.previousSets(for: exercise.exerciseID)
+        }
+        let rest = restTimer.endDate.flatMap { end in
+            end > .now ? WorkoutSnapshot.Rest(end: end, duration: restTimer.duration) : nil
+        }
+        return WorkoutSnapshot(
+            workout,
+            units: DisplayUnits(weight: settings.weightUnit, usesMiles: Locale.current.measurementSystem != .metric),
+            savesToHealth: settings.savesToHealth, rest: rest, definition: library.definition(for:),
+            previous: { previousSets[$0] ?? [] }, restSeconds: automaticRest)
+    }
+
+    private func automaticRest(after exerciseID: String) -> Double? {
+        settings.startsRestAutomatically ? library.restSeconds(for: exerciseID) ?? settings.defaultRestSeconds : nil
+    }
+
+    private func ending(of id: UUID) throws -> WorkoutEnding? {
+        guard let workout = try workout(id) else { return WorkoutEnding(workoutID: id, result: .discarded) }
+        return workout.endedAt.map { end in
+            WorkoutEnding(
+                workoutID: id,
+                result: .finished(at: end, recorder: workout.healthRecorder, healthKitID: workout.healthKitID))
+        }
+    }
+
+    // MARK: Receiving
+
+    private func handle(_ event: WatchLink.Event) {
+        switch event {
+        case .received(.commands(let commands)):
+            receive(commands)
+            // Answer even if the watch was just switched off, so nothing stays pending there.
+            scheduleSend(evenIfOff: true)
+        case .received(.state), .sendFailed:
+            break // The latest state also waits for the watch in the application context.
+        case .statusChanged:
+            isPaired = link.isPaired
+            isWatchAppInstalled = link.isWatchAppInstalled
+            scheduleSend()
+            openWatchAppIfWanted()
+        }
+    }
+
+    /// Carries out commands that were not handled before. Each is remembered at once, and doing one twice
+    /// after a crash changes nothing.
+    func receive(_ commands: [WatchCommand]) {
+        for command in log.unhandled(commands) {
+            var failure: String?
+            do {
+                try perform(command)
+            } catch {
+                failure = error.localizedDescription
+            }
+            update { $0.markHandled(command.id, failure: failure) }
+        }
+    }
+
+    private func perform(_ command: WatchCommand) throws {
+        switch command.action {
+        case .changeSet(let id, let change):
+            try edit(id, change, isCompleted: nil, command)
+        case .completeSet(let id, let change, let isCompleted):
+            try edit(id, change, isCompleted: isCompleted, command)
+        case .startRest(let seconds):
+            startRest(seconds, for: command)
+        case .skipRest:
+            guard let end = restTimer.endDate, session.active?.id == command.workoutID else { return }
+            // A rest that started later is a different one.
+            let start = end.addingTimeInterval(-restTimer.duration)
+            if start <= command.createdAt.addingTimeInterval(Self.clockTolerance) { restTimer.stop() }
+        case .finish:
+            if let workout = try workoutToEnd(command) {
+                let lastSet = workout.completedSets.compactMap(\.completedAt).max() ?? .distantPast
+                try session.finish(at: max(min(command.createdAt, .now), lastSet))
+            }
+        case .discard:
+            if try workoutToEnd(command) != nil { try session.discard() }
+        case .recordingStarted:
+            try handOver(.started, command.workoutID)
+        case .recordingFailed:
+            try handOver(.failed, command.workoutID)
+        case .recordingSaved(let id):
+            try handOver(.saved(id), command.workoutID)
+        }
+    }
+
+    private static let clockTolerance: TimeInterval = 2
+
+    private func edit(_ setID: UUID, _ change: SetChange, isCompleted: Bool?, _ command: WatchCommand) throws {
+        guard let workout = try workout(command.workoutID) else { throw WatchCommandError.workoutMissing }
+        guard let set = workout.orderedExercises.flatMap(\.orderedSets).first(where: { $0.id == setID }) else {
+            throw workout.isActive ? WatchCommandError.setMissing : .workoutEnded
+        }
+        // History never contains unfinished sets.
+        guard workout.isActive || isCompleted != false else { throw WatchCommandError.workoutEnded }
+
+        let values = change.applied(to: set.watchValues)
+        let isCompleting = isCompleted == true && !set.isCompleted
+        let isReopening = isCompleted == false && set.isCompleted
+        if values != set.watchValues || isCompleting || isReopening {
+            try session.edit(workout) { _ in
+                set.watchValues = values
+                if isCompleting { set.completedAt = max(min(command.createdAt, .now), workout.startedAt) }
+                if isReopening { set.completedAt = nil }
+            }
+        }
+        if isCompleting, let exerciseID = set.exercise?.exerciseID, let seconds = automaticRest(after: exerciseID) {
+            startRest(seconds, for: command)
+        }
+    }
+
+    /// Starts the rest from the moment of the command, unless it would be over or a later one is running.
+    private func startRest(_ seconds: Double, for command: WatchCommand) {
+        guard session.active?.id == command.workoutID else { return }
+        let start = min(command.createdAt, .now)
+        guard start.addingTimeInterval(seconds) > .now else { return }
+        if let end = restTimer.endDate, end > .now, end.addingTimeInterval(-restTimer.duration) > start { return }
+        restTimer.start(seconds: seconds, at: start)
+    }
+
+    /// `nil` when the workout has already ended. Refuses if the user went on with it on the phone,
+    /// because a command can arrive hours late.
+    private func workoutToEnd(_ command: WatchCommand) throws -> Workout? {
+        guard let workout = session.active, workout.id == command.workoutID else { return nil }
+        let latest = command.createdAt.addingTimeInterval(Self.clockTolerance)
+        guard workout.completedSets.allSatisfy({ ($0.completedAt ?? .distantPast) <= latest }) else {
+            throw WatchCommandError.workoutContinued
+        }
+        return workout
+    }
+
+    // MARK: Health
+
+    private func handOver(_ event: HealthHandoff.Event, _ id: UUID) throws {
+        guard let workout = try workout(id) else {
+            update { log in
+                log.stopWaiting(for: id)
+                log.markEnded(id)
+            }
+            return
+        }
+        let decision = HealthHandoff.decide(
+            event, isActive: workout.isActive, recorder: workout.healthRecorder,
+            healthKitID: workout.healthKitID, savesToHealth: settings.savesToHealth)
+        switch decision {
+        case .nothing: break
+        case .giveToWatch: try session.setHealthRecorder(.watch, for: workout)
+        case .takeBack: try session.setHealthRecorder(.phone, for: workout)
+        case .takeBackAndExport:
+            try session.setHealthRecorder(.phone, for: workout)
+            if settings.savesToHealth { health.export(workout) }
+        case .store(let healthKitID): try session.setHealthKitID(healthKitID, for: workout)
+        }
+        guard !workout.isActive else { return }
+        update { log in
+            log.stopWaiting(for: id)
+            log.markEnded(id) // Tells the watch what became of its recording.
+        }
+    }
+
+    /// Writes workouts from the phone when the watch has not saved them in time.
+    func takeOverdueWorkouts(at date: Date = .now) {
+        for id in log.overdue(at: date) {
+            attempt { try handOver(.timedOut, id) }
+            scheduleSend()
+        }
+    }
+
+    private func scheduleDeadline(noEarlierThan delay: TimeInterval = 0) {
+        deadlineTask?.cancel()
+        guard let next = log.waiting.values.min() else { return }
+        deadlineTask = Task { [weak self] in
+            // At least a minute between attempts if saving keeps failing.
+            try? await Task.sleep(for: .seconds(max(next.timeIntervalSinceNow, delay)))
+            guard !Task.isCancelled, let self else { return }
+            takeOverdueWorkouts()
+            scheduleDeadline(noEarlierThan: 60)
+        }
+    }
+
+    // MARK: Helpers
+
+    private func workout(_ id: UUID) throws -> Workout? {
+        if let active = session.active, active.id == id { return active }
+        var descriptor = FetchDescriptor<Workout>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        return try session.context.fetch(descriptor).first
+    }
+
+    private func update(_ change: (inout PhoneSyncLog) -> Void) {
+        change(&log)
+        defaults.set(try? JSONEncoder().encode(log), forKey: Self.logKey)
+    }
+
+    private func attempt(_ work: () throws -> Void) {
+        do { try work() } catch { problem = error }
+    }
+}
+
+extension HKWorkoutConfiguration {
+    static var strengthTraining: HKWorkoutConfiguration {
+        let configuration = HKWorkoutConfiguration()
+        configuration.activityType = .traditionalStrengthTraining
+        configuration.locationType = .indoor
+        return configuration
     }
 }
