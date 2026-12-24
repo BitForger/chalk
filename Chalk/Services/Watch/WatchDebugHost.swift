@@ -62,7 +62,7 @@ struct WatchDebugHost: View {
                         if let routine = routines.first { try session.start(routine) }
                     }
                 }
-                LastWorkout(session: session)
+                LastWorkout(session: session, attempt: attempt)
             }
             NavigationLink("Watch Settings") { WatchSettingsForm(watch: watch) }
         }
@@ -77,6 +77,7 @@ struct WatchDebugHost: View {
 
 private struct LastWorkout: View {
     let session: WorkoutSessionStore
+    let attempt: (() throws -> Void) -> Void
 
     var body: some View {
         if let last = try? WorkoutHistory(context: session.context).finished(limit: 1).first {
@@ -84,6 +85,10 @@ private struct LastWorkout: View {
                 LabeledContent("Sets", value: "\(last.completedSets.count)")
                 LabeledContent("Recorder", value: last.healthRecorder.rawValue)
                 LabeledContent("Health ID", value: last.healthKitID?.uuidString ?? "None")
+                Button("End 10 Seconds Later") {
+                    attempt { try session.edit(last) { $0.endedAt = $0.endedAt?.addingTimeInterval(10) } }
+                }
+                Button("Delete", role: .destructive) { attempt { try session.delete(last) } }
             }
         }
     }

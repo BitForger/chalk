@@ -38,7 +38,9 @@ struct WatchSettingsForm: View {
 
     @ViewBuilder private var status: some View {
         Section {
-            if !watch.isPaired {
+            if !watch.isConnected {
+                Label("Looking for Your Watch", systemImage: "applewatch")
+            } else if !watch.isPaired {
                 Label("No Apple Watch Paired", systemImage: "applewatch.slash")
             } else if !watch.isWatchAppInstalled {
                 Label("Chalk Is Not on Your Watch", systemImage: "applewatch.radiowaves.left.and.right")
@@ -46,7 +48,9 @@ struct WatchSettingsForm: View {
                 Label("Ready", systemImage: "checkmark.applewatch")
             }
         } footer: {
-            if !watch.isPaired {
+            if !watch.isConnected {
+                Text("This takes a moment.")
+            } else if !watch.isPaired {
                 Text("Pair a watch in the Watch app on your iPhone.")
             } else if !watch.isWatchAppInstalled {
                 Text("Open the Watch app on your iPhone, scroll to Chalk and tap Install.")

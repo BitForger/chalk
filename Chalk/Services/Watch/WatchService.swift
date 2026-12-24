@@ -11,6 +11,8 @@ import SwiftData
 /// also write it to Health. If the watch then fails, it is set back and `health.export` is called.
 @Observable
 final class WatchService: WorkoutObserver {
+    /// Whether the system has said which watch there is. Until then the other two mean nothing.
+    private(set) var isConnected = false
     private(set) var isPaired = false
     private(set) var isWatchAppInstalled = false
     /// The last thing that went wrong. `WatchSettingsView` shows it.
@@ -180,7 +182,7 @@ final class WatchService: WorkoutObserver {
     }
 
     private func send() {
-        guard link.isActivated else { return }
+        guard link.isWatchAppInstalled else { return } // Sent when that changes.
         attempt {
             let state = try currentState()
             let message = WatchMessage.state(state)
@@ -243,6 +245,7 @@ final class WatchService: WorkoutObserver {
         case .received(.state), .sendFailed:
             break // The latest state also waits for the watch in the application context.
         case .statusChanged:
+            isConnected = link.isActivated
             isPaired = link.isPaired
             isWatchAppInstalled = link.isWatchAppInstalled
             scheduleSend()

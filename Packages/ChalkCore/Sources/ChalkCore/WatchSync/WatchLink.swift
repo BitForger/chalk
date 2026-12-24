@@ -37,6 +37,15 @@ public final class WatchLink: NSObject, WCSessionDelegate, Sendable {
     public var isActivated: Bool { Self.isSupported && WCSession.default.activationState == .activated }
     public var isReachable: Bool { isActivated && WCSession.default.isReachable }
 
+    /// Without an app on the other side there is nobody to send to, and trying is an error.
+    private var canSend: Bool {
+        #if os(iOS)
+        isWatchAppInstalled
+        #else
+        isActivated
+        #endif
+    }
+
     #if os(iOS)
     public var isPaired: Bool { isActivated && WCSession.default.isPaired }
     public var isWatchAppInstalled: Bool { isPaired && WCSession.default.isWatchAppInstalled }
@@ -44,7 +53,7 @@ public final class WatchLink: NSObject, WCSessionDelegate, Sendable {
 
     /// Replaces the state the other side reads when it next wakes up.
     public func setLatest(_ message: WatchMessage) throws {
-        guard isActivated else { return }
+        guard canSend else { return }
         try WCSession.default.updateApplicationContext([Self.key: message.encoded()])
     }
 
@@ -59,7 +68,7 @@ public final class WatchLink: NSObject, WCSessionDelegate, Sendable {
     /// Delivers for certain, even after this app has closed. Replaces earlier transfers that are still waiting,
     /// because every message contains all that is still relevant.
     public func queue(_ message: WatchMessage) throws {
-        guard isActivated else { return }
+        guard canSend else { return }
         let payload = try [Self.key: message.encoded()]
         let earlier = WCSession.default.outstandingUserInfoTransfers
         WCSession.default.transferUserInfo(payload)
