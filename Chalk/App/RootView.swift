@@ -7,17 +7,23 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var router = router
-        TabView(selection: $router.tab) {
-            Tab("Home", systemImage: "house", value: AppTab.home) { HomeView() }
-            Tab("History", systemImage: "calendar", value: AppTab.history) { HistoryView() }
-            Tab("Workout", systemImage: "dumbbell", value: AppTab.workout) { WorkoutTabView() }
-            Tab("Exercises", systemImage: "list.bullet", value: AppTab.exercises) { ExercisesView() }
-            Tab("Settings", systemImage: "gearshape", value: AppTab.settings) { SettingsView() }
+        Group {
+            // Not a cover: the tabs would show for a moment before it on the first launch.
+            if settings.hasFinishedOnboarding {
+                TabView(selection: $router.tab) {
+                    Tab("Home", systemImage: "house", value: AppTab.home) { HomeView() }
+                    Tab("History", systemImage: "calendar", value: AppTab.history) { HistoryView() }
+                    Tab("Workout", systemImage: "dumbbell", value: AppTab.workout) { WorkoutTabView() }
+                    Tab("Exercises", systemImage: "list.bullet", value: AppTab.exercises) { ExercisesView() }
+                    Tab("Settings", systemImage: "gearshape", value: AppTab.settings) { SettingsView() }
+                }
+            } else {
+                OnboardingView()
+            }
         }
         .background { WindowAppearance(appearance: settings.appearance) }
         .onOpenURL(perform: router.open)
         .opensTransferFiles()
-        .fullScreenCover(isPresented: .constant(!settings.hasFinishedOnboarding)) { OnboardingView() }
     }
 }
 

@@ -333,28 +333,6 @@ struct CSVWorkoutReader {
     }
 }
 
-public enum DistanceUnit: Sendable, CaseIterable, Identifiable {
-    case kilometers, miles, meters
-    public var id: Self { self }
-
-    var meters: Double {
-        switch self {
-        case .kilometers: 1000
-        case .miles: 1609.344
-        case .meters: 1
-        }
-    }
-
-    init?(label: String) {
-        switch label.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ". ")) {
-        case "km", "kilometers": self = .kilometers
-        case "mi", "miles": self = .miles
-        case "m", "meters": self = .meters
-        default: return nil
-        }
-    }
-}
-
 extension WeightUnit {
     // Not an initializer, because that would make `flatMap(WeightUnit.init)` ambiguous.
     static func labelled(_ label: String) -> WeightUnit? {

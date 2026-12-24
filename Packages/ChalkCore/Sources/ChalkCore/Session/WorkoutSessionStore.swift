@@ -89,12 +89,14 @@ public final class WorkoutSessionStore {
 
     /// Looks up the active workout again, for example after restoring a backup.
     public func reload() throws {
+        let hadActive = active != nil
         var descriptor = FetchDescriptor<Workout>(
             predicate: #Predicate { $0.endedAt == nil },
             sortBy: [SortDescriptor(\.startedAt, order: .reverse)]
         )
         descriptor.fetchLimit = 1
         active = try context.fetch(descriptor).first
+        if !hadActive, let active { notifyChange(of: active) }
     }
 
     // MARK: Starting
