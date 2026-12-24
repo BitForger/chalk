@@ -2,6 +2,10 @@
 
 Free workout tracker. Goals, in order: never lose data, fast to use mid-set, feels like a built-in iOS app.
 
+Audience: beginners and experienced lifters alike. Avoid unexplained jargon, and do not talk down to people who know their lifts.
+
+Positioning: "A free workout tracker for your first set or your thousandth. Quick to log, no account, and your history stays yours."
+
 ## Layout
 
 - `Packages/ChalkCore`: models, exercise catalog, calculations, session store. No UI. Runs on macOS for fast tests.

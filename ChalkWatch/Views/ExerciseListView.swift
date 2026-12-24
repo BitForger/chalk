@@ -40,7 +40,7 @@ struct ExerciseListView: View {
             }
             Spacer()
             if set.isCompleted {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityLabel("Completed")
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(.tint).accessibilityLabel("Completed")
             }
         }
     }

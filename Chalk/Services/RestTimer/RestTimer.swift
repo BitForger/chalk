@@ -15,8 +15,8 @@ final class RestTimer: WorkoutObserver {
     @ObservationIgnored private var endTask: Task<Void, Never>?
 
     /// The app's timer: shared storage, a notification when rest ends, and that notification's actions.
-    convenience init() {
-        let notifications = RestNotifications()
+    convenience init(settings: AppSettings) {
+        let notifications = RestNotifications(settings: settings)
         self.init(defaults: UserDefaults(suiteName: ChalkStore.appGroup), alerts: notifications)
         notifications.onAction = { [weak self] action in
             switch action {
@@ -62,6 +62,12 @@ final class RestTimer: WorkoutObserver {
     }
 
     func stop() { set(end: nil, duration: 0) }
+
+    /// Plays the newly chosen sound. A rest that is already running will end with it too.
+    func soundDidChange() {
+        alerts?.playSound()
+        if let endDate, isRunning() { alerts?.schedule(at: endDate) }
+    }
 
     /// Called after every start, adjustment and stop, and when the time runs out.
     func onChange(_ handler: @escaping () -> Void) { changeHandlers.append(handler) }

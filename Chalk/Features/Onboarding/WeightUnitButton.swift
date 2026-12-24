@@ -12,7 +12,7 @@ struct WeightUnitButton: View {
                 Text(unit.title)
                 Spacer()
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? Chalkboard.yellow : Chalkboard.white)
+                    .foregroundStyle(isSelected ? Brand.lilac : Brand.white)
                     .accessibilityHidden(true)
             }
             .padding()
@@ -20,7 +20,7 @@ struct WeightUnitButton: View {
             .background(.white.opacity(isSelected ? 0.18 : 0.08), in: .rect(cornerRadius: 16))
             .overlay {
                 RoundedRectangle(cornerRadius: 16)
-                    .strokeBorder(isSelected ? Chalkboard.yellow : .white.opacity(0.3), lineWidth: isSelected ? 2 : 1)
+                    .strokeBorder(isSelected ? Brand.lilac : .white.opacity(0.3), lineWidth: isSelected ? 2 : 1)
             }
             .contentShape(.rect(cornerRadius: 16))
         }

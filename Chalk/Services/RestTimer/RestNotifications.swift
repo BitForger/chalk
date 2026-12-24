@@ -1,4 +1,5 @@
 import AudioToolbox
+import ChalkCore
 import OSLog
 import UIKit
 import UserNotifications
@@ -21,7 +22,6 @@ final class RestNotifications: NSObject, RestAlerts, UNUserNotificationCenterDel
     var onAction: ((Action) -> Void)?
 
     private static let identifier = "rest"
-    private static let soundName = "RestOver.wav"
     private static let logger = Logger(subsystem: "dev.bitforger.chalk", category: "RestTimer")
 
     private let center = UNUserNotificationCenter.current()
@@ -29,9 +29,11 @@ final class RestNotifications: NSObject, RestAlerts, UNUserNotificationCenterDel
     private var wanted: Date?
     private var work: Task<Void, Never>?
     private var needsWork = false
-    private var sound: SystemSoundID = 0
+    private let settings: AppSettings
+    private var sounds: [RestSound: SystemSoundID] = [:]
 
-    override init() {
+    init(settings: AppSettings) {
+        self.settings = settings
         super.init()
         // Set while the app launches, so an action that launches it is delivered.
         center.delegate = self
@@ -44,14 +46,17 @@ final class RestNotifications: NSObject, RestAlerts, UNUserNotificationCenterDel
                 ],
                 intentIdentifiers: [])
         ])
-        if let url = Bundle.main.url(forResource: Self.soundName, withExtension: nil) {
-            AudioServicesCreateSystemSoundID(url as CFURL, &sound)
+        for sound in RestSound.allCases {
+            guard let url = Bundle.main.url(forResource: sound.fileName, withExtension: nil) else { continue }
+            var id: SystemSoundID = 0
+            AudioServicesCreateSystemSoundID(url as CFURL, &id)
+            sounds[sound] = id
         }
         NotificationCenter.default.addObserver(
             self, selector: #selector(appDidBecomeActive), name: UIApplication.didBecomeActiveNotification, object: nil)
     }
 
-    isolated deinit { AudioServicesDisposeSystemSoundID(sound) }
+    isolated deinit { sounds.values.forEach { AudioServicesDisposeSystemSoundID($0) } }
 
     func schedule(at end: Date) {
         wanted = end
@@ -69,8 +74,12 @@ final class RestNotifications: NSObject, RestAlerts, UNUserNotificationCenterDel
         wanted = nil
         // Coming back to the app long after the end is not the moment to make noise.
         guard UIApplication.shared.applicationState != .background, end.timeIntervalSinceNow > -2 else { return }
-        AudioServicesPlaySystemSound(sound)
+        playSound()
         UINotificationFeedbackGenerator().notificationOccurred(.success)
+    }
+
+    func playSound() {
+        if let id = sounds[settings.restSound] { AudioServicesPlaySystemSound(id) }
     }
 
     /// Does not wait for the permission question, which can stay open for as long as the user likes.
@@ -107,7 +116,7 @@ final class RestNotifications: NSObject, RestAlerts, UNUserNotificationCenterDel
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Rest Over")
         content.body = String(localized: "Time for your next set.")
-        content.sound = UNNotificationSound(named: UNNotificationSoundName(Self.soundName))
+        content.sound = UNNotificationSound(named: UNNotificationSoundName(settings.restSound.fileName))
         content.categoryIdentifier = Self.identifier
         content.interruptionLevel = .timeSensitive // people often train with a Focus on
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(end.timeIntervalSinceNow, 0.1), repeats: false)

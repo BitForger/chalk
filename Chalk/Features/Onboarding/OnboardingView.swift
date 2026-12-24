@@ -13,7 +13,7 @@ struct OnboardingView: View {
             OnboardingPage(title: "Welcome to Chalk", buttonTitle: "Continue") {
                 path = [.weightUnit]
             } header: {
-                TallyMark(isAnimated: true)
+                ChalkMark(isAnimated: true)
                     .frame(maxWidth: 200)
                     .accessibilityHidden(true)
             } content: {
@@ -32,7 +32,7 @@ struct OnboardingView: View {
                 }
             }
         }
-        .tint(Chalkboard.yellow)
+        .tint(Brand.white)
         .preferredColorScheme(.dark)
         .interactiveDismissDisabled()
     }

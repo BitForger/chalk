@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 77;
+	objectVersion = 71;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -74,51 +74,21 @@
 /* Begin PBXFileReference section */
 		0D0CFF402B88E59614908D31 /* ChalkWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ChalkWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		0DD11F4D2E0AF167BF7D5E5A /* ChalkUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ChalkUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		202C9B97C6973B9373701F33 /* ChalkCore */ = {isa = PBXFileReference; includeInIndex = 1; name = ChalkCore; path = Packages/ChalkCore; sourceTree = "<group>"; };
+		202C9B97C6973B9373701F33 /* ChalkCore */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = wrapper; name = ChalkCore; path = Packages/ChalkCore; sourceTree = "<group>"; };
 		7A9525C0DCCEC8C1A36C4453 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		82B7785FD9A73DBFF65F39FB /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/WatchOS.platform/Developer/SDKs/WatchOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		90D44A5E31F7BC2AC31A6702 /* Chalk.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Chalk.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C1806F083DE884F2C3DA931E /* ChalkWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ChalkWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D7264777829AB6F50C1918CA /* ChalkTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ChalkTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		E51251A1F15A23076F83A7AC /* Config */ = {isa = PBXFileReference; includeInIndex = 1; path = Config; sourceTree = "<group>"; };
+		E51251A1F15A23076F83A7AC /* Config */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = Config; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		140FE704FC59F9AD87C6597B /* ChalkTests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-			);
-			path = ChalkTests;
-			sourceTree = "<group>";
-		};
-		15F88A829EEE7D9FB82F47DC /* ChalkWidgets */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-			);
-			path = ChalkWidgets;
-			sourceTree = "<group>";
-		};
-		4AD832B11595757E504D3D4A /* ChalkWatch */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-			);
-			path = ChalkWatch;
-			sourceTree = "<group>";
-		};
-		D54078A5460F40399D252907 /* Chalk */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-			);
-			path = Chalk;
-			sourceTree = "<group>";
-		};
-		F8AB18A90AC40CD8928346E4 /* ChalkUITests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-			);
-			path = ChalkUITests;
-			sourceTree = "<group>";
-		};
+		140FE704FC59F9AD87C6597B /* ChalkTests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = ChalkTests; sourceTree = "<group>"; };
+		15F88A829EEE7D9FB82F47DC /* ChalkWidgets */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = ChalkWidgets; sourceTree = "<group>"; };
+		4AD832B11595757E504D3D4A /* ChalkWatch */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = ChalkWatch; sourceTree = "<group>"; };
+		D54078A5460F40399D252907 /* Chalk */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Chalk; sourceTree = "<group>"; };
+		F8AB18A90AC40CD8928346E4 /* ChalkUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = ChalkUITests; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -363,11 +333,9 @@
 				Base,
 			);
 			mainGroup = 9B44BD6050FAF21EBE83C212;
-			minimizedProjectReferenceProxies = 0;
 			packageReferences = (
-				E4EBF040691D25E5F2A11115 /* XCLocalSwiftPackageReference "ChalkCore" */,
+				E4EBF040691D25E5F2A11115 /* XCLocalSwiftPackageReference "Packages/ChalkCore" */,
 			);
-			preferredProjectObjectVersion = 100;
 			productRefGroup = F5AA267CE1030035B75C36A2 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -490,6 +458,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = Config/Chalk.entitlements;
 				INFOPLIST_FILE = "Config/Chalk-Info.plist";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
@@ -528,6 +497,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = Config/Chalk.entitlements;
 				INFOPLIST_FILE = "Config/Chalk-Info.plist";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
@@ -876,7 +846,7 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		E4EBF040691D25E5F2A11115 /* XCLocalSwiftPackageReference "ChalkCore" */ = {
+		E4EBF040691D25E5F2A11115 /* XCLocalSwiftPackageReference "Packages/ChalkCore" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/ChalkCore;
 		};

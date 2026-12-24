@@ -23,6 +23,8 @@ struct RootView: View {
                 OnboardingView()
             }
         }
+        // Switches are green unless told otherwise.
+        .toggleStyle(SwitchToggleStyle(tint: .accentColor))
         .background { WindowAppearance(appearance: settings.appearance) }
         .onOpenURL(perform: router.open)
         .opensTransferFiles()

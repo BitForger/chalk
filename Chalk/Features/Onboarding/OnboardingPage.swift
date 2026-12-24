@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The layout of one screen: scrolling content on the green board, and one large button below it.
+/// The layout of one screen: scrolling content on cobalt, and one large button below it.
 struct OnboardingPage<Header: View, Content: View>: View {
     let title: LocalizedStringKey
     let buttonTitle: LocalizedStringKey
@@ -19,7 +19,7 @@ struct OnboardingPage<Header: View, Content: View>: View {
                 content
                     .font(.title3)
             }
-            .foregroundStyle(Chalkboard.white)
+            .foregroundStyle(Brand.white)
             .frame(maxWidth: 480)
             .padding(24)
             .frame(maxWidth: .infinity)
@@ -30,7 +30,7 @@ struct OnboardingPage<Header: View, Content: View>: View {
             Button(action: action) {
                 Text(buttonTitle)
                     .bold()
-                    .foregroundStyle(Chalkboard.darkGreen)
+                    .foregroundStyle(Brand.cobalt)
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
@@ -42,14 +42,14 @@ struct OnboardingPage<Header: View, Content: View>: View {
             .background {
                 // Text scrolling behind the button fades out.
                 LinearGradient(
-                    stops: [.init(color: Chalkboard.darkGreen.opacity(0), location: 0),
-                            .init(color: Chalkboard.darkGreen, location: 0.3)],
+                    stops: [.init(color: Brand.cobalt.opacity(0), location: 0),
+                            .init(color: Brand.cobalt, location: 0.3)],
                     startPoint: .top, endPoint: .bottom
                 )
                 .ignoresSafeArea()
             }
         }
-        .background { Chalkboard.gradient.ignoresSafeArea() }
+        .background { Brand.cobalt.ignoresSafeArea() }
         .toolbarBackground(.hidden, for: .navigationBar)
     }
 }
@@ -63,7 +63,7 @@ struct OnboardingSymbol: View {
             .resizable()
             .scaledToFit()
             .frame(width: 80, height: 80)
-            .foregroundStyle(Chalkboard.yellow)
+            .foregroundStyle(Brand.lilac)
             .accessibilityHidden(true)
     }
 }
@@ -74,7 +74,7 @@ struct OnboardingLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             configuration.icon
-                .foregroundStyle(Chalkboard.yellow)
+                .foregroundStyle(Brand.lilac)
                 .frame(width: iconWidth)
                 .accessibilityHidden(true)
             configuration.title

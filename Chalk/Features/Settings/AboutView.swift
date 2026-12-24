@@ -1,17 +1,22 @@
 import SwiftUI
 
 struct AboutView: View {
+    @ScaledMetric(relativeTo: .title) private var wordmarkHeight = 28
+
     var body: some View {
         List {
             Section {
                 VStack(spacing: 8) {
-                    TallyMark()
-                        .padding(18)
+                    ChalkMark()
+                        .padding(8)
                         .frame(width: 96, height: 96)
-                        .background(Chalkboard.gradient, in: .rect(cornerRadius: 22))
+                        .background(Brand.cobalt, in: .rect(cornerRadius: 22))
                         .accessibilityHidden(true)
-                    Text("Chalk")
-                        .font(.title.bold())
+                    Image(.wordmark)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(height: wordmarkHeight)
+                        .accessibilityLabel("Chalk")
                     Text("Version \(AppVersion.current.version) (\(AppVersion.current.build))")
                         .foregroundStyle(.secondary)
                     Text("Your workouts are stored on this device.")

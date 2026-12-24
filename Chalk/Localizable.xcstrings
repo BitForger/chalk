@@ -278,6 +278,9 @@
     "Already in Chalk and unchanged: %@." : {
 
     },
+    "App Icon" : {
+
+    },
     "Appearance" : {
 
     },
@@ -362,6 +365,9 @@
     "Check the spelling, or add it as your own exercise." : {
 
     },
+    "Chime" : {
+
+    },
     "Choose" : {
 
     },
@@ -395,6 +401,9 @@
           }
         }
       }
+    },
+    "Cobalt" : {
+
     },
     "Coming from Another App?" : {
 
@@ -729,6 +738,9 @@
     "Kilometers" : {
 
     },
+    "Knock" : {
+
+    },
     "Last done %@" : {
 
     },
@@ -850,6 +862,9 @@
 
     },
     "Next" : {
+
+    },
+    "Night" : {
 
     },
     "Night Workout" : {
@@ -984,6 +999,9 @@
     "Pin Exercises" : {
 
     },
+    "Pink" : {
+
+    },
     "Pinned" : {
 
     },
@@ -1015,6 +1033,9 @@
 
     },
     "Progress" : {
+
+    },
+    "Purple" : {
 
     },
     "Put each step on its own line." : {
@@ -1096,6 +1117,9 @@
 
     },
     "Rest Over" : {
+
+    },
+    "Rest Sound" : {
 
     },
     "Rest Time" : {
@@ -1308,6 +1332,9 @@
     "The date can’t be read" : {
 
     },
+    "The icon on Apple Watch is always cobalt." : {
+
+    },
     "The rest of the file is imported. To include these lines, cancel and correct them in the file first. Importing again never changes workouts already in Chalk." : {
 
     },
@@ -1448,6 +1475,9 @@
 
     },
     "What you fill in for each set." : {
+
+    },
+    "White" : {
 
     },
     "Working" : {
