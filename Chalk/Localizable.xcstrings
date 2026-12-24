@@ -1,0 +1,1518 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "“%@” already exists, but it is hidden. You can still save this one." : {
+
+    },
+    "“%@” already exists. You can still save this one." : {
+
+    },
+    "“%@” is not a number." : {
+
+    },
+    "“%@” is not a whole number of reps." : {
+
+    },
+    "%@ – %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ – %2$@"
+          }
+        }
+      }
+    },
+    "%@ (%lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (%2$lld)"
+          }
+        }
+      }
+    },
+    "%@ (superset)" : {
+
+    },
+    "%@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "%@ in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ in %2$@"
+          }
+        }
+      }
+    },
+    "%@ in a row" : {
+
+    },
+    "%@ Superset %lld · %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ Superset %2$lld · %3$lld of %4$lld"
+          }
+        }
+      }
+    },
+    "%@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%@, %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@, %3$@"
+          }
+        }
+      }
+    },
+    "%@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "%lld reps" : {
+
+    },
+    "%lld sets" : {
+
+    },
+    "%lld–%lld reps" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld–%2$lld reps"
+          }
+        }
+      }
+    },
+    "%lld." : {
+
+    },
+    "^[%lld custom exercise](inflect: true)" : {
+
+    },
+    "^[%lld rep](inflect: true)" : {
+
+    },
+    "^[%lld Result](inflect: true)" : {
+
+    },
+    "^[%lld routine](inflect: true)" : {
+
+    },
+    "^[%lld set](inflect: true)" : {
+
+    },
+    "^[%lld unfinished set](inflect: true) will be removed." : {
+
+    },
+    "^[%lld week](inflect: true)" : {
+
+    },
+    "^[%lld workout](inflect: true)" : {
+
+    },
+    "^[%lld workout](inflect: true) now in Chalk will be replaced by ^[%lld workout](inflect: true) from this file. A copy of your current data is saved first under Automatic Backups." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "^[%1$lld workout](inflect: true) now in Chalk will be replaced by ^[%2$lld workout](inflect: true) from this file. A copy of your current data is saved first under Automatic Backups."
+          }
+        }
+      }
+    },
+    "+15" : {
+
+    },
+    "−15" : {
+
+    },
+    "1 rep" : {
+
+    },
+    "1 set" : {
+
+    },
+    "1 year" : {
+
+    },
+    "1Y" : {
+
+    },
+    "3 months" : {
+
+    },
+    "3M" : {
+
+    },
+    "6 months" : {
+
+    },
+    "6M" : {
+
+    },
+    "A long history can take a minute. Keep Chalk open." : {
+
+    },
+    "A number can’t be read" : {
+
+    },
+    "A routine needs a name and at least one exercise." : {
+
+    },
+    "A workout needs at least one exercise. To remove it from your history, delete the workout." : {
+
+    },
+    "About" : {
+
+    },
+    "About Chalk" : {
+
+    },
+    "Activity" : {
+
+    },
+    "Add %lld Exercises" : {
+
+    },
+    "Add 1 Exercise" : {
+
+    },
+    "Add 15 seconds" : {
+
+    },
+    "Add 30 Seconds" : {
+
+    },
+    "Add Exercise" : {
+
+    },
+    "Add Exercises" : {
+
+    },
+    "Add Note" : {
+
+    },
+    "Add Notes" : {
+
+    },
+    "Add Set" : {
+
+    },
+    "Add your first exercise to start logging sets." : {
+
+    },
+    "Added %@." : {
+
+    },
+    "Added weight" : {
+
+    },
+    "Added weight in %@" : {
+
+    },
+    "Adds it as a custom exercise." : {
+
+    },
+    "Adds what’s missing. Everything already in Chalk stays as it is, and nothing is added twice." : {
+
+    },
+    "Afternoon Workout" : {
+
+    },
+    "All" : {
+
+    },
+    "All Done" : {
+
+    },
+    "All Equipment" : {
+
+    },
+    "All Muscles" : {
+
+    },
+    "All time" : {
+
+    },
+    "All Workouts Are in Health" : {
+
+    },
+    "Allow Access" : {
+
+    },
+    "Already in Chalk" : {
+
+    },
+    "Already in Chalk and unchanged: %@." : {
+
+    },
+    "Appearance" : {
+
+    },
+    "Apple Health" : {
+
+    },
+    "Apple Watch" : {
+
+    },
+    "Apple Watch Not Supported" : {
+
+    },
+    "Apple Watch works with Chalk on iPhone." : {
+
+    },
+    "Automatic Backups" : {
+
+    },
+    "Automatic rest starts when you complete a set. Keeping the screen awake uses more battery." : {
+
+    },
+    "Available Plates" : {
+
+    },
+    "Bar" : {
+
+    },
+    "Best Set Volume" : {
+
+    },
+    "Bodyweight Reps" : {
+
+    },
+    "Can’t Open This File" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Chalk" : {
+
+    },
+    "Chalk Can’t Save to Health" : {
+
+    },
+    "Chalk Couldn’t Open Your Workouts" : {
+
+    },
+    "Chalk has no sure match for these, so it will create them. Tap one to use an existing exercise instead." : {
+
+    },
+    "Chalk is inspired by Iron, a workout tracker by Karim Abou Zeid." : {
+
+    },
+    "Chalk Is Not on Your Watch" : {
+
+    },
+    "Chalk needs your permission before it can save workouts to Health." : {
+
+    },
+    "Chalk now matches this backup." : {
+
+    },
+    "Chalk now matches this backup. Your earlier data is under Automatic Backups." : {
+
+    },
+    "Chalk saves one of these before it replaces your data. Tap one to get that data back." : {
+
+    },
+    "Chalk then saves what is waiting." : {
+
+    },
+    "Changes the set type and RPE" : {
+
+    },
+    "Changes Waiting" : {
+
+    },
+    "Changing or deleting a workout in Chalk also updates it in Health." : {
+
+    },
+    "Check the spelling, or add it as your own exercise." : {
+
+    },
+    "Choose" : {
+
+    },
+    "Choose a File" : {
+
+    },
+    "Choose a longer range to see earlier sessions." : {
+
+    },
+    "Choose a workout to see its sets." : {
+
+    },
+    "Choose Exercise" : {
+
+    },
+    "Choose Exercises" : {
+
+    },
+    "Clear Filters" : {
+
+    },
+    "Close" : {
+
+    },
+    "Closest without going over is %@. %@ cannot be loaded with these plates." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Closest without going over is %1$@. %2$@ cannot be loaded with these plates."
+          }
+        }
+      }
+    },
+    "Coming from Another App?" : {
+
+    },
+    "Completed" : {
+
+    },
+    "Completed sets in the last 4 weeks, by main muscle" : {
+
+    },
+    "Continue" : {
+
+    },
+    "Copies these numbers" : {
+
+    },
+    "Couldn’t Load Your History" : {
+
+    },
+    "Create “%@”" : {
+
+    },
+    "Custom" : {
+
+    },
+    "Custom Exercises" : {
+
+    },
+    "D" : {
+      "comment" : "One letter for a drop set"
+    },
+    "Dark" : {
+
+    },
+    "Date" : {
+
+    },
+    "Dates" : {
+
+    },
+    "Decrease" : {
+
+    },
+    "Default (%@)" : {
+
+    },
+    "Default Rest Time" : {
+
+    },
+    "Delete" : {
+
+    },
+    "Delete “%@”?" : {
+
+    },
+    "Delete Backup" : {
+
+    },
+    "Delete Exercise" : {
+
+    },
+    "Delete Routine" : {
+
+    },
+    "Delete Set" : {
+
+    },
+    "Delete this backup?" : {
+
+    },
+    "Delete this set?" : {
+
+    },
+    "Delete This Workout?" : {
+
+    },
+    "Delete Workout" : {
+
+    },
+    "Deleted Exercise" : {
+
+    },
+    "Discard Changes" : {
+
+    },
+    "Discard this workout?" : {
+
+    },
+    "Discard Workout" : {
+
+    },
+    "Discard your changes?" : {
+
+    },
+    "Discard Your Changes?" : {
+
+    },
+    "Dismisses this message" : {
+
+    },
+    "Distance" : {
+
+    },
+    "Distance & Time" : {
+
+    },
+    "Distance in %@" : {
+
+    },
+    "Distances Are In" : {
+
+    },
+    "Done" : {
+
+    },
+    "Drop" : {
+
+    },
+    "Drop Set" : {
+
+    },
+    "Duplicate" : {
+
+    },
+    "Duration" : {
+
+    },
+    "Duration: %@" : {
+
+    },
+    "During a Workout" : {
+
+    },
+    "Each side: %@" : {
+
+    },
+    "Earlier Month" : {
+
+    },
+    "Edit" : {
+
+    },
+    "Edit Exercise" : {
+
+    },
+    "Edit Pinned Exercises" : {
+
+    },
+    "Edit Routine" : {
+
+    },
+    "Edit Workout" : {
+
+    },
+    "Elapsed time" : {
+
+    },
+    "End" : {
+
+    },
+    "Equipment" : {
+
+    },
+    "Estimated 1RM" : {
+
+    },
+    "Evening Workout" : {
+
+    },
+    "Every set on its own row, for Numbers or Excel. To move your data to another device, save a backup instead." : {
+
+    },
+    "Everything in this file was already in Chalk." : {
+
+    },
+    "Everything you logged in it will be deleted." : {
+
+    },
+    "Exercise" : {
+
+    },
+    "Exercise Data" : {
+
+    },
+    "Exercise Deleted" : {
+
+    },
+    "Exercise names and instructions come from free-exercise-db (The Unlicense), based on exercises.json by wrkout." : {
+
+    },
+    "Exercise Notes" : {
+
+    },
+    "Exercises" : {
+
+    },
+    "Exercises you hide are kept here so you can bring them back." : {
+
+    },
+    "Export Sets as CSV" : {
+
+    },
+    "F" : {
+      "comment" : "One letter for a set to failure"
+    },
+    "Favorite" : {
+
+    },
+    "Favorites" : {
+
+    },
+    "Fill in or delete the empty set of %@." : {
+
+    },
+    "Finish" : {
+
+    },
+    "Finish a workout with this exercise to see your progress and records here." : {
+
+    },
+    "Finish or discard your current workout before replacing your data." : {
+
+    },
+    "Finish Workout" : {
+
+    },
+    "Finish workout?" : {
+
+    },
+    "Finish your first workout and your weeks, streaks and progress will show up here." : {
+
+    },
+    "Finished workouts as strength training, with their title, start and end. Chalk never estimates calories." : {
+
+    },
+    "free-exercise-db" : {
+
+    },
+    "Free, with no account." : {
+
+    },
+    "Go to Workout" : {
+
+    },
+    "Health data is not available while the device is locked." : {
+
+    },
+    "Health Is Not Available" : {
+
+    },
+    "Heaviest Weight" : {
+
+    },
+    "Hidden Exercises" : {
+
+    },
+    "Hide" : {
+
+    },
+    "History" : {
+
+    },
+    "Home" : {
+
+    },
+    "How to do it" : {
+
+    },
+    "Import" : {
+
+    },
+    "Import & Backup" : {
+
+    },
+    "Import from %@" : {
+
+    },
+    "Imported workouts are not added to Apple Health." : {
+
+    },
+    "In Settings, go to Apps, Chalk, Health and turn on Workouts. If Health is not listed there, go to Apps, Health, Data Access & Devices, Chalk." : {
+
+    },
+    "In This File" : {
+
+    },
+    "Includes a workout that was still in progress" : {
+
+    },
+    "Incomplete rows" : {
+
+    },
+    "Increase" : {
+
+    },
+    "Inspiration" : {
+
+    },
+    "Instructions" : {
+
+    },
+    "Iron" : {
+
+    },
+    "Its numbers will be lost." : {
+
+    },
+    "Its sets and notes will be deleted." : {
+
+    },
+    "Its sets are removed from your history and records. This can’t be undone." : {
+
+    },
+    "Just the bar" : {
+
+    },
+    "Keep an eye on your most important exercises." : {
+
+    },
+    "Keep Editing" : {
+
+    },
+    "Keep Screen Awake" : {
+
+    },
+    "Kilograms" : {
+
+    },
+    "Kilograms or Pounds?" : {
+
+    },
+    "Kilometers" : {
+
+    },
+    "Last done %@" : {
+
+    },
+    "Last Problem" : {
+
+    },
+    "Last week: %@" : {
+
+    },
+    "Later Month" : {
+
+    },
+    "Light" : {
+
+    },
+    "Line %@" : {
+
+    },
+    "Lines %@" : {
+
+    },
+    "Log every set of your workout." : {
+
+    },
+    "Longest Distance" : {
+
+    },
+    "Longest Time" : {
+
+    },
+    "Longest: %@" : {
+
+    },
+    "Looking for Your Watch" : {
+
+    },
+    "Makes Chalk match this file exactly. A copy of your current data is saved first, so you can go back." : {
+
+    },
+    "Matched Exercises" : {
+
+    },
+    "Maximum reps" : {
+
+    },
+    "Merge with My Data" : {
+
+    },
+    "Meters" : {
+
+    },
+    "Metric" : {
+
+    },
+    "Miles" : {
+
+    },
+    "min" : {
+
+    },
+    "Minimum reps" : {
+
+    },
+    "Minutes" : {
+
+    },
+    "More" : {
+
+    },
+    "Morning Workout" : {
+
+    },
+    "Most Reps" : {
+
+    },
+    "Most Trained" : {
+
+    },
+    "Move Down" : {
+
+    },
+    "Move Up" : {
+
+    },
+    "Muscle" : {
+
+    },
+    "Muscle Balance" : {
+
+    },
+    "Muscles" : {
+
+    },
+    "Name" : {
+
+    },
+    "New Custom Exercises" : {
+
+    },
+    "New Exercise" : {
+
+    },
+    "New Record" : {
+
+    },
+    "New record: %@" : {
+
+    },
+    "New Records" : {
+
+    },
+    "New Routine" : {
+
+    },
+    "New Routines" : {
+
+    },
+    "New Workouts" : {
+
+    },
+    "Next" : {
+
+    },
+    "Night Workout" : {
+
+    },
+    "No Apple Watch Paired" : {
+
+    },
+    "No Bar" : {
+
+    },
+    "No exercise fits all of these filters." : {
+
+    },
+    "No exercise name" : {
+
+    },
+    "No Favorites" : {
+
+    },
+    "No Hidden Exercises" : {
+
+    },
+    "No Matching Exercises" : {
+
+    },
+    "No plates" : {
+
+    },
+    "No previous set" : {
+
+    },
+    "No Progress Yet" : {
+
+    },
+    "No Results for “%@”" : {
+
+    },
+    "No Routines Yet" : {
+
+    },
+    "No sets with a known muscle in the last 4 weeks." : {
+
+    },
+    "No values" : {
+
+    },
+    "No Workout Selected" : {
+
+    },
+    "No Workouts" : {
+
+    },
+    "No Workouts Yet" : {
+
+    },
+    "None" : {
+
+    },
+    "Not completed" : {
+
+    },
+    "Not done yet" : {
+
+    },
+    "Not in Health yet: %lld. This includes imported workouts." : {
+
+    },
+    "Not Saved" : {
+
+    },
+    "Not trained: %@" : {
+
+    },
+    "Note" : {
+
+    },
+    "Notes" : {
+
+    },
+    "Nothing in This Range" : {
+
+    },
+    "Nothing New" : {
+
+    },
+    "Number %lld" : {
+
+    },
+    "Off" : {
+
+    },
+    "OK" : {
+
+    },
+    "One file with all your workouts, routines, custom exercises and exercise settings. Keep it somewhere safe, such as iCloud Drive." : {
+
+    },
+    "One session so far. The line starts with your next one." : {
+
+    },
+    "Only exercises that record the same kind of numbers are listed." : {
+
+    },
+    "Open a Chalk or Iron backup, or a CSV file exported from Strong or Hevy. You’ll see what’s inside before anything changes." : {
+
+    },
+    "Open Settings" : {
+
+    },
+    "Open the Watch app on your iPhone, scroll to Chalk and tap Install." : {
+
+    },
+    "Opens set options" : {
+
+    },
+    "Options for %@" : {
+
+    },
+    "Pair a watch in the Watch app on your iPhone." : {
+
+    },
+    "Past Workouts" : {
+
+    },
+    "Personal record" : {
+
+    },
+    "Pin %@" : {
+
+    },
+    "Pin Exercises" : {
+
+    },
+    "Pinned" : {
+
+    },
+    "Pinned Exercises" : {
+
+    },
+    "Plate Calculator" : {
+
+    },
+    "Plates" : {
+
+    },
+    "Pounds" : {
+
+    },
+    "Previous" : {
+
+    },
+    "Previous: %@" : {
+
+    },
+    "Primary" : {
+
+    },
+    "Primary Muscles" : {
+
+    },
+    "Problems are reported as issues on GitHub, where anyone can read them." : {
+
+    },
+    "Progress" : {
+
+    },
+    "Put each step on its own line." : {
+
+    },
+    "Range" : {
+
+    },
+    "Reading File…" : {
+
+    },
+    "Reads" : {
+
+    },
+    "Ready" : {
+
+    },
+    "Recent Sessions" : {
+
+    },
+    "Recently Used" : {
+
+    },
+    "Records" : {
+
+    },
+    "Remove %@" : {
+
+    },
+    "Remove %@?" : {
+
+    },
+    "Remove 15 seconds" : {
+
+    },
+    "Remove Exercise" : {
+
+    },
+    "Remove Favorite" : {
+
+    },
+    "Remove from Superset" : {
+
+    },
+    "Reorder Exercises" : {
+
+    },
+    "Rep Range" : {
+
+    },
+    "Repeat" : {
+
+    },
+    "Repeat Workout" : {
+
+    },
+    "Repeated workouts" : {
+
+    },
+    "Replace all data in Chalk?" : {
+
+    },
+    "Replace All My Data…" : {
+
+    },
+    "Replace Everything" : {
+
+    },
+    "Report a Problem" : {
+
+    },
+    "reps" : {
+
+    },
+    "Reps" : {
+
+    },
+    "Rest" : {
+
+    },
+    "Rest Over" : {
+
+    },
+    "Rest Time" : {
+
+    },
+    "Rest timers" : {
+
+    },
+    "Restore Backup" : {
+
+    },
+    "Restore or Import" : {
+
+    },
+    "Routines" : {
+
+    },
+    "RPE" : {
+
+    },
+    "RPE %@" : {
+
+    },
+    "Save" : {
+
+    },
+    "Save a Backup" : {
+
+    },
+    "Save as Routine" : {
+
+    },
+    "Save Past Workouts" : {
+
+    },
+    "Save the exercises and sets you do often, then start them with one tap." : {
+
+    },
+    "Save Workouts" : {
+
+    },
+    "Saved" : {
+
+    },
+    "Saved “%@”" : {
+
+    },
+    "Saves" : {
+
+    },
+    "Saving %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Saving %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Saving…" : {
+
+    },
+    "Search Exercises" : {
+
+    },
+    "Seat height, grip, cues…" : {
+
+    },
+    "sec" : {
+
+    },
+    "Secondary" : {
+
+    },
+    "Secondary Muscles" : {
+
+    },
+    "Seconds" : {
+
+    },
+    "Set" : {
+
+    },
+    "Set %lld" : {
+
+    },
+    "Set %lld complete" : {
+
+    },
+    "Set %lld type" : {
+
+    },
+    "Set %lld, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Set %1$lld, %2$@"
+          }
+        }
+      }
+    },
+    "Set Type" : {
+
+    },
+    "Set Volume" : {
+
+    },
+    "Sets" : {
+
+    },
+    "Sets with no numbers" : {
+
+    },
+    "Sets: %lld" : {
+
+    },
+    "Settings" : {
+
+    },
+    "Shows exercise details" : {
+
+    },
+    "Shows the exercises" : {
+
+    },
+    "Skip" : {
+
+    },
+    "Skip rest" : {
+
+    },
+    "Skipped" : {
+
+    },
+    "Something Went Wrong" : {
+
+    },
+    "Source Code" : {
+
+    },
+    "Spreadsheet" : {
+
+    },
+    "Start" : {
+
+    },
+    "Start %@" : {
+
+    },
+    "Start Empty Workout" : {
+
+    },
+    "Start Rest Automatically" : {
+
+    },
+    "Start Using Chalk" : {
+
+    },
+    "Start Workout" : {
+
+    },
+    "Stop" : {
+
+    },
+    "Suggested: %@" : {
+
+    },
+    "Superset" : {
+
+    },
+    "Superset %lld" : {
+
+    },
+    "Superset %lld, %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Superset %1$lld, %2$lld of %3$lld"
+          }
+        }
+      }
+    },
+    "Superset with %@" : {
+
+    },
+    "Superset with Next" : {
+
+    },
+    "Swipe right on an exercise to add it to your favorites." : {
+
+    },
+    "System" : {
+
+    },
+    "Tap one to change the match." : {
+
+    },
+    "Target: %@ reps" : {
+
+    },
+    "The bar alone is %@ heavier than this weight." : {
+
+    },
+    "The data in it can’t be brought back. What’s in Chalk now is not affected." : {
+
+    },
+    "The date can’t be read" : {
+
+    },
+    "The rest of the file is imported. To include these lines, cancel and correct them in the file first. Importing again never changes workouts already in Chalk." : {
+
+    },
+    "The routine couldn’t be saved. Check that your device has free storage, then try again." : {
+
+    },
+    "Then come back and turn on Save Workouts." : {
+
+    },
+    "There are no workouts to export yet." : {
+
+    },
+    "There is nothing new to import from this file." : {
+
+    },
+    "This device has no Apple Health data. Your workouts are still saved in Chalk." : {
+
+    },
+    "This exercise is hidden from the exercise list." : {
+
+    },
+    "This exercise is no longer in your list. Workouts you logged with it keep their sets." : {
+
+    },
+    "This file doesn’t say which units it uses. Choose the ones you had set in %@." : {
+
+    },
+    "This only changes how weights are shown. The weights you have logged stay the same." : {
+
+    },
+    "This takes a moment." : {
+
+    },
+    "This week" : {
+
+    },
+    "This Week" : {
+
+    },
+    "Time" : {
+
+    },
+    "Time for your next set." : {
+
+    },
+    "Title" : {
+
+    },
+    "Titles, notes and exercises" : {
+
+    },
+    "To bring your workout history with you, open Settings and choose Import & Backup." : {
+
+    },
+    "To failure" : {
+
+    },
+    "To Failure" : {
+
+    },
+    "Tracks" : {
+
+    },
+    "Train this week to start a streak" : {
+
+    },
+    "Try Again" : {
+
+    },
+    "Type" : {
+
+    },
+    "Unhide" : {
+
+    },
+    "Unhide %@" : {
+
+    },
+    "Unhide Exercise" : {
+
+    },
+    "Units" : {
+
+    },
+    "Use an Existing Exercise" : {
+
+    },
+    "Use Apple Watch" : {
+
+    },
+    "Version %@ (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Version %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "Volume" : {
+
+    },
+    "Volume: %@" : {
+
+    },
+    "W" : {
+      "comment" : "One letter for a warm-up set"
+    },
+    "Warm-up" : {
+
+    },
+    "Warm-Up" : {
+
+    },
+    "Week" : {
+
+    },
+    "Weight" : {
+
+    },
+    "Weight & Reps" : {
+
+    },
+    "Weight in %@" : {
+
+    },
+    "Weight Unit" : {
+
+    },
+    "Weights Are In" : {
+
+    },
+    "Welcome to Chalk" : {
+
+    },
+    "What Chalk Uses" : {
+
+    },
+    "What you fill in for each set." : {
+
+    },
+    "Working" : {
+
+    },
+    "Working Set" : {
+
+    },
+    "Workout" : {
+
+    },
+    "Workout Deleted" : {
+
+    },
+    "Workout Options" : {
+
+    },
+    "Workout Saved" : {
+
+    },
+    "Workout Title" : {
+
+    },
+    "Workout Volume" : {
+
+    },
+    "Workouts" : {
+
+    },
+    "Workouts are not saved to Apple Health. You can change that in the Apple Health settings." : {
+
+    },
+    "Workouts per Week" : {
+
+    },
+    "Workouts recorded with your watch are saved to Apple Health with heart rate and energy." : {
+
+    },
+    "Workouts you did with it stay in your history." : {
+
+    },
+    "Workouts you finish appear here." : {
+
+    },
+    "Workouts you logged with it keep their sets." : {
+
+    },
+    "You can change this at any time in Settings." : {
+
+    },
+    "Your body weight, if you allow it. It stays on this device. Chalk never changes it." : {
+
+    },
+    "Your data has not been changed. %@" : {
+
+    },
+    "Your filters may be hiding it." : {
+
+    },
+    "Your watch shows the workout from your iPhone, lets you complete sets and measures your heart rate. Its app opens when you start a workout." : {
+
+    },
+    "Your workouts are stored on this device." : {
+
+    }
+  },
+  "version" : "1.0"
+}

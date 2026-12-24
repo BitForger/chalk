@@ -1,0 +1,184 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ Copy" : {
+
+    },
+    "%@ reps" : {
+
+    },
+    "1 rep" : {
+
+    },
+    "Abductors" : {
+
+    },
+    "Abs" : {
+
+    },
+    "Add Rest Time" : {
+
+    },
+    "Adductors" : {
+
+    },
+    "Bands" : {
+
+    },
+    "Barbell" : {
+
+    },
+    "Biceps" : {
+
+    },
+    "Bodyweight" : {
+
+    },
+    "Cable" : {
+
+    },
+    "Calves" : {
+
+    },
+    "Chalk can’t read this kind of file. Choose a Chalk or Iron backup, or a CSV file from Strong or Hevy." : {
+
+    },
+    "Chalk couldn’t save a copy of your current data first, so nothing was replaced." : {
+
+    },
+    "Chest" : {
+
+    },
+    "Complete at least one set before finishing." : {
+
+    },
+    "Dumbbell" : {
+
+    },
+    "Exercise Ball" : {
+
+    },
+    "EZ Bar" : {
+
+    },
+    "Finish or discard your current workout before replacing your data." : {
+
+    },
+    "Finish or discard your current workout first." : {
+
+    },
+    "Foam Roller" : {
+
+    },
+    "Forearms" : {
+
+    },
+    "Glutes" : {
+
+    },
+    "Hamstrings" : {
+
+    },
+    "Kettlebell" : {
+
+    },
+    "Lats" : {
+
+    },
+    "Lower Back" : {
+
+    },
+    "Machine" : {
+
+    },
+    "Medicine Ball" : {
+
+    },
+    "Middle Back" : {
+
+    },
+    "Neck" : {
+
+    },
+    "No Sets Completed" : {
+
+    },
+    "No Workout in Progress" : {
+
+    },
+    "Other" : {
+
+    },
+    "Quads" : {
+
+    },
+    "Routine %lld" : {
+
+    },
+    "Set %lld: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Set %1$lld: %2$@"
+          }
+        }
+      }
+    },
+    "Shoulders" : {
+
+    },
+    "Skip Rest" : {
+
+    },
+    "That set was removed on your iPhone." : {
+
+    },
+    "That workout has already ended on your iPhone." : {
+
+    },
+    "That workout is no longer on your iPhone." : {
+
+    },
+    "The columns in this file don’t match an export from Strong or Hevy. Export it again in English, without editing it." : {
+
+    },
+    "The workout continued on your iPhone, so it was not ended." : {
+
+    },
+    "There is no workout in progress." : {
+
+    },
+    "This backup comes from a newer version of %@, which this version of Chalk can’t read. Update Chalk and try again." : {
+
+    },
+    "This couldn’t be saved. Check that your device has free storage, then try again." : {
+
+    },
+    "This file is damaged or incomplete, so nothing was changed. Try another copy." : {
+
+    },
+    "This file is damaged: a quoted text starting on line %lld never ends. Nothing was changed." : {
+
+    },
+    "This file is empty." : {
+
+    },
+    "Traps" : {
+
+    },
+    "Triceps" : {
+
+    },
+    "Unnamed Exercise" : {
+
+    },
+    "Workout in Progress" : {
+
+    },
+    "Your last change isn’t saved yet. Chalk will keep trying. Check that your device has free storage." : {
+
+    }
+  },
+  "version" : "1.0"
+}

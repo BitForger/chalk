@@ -1,0 +1,136 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%lld of %lld sets done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld sets done"
+          }
+        }
+      }
+    },
+    "%lld this week" : {
+
+    },
+    "%lld workouts this week" : {
+
+    },
+    "%lld/%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "+15 s" : {
+
+    },
+    "1 workout this week" : {
+
+    },
+    "Add 15 seconds" : {
+
+    },
+    "Add an exercise to begin" : {
+
+    },
+    "All sets done" : {
+
+    },
+    "Days trained" : {
+
+    },
+    "Deadlift" : {
+
+    },
+    "Elapsed time %@" : {
+
+    },
+    "Last Workout" : {
+
+    },
+    "Leg Press" : {
+
+    },
+    "Lower Body" : {
+
+    },
+    "None yet" : {
+
+    },
+    "Open Chalk" : {
+
+    },
+    "Open Chalk to see your workouts" : {
+
+    },
+    "Rest" : {
+
+    },
+    "Rest %@" : {
+
+    },
+    "Set %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Set %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Set %lld of %lld · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Set %1$lld of %2$lld · %3$@"
+          }
+        }
+      }
+    },
+    "Skip" : {
+
+    },
+    "Skip rest" : {
+
+    },
+    "Squat" : {
+
+    },
+    "Start your first workout" : {
+
+    },
+    "This Week" : {
+
+    },
+    "Up Next" : {
+
+    },
+    "Upper Body" : {
+
+    },
+    "Workout" : {
+
+    },
+    "workout this week" : {
+
+    },
+    "workouts this week" : {
+
+    },
+    "Workouts this week" : {
+
+    },
+    "Your workouts this week, your last workout and the routine that comes next." : {
+
+    }
+  },
+  "version" : "1.0"
+}

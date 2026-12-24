@@ -1,0 +1,179 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "" : {
+
+    },
+    "%lld" : {
+
+    },
+    "%lld reps" : {
+
+    },
+    "^[%lld change](inflect: true) waiting for iPhone" : {
+
+    },
+    "^[%lld change](inflect: true) waiting for iPhone. Nothing is lost." : {
+
+    },
+    "^[%lld set](inflect: true) not completed will be removed." : {
+
+    },
+    "Active calories" : {
+
+    },
+    "Add exercises on your iPhone." : {
+
+    },
+    "BPM" : {
+
+    },
+    "CAL" : {
+
+    },
+    "Check Your iPhone" : {
+
+    },
+    "Complete Set" : {
+
+    },
+    "Completed" : {
+
+    },
+    "Discard" : {
+
+    },
+    "Discard workout?" : {
+
+    },
+    "Discarding" : {
+
+    },
+    "Distance" : {
+
+    },
+    "Elapsed time" : {
+
+    },
+    "Finish" : {
+
+    },
+    "Finish workout?" : {
+
+    },
+    "Finishing" : {
+
+    },
+    "Heart rate" : {
+
+    },
+    "Heart rate is not being recorded. Check that Chalk may use Health in Settings on your watch. Your sets are still logged." : {
+
+    },
+    "Last: %@" : {
+
+    },
+    "Marks the set as not done" : {
+
+    },
+    "Next Set" : {
+
+    },
+    "No Exercises" : {
+
+    },
+    "No reading" : {
+
+    },
+    "No Workout" : {
+
+    },
+    "Not set" : {
+
+    },
+    "OK" : {
+
+    },
+    "Previous Set" : {
+
+    },
+    "Recording stopped because nothing happened for a long time. Your sets are still logged." : {
+
+    },
+    "reps" : {
+
+    },
+    "Reps" : {
+
+    },
+    "Rest" : {
+
+    },
+    "Rest Is Over" : {
+
+    },
+    "Set %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Set %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Shows all exercises" : {
+
+    },
+    "Skip" : {
+
+    },
+    "Skip rest" : {
+
+    },
+    "Skip Rest" : {
+
+    },
+    "Start a workout on your iPhone." : {
+
+    },
+    "Start Rest" : {
+
+    },
+    "Target: %lld reps" : {
+
+    },
+    "Target: %lld–%lld reps" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Target: %1$lld–%2$lld reps"
+          }
+        }
+      }
+    },
+    "This deletes everything you logged in this workout." : {
+
+    },
+    "time" : {
+
+    },
+    "Time" : {
+
+    },
+    "Time for your next set." : {
+
+    },
+    "Waiting for your iPhone. This is saved and will be sent when it is nearby." : {
+
+    },
+    "Warm-up" : {
+
+    },
+    "Weight" : {
+
+    }
+  },
+  "version" : "1.0"
+}
