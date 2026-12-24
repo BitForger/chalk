@@ -28,4 +28,11 @@ struct SampleDataPreview: PreviewModifier {
 extension PreviewTrait where T == Preview.ViewTraits {
     static var sampleData: Self { .modifier(SampleDataPreview()) }
 }
+#else
+import SwiftUI
+
+extension PreviewTrait where T == Preview.ViewTraits {
+    /// Previews never run in Release, but they still have to compile there.
+    static var sampleData: Self { .defaultLayout }
+}
 #endif
