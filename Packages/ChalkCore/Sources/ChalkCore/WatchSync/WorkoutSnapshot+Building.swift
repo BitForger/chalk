@@ -30,7 +30,7 @@ extension WorkoutSnapshot {
     }
 
     /// Pairs the first warm-up with last time's first warm-up, and the other sets likewise.
-    static func match(_ kinds: [SetKind], with previous: [(SetKind, SetValues)]) -> [SetValues?] {
+    static func match(_ kinds: [SetKind], with previous: [(SetKind, WatchSetValues)]) -> [WatchSetValues?] {
         var warmUps = previous.filter { $0.0 == .warmUp }.map(\.1)[...]
         var others = previous.filter { $0.0 != .warmUp }.map(\.1)[...]
         return kinds.map { $0 == .warmUp ? warmUps.popFirst() : others.popFirst() }
@@ -38,9 +38,9 @@ extension WorkoutSnapshot {
 }
 
 extension ChalkSchemaV1.WorkoutSet {
-    public var watchValues: SetValues {
+    public var watchValues: WatchSetValues {
         get {
-            SetValues(
+            WatchSetValues(
                 weightKilograms: weightKilograms, reps: reps,
                 durationSeconds: durationSeconds, distanceMeters: distanceMeters)
         }

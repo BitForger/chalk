@@ -15,7 +15,7 @@ private func snapshot(
         exercises: (0..<exercises).map { index in
             .init(
                 id: UUID(), name: "Exercise \(index)", tracking: .weightAndReps, supersetID: group, restSeconds: rest,
-                sets: (0..<sets).map { _ in .init(id: UUID(), values: SetValues(weightKilograms: 60, reps: 5)) })
+                sets: (0..<sets).map { _ in .init(id: UUID(), values: WatchSetValues(weightKilograms: 60, reps: 5)) })
         })
 }
 
@@ -49,10 +49,10 @@ private func snapshot(
 }
 
 @Suite struct SetValuesTests {
-    let seen = SetValues(weightKilograms: 60, reps: 5)
+    let seen = WatchSetValues(weightKilograms: 60, reps: 5)
 
     @Test func appliesOnlyEditedFields() {
-        let change = SetChange(from: seen, to: SetValues(weightKilograms: 62.5, reps: 5))
+        let change = SetChange(from: seen, to: WatchSetValues(weightKilograms: 62.5, reps: 5))
         #expect(change.applied(to: seen).weightKilograms == 62.5)
         // The phone changed the reps meanwhile, and the watch did not touch them.
         #expect(change.applied(to: .init(weightKilograms: 60, reps: 8)) == .init(weightKilograms: 62.5, reps: 8))
@@ -64,13 +64,13 @@ private func snapshot(
 
     @Test(arguments: [(61.25, 1, 61.5), (61.25, -1, 61), (60, 3, 61.5), (0.5, -4, 0)])
     func weightLandsOnRoundValues(value: Double, clicks: Int, expected: Double) {
-        var values = SetValues(weightKilograms: value)
+        var values = WatchSetValues(weightKilograms: value)
         values.adjust(.weight, by: clicks, units: kilograms)
         #expect(values.weightKilograms == expected)
     }
 
     @Test func adjustsPoundsWithoutDrift() {
-        var values = SetValues(weightKilograms: WeightUnit.pounds.kilograms(from: 135))
+        var values = WatchSetValues(weightKilograms: WeightUnit.pounds.kilograms(from: 135))
         for clicks in [5, -3, 3] { values.adjust(.weight, by: clicks, units: .init(weight: .pounds, usesMiles: true)) }
         #expect(WeightUnit.pounds.number(fromKilograms: values.weightKilograms!) == "140")
     }
@@ -101,7 +101,7 @@ private func snapshot(
     }
 
     @Test func matchesWarmUpsWithWarmUps() {
-        let last: [(SetKind, SetValues)] = [(.warmUp, .init(reps: 10)), (.working, .init(reps: 5)), (.failure, .init(reps: 4))]
+        let last: [(SetKind, WatchSetValues)] = [(.warmUp, .init(reps: 10)), (.working, .init(reps: 5)), (.failure, .init(reps: 4))]
         #expect(WorkoutSnapshot.match([.working, .warmUp, .working, .working], with: last).map { $0?.reps } == [5, 10, 4, nil])
     }
 }

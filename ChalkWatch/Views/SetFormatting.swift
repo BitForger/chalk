@@ -21,7 +21,7 @@ extension SetField {
     }
 }
 
-extension SetValues {
+extension WatchSetValues {
     func text(for field: SetField, units: DisplayUnits) -> String? {
         switch field {
         case .weight: weightKilograms.map(units.weight.number)

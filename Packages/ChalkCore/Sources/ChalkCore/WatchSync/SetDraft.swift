@@ -4,7 +4,7 @@ import Foundation
 /// so a change made on the phone at the same time is not mistaken for theirs.
 public struct SetDraft: Equatable, Sendable {
     private let original: WorkoutSnapshot.Set
-    private var edited: SetValues
+    private var edited: WatchSetValues
 
     public init(_ set: WorkoutSnapshot.Set) {
         original = set
@@ -16,7 +16,7 @@ public struct SetDraft: Equatable, Sendable {
     }
 
     /// What to show: the edited numbers, and the set's current ones for the rest.
-    public func values(over current: WorkoutSnapshot.Set) -> SetValues {
+    public func values(over current: WorkoutSnapshot.Set) -> WatchSetValues {
         pick(edited, orIn: current.suggested)
     }
 
@@ -31,11 +31,11 @@ public struct SetDraft: Equatable, Sendable {
     }
 
     /// Edited fields from `values`, the others from `rest`.
-    private func pick(_ values: SetValues, orIn rest: SetValues) -> SetValues {
-        func field<Value: Equatable>(_ path: KeyPath<SetValues, Value?>) -> Value? {
+    private func pick(_ values: WatchSetValues, orIn rest: WatchSetValues) -> WatchSetValues {
+        func field<Value: Equatable>(_ path: KeyPath<WatchSetValues, Value?>) -> Value? {
             (edited[keyPath: path] == original.suggested[keyPath: path] ? rest : values)[keyPath: path]
         }
-        return SetValues(
+        return WatchSetValues(
             weightKilograms: field(\.weightKilograms), reps: field(\.reps),
             durationSeconds: field(\.durationSeconds), distanceMeters: field(\.distanceMeters))
     }

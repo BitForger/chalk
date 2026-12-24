@@ -30,7 +30,7 @@ extension TrackingStyle {
     }
 }
 
-extension SetValues {
+extension WatchSetValues {
     /// Whether there is enough here to log a set.
     public func isLoggable(as tracking: TrackingStyle) -> Bool {
         switch tracking {

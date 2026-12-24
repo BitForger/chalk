@@ -4,7 +4,7 @@ import SwiftUI
 /// One number of the set, highlighted while the crown changes it.
 struct ValueTile: View {
     let field: SetField
-    let values: SetValues
+    let values: WatchSetValues
     let units: DisplayUnits
     let isFocused: Bool
     let isCompact: Bool

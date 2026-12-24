@@ -74,12 +74,13 @@ struct HealthKitStore: HealthStore {
     func delete(_ sampleIDs: Set<UUID>) async throws {
         guard !sampleIDs.isEmpty else { return }
         let own = HKSource.default().bundleIdentifier
-        let found = try await workouts(matching: HKQuery.predicateForObjects(with: sampleIDs)).filter {
-            let source = $0.sourceRevision.source.bundleIdentifier
-            return source == own || source.hasPrefix(own + ".")
-        }
-        guard !found.isEmpty else { return }
-        do { try await store.delete(found) } catch { throw translated(error) }
+        let found = try await workouts(matching: HKQuery.predicateForObjects(with: sampleIDs))
+        let fromPhone = found.filter { $0.sourceRevision.source.bundleIdentifier == own }
+        let fromWatch = found.filter { $0.sourceRevision.source.bundleIdentifier.hasPrefix(own + ".") }
+        // The watch app deletes its own samples as well, so it does not matter if Health refuses this.
+        if !fromWatch.isEmpty { try? await store.delete(fromWatch) }
+        guard !fromPhone.isEmpty else { return }
+        do { try await store.delete(fromPhone) } catch { throw translated(error) }
     }
 
     private func workouts(matching predicate: NSPredicate) async throws -> [HKWorkout] {

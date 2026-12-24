@@ -37,8 +37,8 @@ enum WatchDebugScript {
             (0..<4).map { index in
                 .init(
                     id: UUID(), kind: index == 0 ? .warmUp : .working,
-                    values: SetValues(weightKilograms: index == 0 ? 20 : weight, reps: index < done ? 5 : nil),
-                    previous: SetValues(weightKilograms: index == 0 ? 20 : weight - 2.5, reps: 5),
+                    values: WatchSetValues(weightKilograms: index == 0 ? 20 : weight, reps: index < done ? 5 : nil),
+                    previous: WatchSetValues(weightKilograms: index == 0 ? 20 : weight - 2.5, reps: 5),
                     targetRepsLower: 5, targetRepsUpper: 8, isCompleted: index < done)
             }
         }
@@ -48,8 +48,8 @@ enum WatchDebugScript {
             exercises: [
                 .init(id: UUID(), name: "Barbell Squat", tracking: .weightAndReps, restSeconds: 120, sets: sets(82.5, done: 2)),
                 .init(id: UUID(), name: "Barbell Bench Press - Medium Grip", tracking: .weightAndReps, restSeconds: 120, sets: sets(61.25, done: 0)),
-                .init(id: UUID(), name: "Plank", tracking: .duration, restSeconds: 60, sets: [.init(id: UUID(), previous: SetValues(durationSeconds: 60))]),
-                .init(id: UUID(), name: "Running, Treadmill", tracking: .distanceAndDuration, sets: [.init(id: UUID(), previous: SetValues(durationSeconds: 1_500, distanceMeters: 5_000))]),
+                .init(id: UUID(), name: "Plank", tracking: .duration, restSeconds: 60, sets: [.init(id: UUID(), previous: WatchSetValues(durationSeconds: 60))]),
+                .init(id: UUID(), name: "Running, Treadmill", tracking: .distanceAndDuration, sets: [.init(id: UUID(), previous: WatchSetValues(durationSeconds: 1_500, distanceMeters: 5_000))]),
             ]))
     }
 }

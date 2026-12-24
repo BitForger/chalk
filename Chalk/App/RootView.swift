@@ -2,11 +2,13 @@ import ChalkCore
 import SwiftUI
 
 struct RootView: View {
+    @Environment(AppModel.self) private var model
     @Environment(AppRouter.self) private var router
     @Environment(AppSettings.self) private var settings
 
     var body: some View {
         @Bindable var router = router
+        @Bindable var watch = model.watch
         Group {
             // Not a cover: the tabs would show for a moment before it on the first launch.
             if settings.hasFinishedOnboarding {
@@ -24,6 +26,7 @@ struct RootView: View {
         .background { WindowAppearance(appearance: settings.appearance) }
         .onOpenURL(perform: router.open)
         .opensTransferFiles()
+        .errorAlert($watch.problem)
         .confirmationHost()
     }
 }

@@ -15,7 +15,7 @@ final class WatchService: WorkoutObserver {
     private(set) var isConnected = false
     private(set) var isPaired = false
     private(set) var isWatchAppInstalled = false
-    /// The last thing that went wrong. `WatchSettingsView` shows it.
+    /// The last thing that went wrong. `RootView` shows it.
     var problem: (any Error)?
 
     @ObservationIgnored private let session: WorkoutSessionStore
@@ -65,9 +65,6 @@ final class WatchService: WorkoutObserver {
         settingsDidChange()
         // The watch may still have an answer to these, also after it was switched off.
         if !log.corrections.isEmpty || !log.waiting.isEmpty { link.activate() }
-        #if DEBUG
-        WatchDebugHost.showIfAsked(watch: self, session: session, restTimer: restTimer, settings: settings)
-        #endif
     }
 
     // MARK: Settings
@@ -112,6 +109,7 @@ final class WatchService: WorkoutObserver {
 
     func workoutDidFinish(_ workout: Workout) {
         wantsWatchApp = false
+        previousSets = [:] // These may be deleted before the next workout, for example by restoring a backup.
         update { log in
             log.markEnded(workout.id)
             if workout.healthRecorder == .watch, workout.healthKitID == nil {
@@ -124,6 +122,7 @@ final class WatchService: WorkoutObserver {
 
     func workoutDidDiscard(id: UUID) {
         wantsWatchApp = false
+        previousSets = [:]
         update { $0.markEnded(id) }
         scheduleSend(mustArrive: true)
     }

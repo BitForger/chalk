@@ -112,15 +112,15 @@ public struct WorkoutSnapshot: Codable, Equatable, Sendable, Identifiable {
     public struct Set: Codable, Equatable, Sendable, Identifiable {
         public var id: UUID
         public var kind: SetKind
-        public var values: SetValues
+        public var values: WatchSetValues
         /// The matching set from the last time.
-        public var previous: SetValues?
+        public var previous: WatchSetValues?
         public var targetRepsLower: Int?
         public var targetRepsUpper: Int?
         public var isCompleted: Bool
 
         public init(
-            id: UUID, kind: SetKind = .working, values: SetValues = SetValues(), previous: SetValues? = nil,
+            id: UUID, kind: SetKind = .working, values: WatchSetValues = WatchSetValues(), previous: WatchSetValues? = nil,
             targetRepsLower: Int? = nil, targetRepsUpper: Int? = nil, isCompleted: Bool = false
         ) {
             self.id = id
@@ -133,11 +133,11 @@ public struct WorkoutSnapshot: Codable, Equatable, Sendable, Identifiable {
         }
 
         /// What to show before the user changes anything: logged values, then last time, then the target.
-        public var suggested: SetValues {
+        public var suggested: WatchSetValues {
             guard !isCompleted else { return values }
             return values
-                .filled(from: previous ?? SetValues())
-                .filled(from: SetValues(reps: targetRepsLower ?? targetRepsUpper))
+                .filled(from: previous ?? WatchSetValues())
+                .filled(from: WatchSetValues(reps: targetRepsLower ?? targetRepsUpper))
         }
     }
 

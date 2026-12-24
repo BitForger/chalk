@@ -161,8 +161,8 @@ final class WatchModel {
     var selectedSet: WorkoutSnapshot.Set? { selection.map { $0.exercise.sets[$0.index] } }
 
     /// The numbers to show for the selected set.
-    var values: SetValues {
-        guard let set = selectedSet else { return SetValues() }
+    var values: WatchSetValues {
+        guard let set = selectedSet else { return WatchSetValues() }
         return draft?.values(over: set) ?? set.suggested
     }
 

@@ -86,7 +86,7 @@ import Testing
         let set = try firstSet(workout)
         let id = set.id
         try session.remove(set)
-        watch.add(.changeSet(id, SetChange(from: SetValues(), to: SetValues(reps: 3))), workoutID: workout.id)
+        watch.add(.changeSet(id, SetChange(from: WatchSetValues(), to: WatchSetValues(reps: 3))), workoutID: workout.id)
         service.receive(watch.pending)
         #expect(try failure() == WatchCommandError.setMissing.errorDescription)
         watch.add(.finish, workoutID: workout.id)
@@ -168,7 +168,7 @@ import Testing
         let set = try firstSet(workout)
         var watch = WatchOutbox()
         watch.add(
-            .completeSet(set.id, SetChange(from: set.watchValues, to: SetValues(weightKilograms: 90, reps: 5)), isCompleted: true),
+            .completeSet(set.id, SetChange(from: set.watchValues, to: WatchSetValues(weightKilograms: 90, reps: 5)), isCompleted: true),
             workoutID: workout.id)
         fails = true
         service.receive(watch.pending)

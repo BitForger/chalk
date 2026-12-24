@@ -11,7 +11,7 @@ struct WatchSettingsView: View {
 }
 
 struct WatchSettingsForm: View {
-    @Bindable var watch: WatchService
+    let watch: WatchService
     @Environment(AppSettings.self) private var settings
 
     var body: some View {
@@ -33,7 +33,6 @@ struct WatchSettingsForm: View {
             }
         }
         .navigationTitle("Apple Watch")
-        .errorAlert($watch.problem)
     }
 
     @ViewBuilder private var status: some View {
