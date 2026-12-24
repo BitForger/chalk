@@ -87,6 +87,29 @@ final class LiveWorkoutTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["New Routine"].waitForExistence(timeout: 5))
     }
 
+    /// A weight as long as 176.37 once sent the layout into an endless loop at this size.
+    @MainActor
+    func testLongWeightsAtTheLargestTextSize() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-in-memory", "-sample-data", "-skip-onboarding",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ]
+        app.launch()
+        let start = app.buttons["Start Workout A"].firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 20))
+        for _ in 0..<4 where !start.isHittable { app.swipeUp() }
+        start.tap()
+        let weight = app.textFields.matching(NSPredicate(format: "label BEGINSWITH 'Set 1, Weight'")).firstMatch
+        for _ in 0..<4 where !weight.exists { app.swipeUp() }
+        XCTAssertTrue(weight.waitForExistence(timeout: 10))
+        weight.tap()
+        XCTAssertTrue(app.buttons["Next"].firstMatch.waitForExistence(timeout: 5))
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
+
     @MainActor
     private func confirm(_ button: String, in app: XCUIApplication) {
         let answer = app.alerts.buttons[button].firstMatch

@@ -24,7 +24,9 @@ struct SetEntryField: View {
             .multilineTextAlignment(.center)
             .font(.body.bold())
             .monospacedDigit()
-            .minimumScaleFactor(0.5)
+            // Larger than this, a weight like 176.37 is cut off. Not `minimumScaleFactor`: on iOS 27 it can
+            // send the layout of a text field into an endless loop.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility3)
             .focused(focus, equals: field)
             .onChange(of: text) { editor.tidyDraft() }
             .frame(minHeight: 44)

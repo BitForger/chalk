@@ -25,6 +25,7 @@ Folders are synchronized with Xcode: adding a file never needs a project file ch
 - Models must stay ready for iCloud sync. The rules are at the top of `ChalkSchemaV1.swift`.
 - Built-in exercises are referenced by catalog ID and never stored in the database.
 - Confirm before deleting anything, with `@Environment(\.confirm)`. Never attach a dialog to a row or screen that its own button removes: on iOS 27 every later popup is then dead until relaunch. A sheet that asks needs its own `.confirmationHost()`.
+- Never put `minimumScaleFactor` on a `TextField`. At the largest text size it can freeze iOS 27.
 - Prefer system controls, text styles and materials. Support Dynamic Type, VoiceOver, dark mode and iPad.
 - Write user-facing text as plain string literals so it lands in the string catalog.
 - Do not copy code, art or text from other apps, including the Iron fork.
