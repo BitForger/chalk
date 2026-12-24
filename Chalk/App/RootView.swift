@@ -16,6 +16,7 @@ struct RootView: View {
         }
         .background { WindowAppearance(appearance: settings.appearance) }
         .onOpenURL(perform: router.open)
+        .opensTransferFiles()
         .fullScreenCover(isPresented: .constant(!settings.hasFinishedOnboarding)) { OnboardingView() }
     }
 }
