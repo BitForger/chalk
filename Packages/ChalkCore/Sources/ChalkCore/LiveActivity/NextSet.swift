@@ -19,14 +19,18 @@ public struct NextSet: Codable, Hashable, Sendable {
 extension ChalkSchemaV1.Workout {
     /// The first unfinished set, starting from the exercise done last.
     /// Supersets alternate: the member with the fewest finished sets comes next. `nil` when every set is done.
+    public var nextUnfinishedSet: WorkoutSet? {
+        nextExercise(in: orderedExercises)?.orderedSets.first { !$0.isCompleted }
+    }
+
+    /// `nextUnfinishedSet`, ready to show.
     public func nextSet(unit: WeightUnit) -> NextSet? {
-        let exercises = orderedExercises
-        guard let exercise = nextExercise(in: exercises) else { return nil }
+        guard let set = nextUnfinishedSet, let exercise = set.exercise else { return nil }
         let sets = exercise.orderedSets
-        guard let index = sets.firstIndex(where: { !$0.isCompleted }) else { return nil }
         return NextSet(
-            exerciseName: String(exercise.exerciseName.prefix(100)), number: index + 1, count: sets.count,
-            detail: sets[index].summary(unit: unit))
+            exerciseName: String(exercise.exerciseName.prefix(100)),
+            number: (sets.firstIndex { $0 === set } ?? 0) + 1, count: sets.count,
+            detail: set.summary(unit: unit))
     }
 
     private func nextExercise(in exercises: [WorkoutExercise]) -> WorkoutExercise? {
@@ -71,7 +75,9 @@ extension ChalkSchemaV1.WorkoutSet {
             parts.append(lower == upper ? lower.formatted() : "\(lower.formatted())–\(upper.formatted())")
         }
         if parts.count == 1, weightKilograms == nil {
-            parts = [String(localized: "\(parts[0]) reps", bundle: .module)]
+            let isSingle = (reps ?? targetRepsUpper ?? targetRepsLower) == 1
+            parts = [isSingle
+                ? String(localized: "1 rep", bundle: .module) : String(localized: "\(parts[0]) reps", bundle: .module)]
         }
         if let durationSeconds {
             parts.append(Duration.seconds(durationSeconds).formatted(

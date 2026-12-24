@@ -46,6 +46,8 @@ struct WorkoutLiveActivity: Widget {
                 }
                 .monospacedDigit()
                 .multilineTextAlignment(.trailing)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .frame(maxWidth: 52)
             } minimal: {
                 if let rest = context.runningRest {

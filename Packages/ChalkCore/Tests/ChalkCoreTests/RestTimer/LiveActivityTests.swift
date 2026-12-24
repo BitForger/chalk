@@ -69,6 +69,7 @@ import Testing
         #expect(set.summary(unit: .kilograms) == "20 kg × 6")
         #expect(WorkoutSet().summary(unit: .kilograms) == nil)
         #expect(WorkoutSet(reps: 12).summary(unit: .kilograms) == "12 reps")
+        #expect(WorkoutSet(reps: 1).summary(unit: .kilograms) == "1 rep")
         #expect(WorkoutSet(durationSeconds: 90).summary(unit: .kilograms) == "1:30")
     }
 
@@ -82,30 +83,46 @@ import Testing
 
 @Suite struct LiveActivityPlanTests {
     let workout = UUID()
+    let now = Date(timeIntervalSince1970: 1_000_000)
+
+    func plan(
+        active: Bool = true, _ existing: [LiveActivityPlan.Existing] = [], startedHoursAgo: Double? = nil
+    ) -> LiveActivityPlan {
+        LiveActivityPlan(
+            activeWorkoutID: active ? workout : nil, existing: existing,
+            lastStarted: startedHoursAgo.map { .init(workoutID: workout, date: now.addingTimeInterval(-$0 * 3_600)) },
+            now: now)
+    }
 
     @Test func startsWhenThereIsNone() {
-        let plan = LiveActivityPlan(activeWorkoutID: workout, existing: [])
-        #expect(plan.needsNew && plan.keep == nil && plan.end.isEmpty)
+        #expect(plan().needsNew)
+        let other = LiveActivityPlan.Started(workoutID: UUID(), date: now)
+        #expect(LiveActivityPlan(activeWorkoutID: workout, existing: [], lastStarted: other, now: now).needsNew)
     }
 
     @Test func adoptsOneAndEndsTheRest() {
-        let plan = LiveActivityPlan(activeWorkoutID: workout, existing: [
-            .init(id: "old", workoutID: UUID(), isRunning: true),
-            .init(id: "mine", workoutID: workout, isRunning: true),
-            .init(id: "copy", workoutID: workout, isRunning: true),
-        ])
+        let plan = plan([
+            .init(id: "old", workoutID: UUID(), state: .running),
+            .init(id: "mine", workoutID: workout, state: .running),
+            .init(id: "copy", workoutID: workout, state: .running),
+        ], startedHoursAgo: 1)
         #expect(plan.keep == "mine" && plan.end == ["old", "copy"] && !plan.needsNew)
     }
 
     @Test func replacesOneTheSystemEnded() {
-        let plan = LiveActivityPlan(
-            activeWorkoutID: workout, existing: [.init(id: "expired", workoutID: workout, isRunning: false)])
-        #expect(plan.needsNew && plan.end == ["expired"])
+        let ended = plan([.init(id: "expired", workoutID: workout, state: .ended)], startedHoursAgo: 8)
+        #expect(ended.needsNew && ended.end == ["expired"])
+        // Also after it has left the Lock Screen by itself.
+        #expect(plan(startedHoursAgo: 12).needsNew)
+    }
+
+    @Test func doesNotBringBackOneTheUserRemoved() {
+        #expect(!plan(startedHoursAgo: 1).needsNew)
+        #expect(!plan([.init(id: "swiped", workoutID: workout, state: .dismissed)], startedHoursAgo: 1).needsNew)
     }
 
     @Test func clearsLeftoversWithoutAWorkout() {
-        let plan = LiveActivityPlan(
-            activeWorkoutID: nil, existing: [.init(id: "old", workoutID: workout, isRunning: true)])
+        let plan = plan(active: false, [.init(id: "old", workoutID: workout, state: .running)], startedHoursAgo: 1)
         #expect(!plan.needsNew && plan.keep == nil && plan.end == ["old"])
     }
 }

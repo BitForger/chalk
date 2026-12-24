@@ -94,16 +94,18 @@ struct WeekDots: View {
             ForEach(days, id: \.date) { day in
                 VStack(spacing: 3) {
                     Text(day.date, format: .dateTime.weekday(.narrow))
-                        .font(.system(size: 10, weight: isToday(day) ? .bold : .regular))
+                        .font(.caption2.weight(isToday(day) ? .bold : .regular))
+                        .minimumScaleFactor(0.7)
                         .foregroundStyle(isToday(day) ? .primary : .secondary)
                     Image(systemName: day.isTrained ? "circle.fill" : "circle")
-                        .font(.system(size: 11))
+                        .font(.caption2)
                         .foregroundStyle(day.isTrained ? AnyShapeStyle(.chalk) : AnyShapeStyle(.tertiary))
                         .widgetAccentable(day.isTrained)
                 }
                 .frame(maxWidth: .infinity)
             }
         }
+        .lineLimit(1)
         .accessibilityElement()
         .accessibilityLabel("Days trained")
         .accessibilityValue(trainedDays)

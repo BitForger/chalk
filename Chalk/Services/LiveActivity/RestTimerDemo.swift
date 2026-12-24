@@ -8,6 +8,7 @@ struct RestTimerDemo: View {
     let session: WorkoutSessionStore
     let restTimer: RestTimer
     @State private var error: (any Error)?
+    @State private var isDiscarding = false
 
     private static var isShown = false
 
@@ -33,7 +34,10 @@ struct RestTimerDemo: View {
                     LabeledContent("Next", value: workout.nextSet(unit: .kilograms)?.exerciseName ?? "Done")
                     Button("Complete Next Set") { run { try completeNextSet(of: workout) } }
                     Button("Finish") { run { try session.finish() } }
-                    Button("Discard") { run { try session.discard() } }
+                    Button("Discard") { isDiscarding = true }
+                        .confirmationDialog("Discard this workout?", isPresented: $isDiscarding, titleVisibility: .visible) {
+                            Button("Discard Workout", role: .destructive) { run { try session.discard() } }
+                        }
                 } else {
                     Button("Start Routine") { run { try startRoutine() } }
                 }
@@ -61,10 +65,8 @@ struct RestTimerDemo: View {
     }
 
     private func completeNextSet(of workout: Workout) throws {
-        guard let next = workout.nextSet(unit: .kilograms),
-              let exercise = workout.orderedExercises.first(where: { $0.exerciseName == next.exerciseName })
-        else { return }
-        try session.setCompleted(true, exercise.orderedSets[next.number - 1])
+        guard let set = workout.nextUnfinishedSet else { return }
+        try session.setCompleted(true, set)
         restTimer.start(seconds: 90)
     }
 }

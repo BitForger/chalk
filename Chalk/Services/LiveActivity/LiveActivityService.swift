@@ -15,7 +15,7 @@ final class LiveActivityService: WorkoutObserver {
     private let restTimer: RestTimer
     private let settings: AppSettings
 
-    private var activity: WorkoutActivity?
+    private let defaults = UserDefaults(suiteName: ChalkStore.appGroup)
     private var work: Task<Void, Never>?
     private var needsWork = false
 
@@ -107,10 +107,9 @@ final class LiveActivityService: WorkoutObserver {
         let plan = LiveActivityPlan(
             activeWorkoutID: workout?.id,
             existing: existing.map {
-                .init(
-                    id: $0.id, workoutID: $0.attributes.workoutID,
-                    isRunning: $0.activityState == .active || $0.activityState == .stale)
-            })
+                .init(id: $0.id, workoutID: $0.attributes.workoutID, state: .init($0.activityState))
+            },
+            lastStarted: lastStarted)
         // Read before anything is awaited, while the workout is certain to exist.
         let content = workout.map { workout in
             let rest = restTimer.interval
@@ -120,27 +119,32 @@ final class LiveActivityService: WorkoutObserver {
                 state: WorkoutActivityState(workout: workout, unit: settings.weightUnit, rest: rest),
                 staleDate: rest?.upperBound)
         }
-        let wasDismissed = activity?.activityState == .dismissed && activity?.attributes.workoutID == workout?.id
+
+        let isAllowed = ActivityAuthorizationInfo().areActivitiesEnabled
+        // Forget the last one, so that a new one can still be started later if that is not possible now.
+        if plan.needsNew || !isAllowed { lastStarted = nil }
 
         await Self.end(plan.end)
-        guard let workout, let content else {
-            activity = nil
-            return
-        }
+        guard let workout, let content else { return }
         if let kept = existing.first(where: { $0.id == plan.keep }) {
-            activity = kept
             if kept.content.state != content.state { await Self.update(kept.id, to: content) }
-        } else if !ActivityAuthorizationInfo().areActivitiesEnabled {
-            activity = nil
-        } else if !wasDismissed, UIApplication.shared.applicationState == .active, session.active === workout {
-            // Swiping the activity away means the user does not want it for this workout.
+        } else if plan.needsNew, isAllowed, UIApplication.shared.applicationState == .active, session.active === workout {
             do {
-                activity = try WorkoutActivity.request(
+                _ = try WorkoutActivity.request(
                     attributes: WorkoutActivityAttributes(workoutID: workout.id), content: content)
+                lastStarted = .init(workoutID: workout.id, date: .now)
             } catch {
                 Self.logger.error("Could not start the Live Activity: \(error)")
             }
         }
+    }
+
+    private var lastStarted: LiveActivityPlan.Started? {
+        get {
+            defaults?.data(forKey: "liveActivityLastStarted")
+                .flatMap { try? JSONDecoder().decode(LiveActivityPlan.Started.self, from: $0) }
+        }
+        set { defaults?.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "liveActivityLastStarted") }
     }
 
     // `Activity` is not `Sendable`, so these look it up again instead of passing it off the main actor.
@@ -155,5 +159,15 @@ final class LiveActivityService: WorkoutObserver {
         _ id: String, to content: ActivityContent<WorkoutActivityState>
     ) async {
         await WorkoutActivity.activities.first { $0.id == id }?.update(content)
+    }
+}
+
+private extension LiveActivityPlan.State {
+    init(_ state: ActivityState) {
+        self = switch state {
+        case .ended: .ended
+        case .dismissed: .dismissed
+        default: .running
+        }
     }
 }
