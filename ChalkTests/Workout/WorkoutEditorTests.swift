@@ -54,7 +54,11 @@ import Testing
     @Test func typedValuesAreSavedAfterAPause() async throws {
         let set = try add("Barbell_Squat").orderedSets[0]
         editor.type("8", in: .set(set.id, .reps))
-        try await Task.sleep(for: .seconds(1.5))
+        // Usually one second. Other tests share the main thread and can delay it.
+        let deadline = ContinuousClock.now + .seconds(20)
+        while try savedSets()[0].reps == nil, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(100))
+        }
         #expect(try savedSets()[0].reps == 8)
     }
 

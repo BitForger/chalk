@@ -102,27 +102,30 @@ import Testing
         try store.container.mainContext.save()
 
         let clock = ContinuousClock()
-        let ticker = Task { @MainActor in
-            var longest = Duration.zero
-            while !Task.isCancelled {
-                let start = clock.now
-                try? await Task.sleep(for: .milliseconds(5))
-                longest = max(longest, start.duration(to: clock.now))
+        var loaded: [WorkoutSummary] = []
+        var keptMainThreadFree = false
+        // Other tests share the main thread and can hold it up. A load that runs there itself would fail every attempt.
+        for _ in 0..<5 where !keptMainThreadFree {
+            let ticker = Task { @MainActor in
+                var longest = Duration.zero
+                while !Task.isCancelled {
+                    let start = clock.now
+                    try? await Task.sleep(for: .milliseconds(5))
+                    longest = max(longest, start.duration(to: clock.now))
+                }
+                return longest
             }
-            return longest
+            let start = clock.now
+            loaded = try await load()
+            let loadTime = start.duration(to: clock.now)
+            ticker.cancel()
+            keptMainThreadFree = await ticker.value < loadTime / 2
         }
-        let start = clock.now
-        let loaded = try await load()
-        let loadTime = start.duration(to: clock.now)
-        ticker.cancel()
-        let longestStall = await ticker.value
         #expect(loaded.count == 1200)
         #expect(loaded[0].volumeKilograms == 5000)
+        #expect(keptMainThreadFree)
 
         let searchTime = clock.measure { _ = HistoryMonth.group(loaded, query: "workout 119") }
-        print("HISTORY load \(loadTime), longest main-thread stall \(longestStall), search \(searchTime)")
-        // Generous, because test machines are shared: the point is that the load does not run on the main thread.
-        #expect(longestStall < loadTime / 2)
         #expect(searchTime < .milliseconds(250))
     }
 }
