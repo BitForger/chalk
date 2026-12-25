@@ -62,18 +62,18 @@ final class PlanFlowTests: XCTestCase {
 
         let build = app.buttons["Build a Plan"].firstMatch
         XCTAssertTrue(app.buttons["Start Empty Workout"].firstMatch.waitForExistence(timeout: 20))
-        reveal(build, in: app)
+        app.reveal(build)
         picture("\(name)-01-no-plan", app)
         build.tap()
 
         XCTAssertTrue(app.navigationBars["Build a Plan"].waitForExistence(timeout: 5))
         picture("\(name)-02-questions", app)
         let days = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Days per Week'")).firstMatch
-        reveal(days, in: app)
+        app.reveal(days)
         days.tap()
         app.buttons["4 days"].firstMatch.tap()
         let equipment = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Equipment'")).firstMatch
-        reveal(equipment, in: app)
+        app.reveal(equipment)
         equipment.tap()
         XCTAssertTrue(app.navigationBars["Equipment"].waitForExistence(timeout: 5))
         picture("\(name)-03-equipment", app)
@@ -97,12 +97,12 @@ final class PlanFlowTests: XCTestCase {
 
         let startFirst = app.buttons["Start Upper A"].firstMatch
         XCTAssertTrue(startFirst.waitForExistence(timeout: 5))
-        reveal(startFirst, in: app)
+        app.reveal(startFirst)
         picture("\(name)-06-plan-on-workout-tab", app)
         startFirst.tap()
 
         let complete = app.buttons["Set 1 complete"].firstMatch
-        reveal(complete, in: app)
+        app.reveal(complete)
         complete.tap()
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
         if allow.waitForExistence(timeout: 3) { allow.tap() }
@@ -113,22 +113,22 @@ final class PlanFlowTests: XCTestCase {
         finish.tap()
         let done = app.buttons["Done"].firstMatch
         XCTAssertTrue(done.waitForExistence(timeout: 10))
-        reveal(done, in: app)
+        app.reveal(done)
         done.tap()
 
         let startSecond = app.buttons["Start Lower A"].firstMatch
         XCTAssertTrue(startSecond.waitForExistence(timeout: 5), "The next workout did not move on")
-        reveal(startSecond, in: app)
+        app.reveal(startSecond)
         picture("\(name)-07-next-advanced", app)
 
         let open = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Next: Lower A'")).firstMatch
-        reveal(open, in: app)
+        app.reveal(open, looking: .up)
         open.tap()
         XCTAssertTrue(app.navigationBars["Build Muscle"].waitForExistence(timeout: 5))
         picture("\(name)-08-plan", app)
 
         let exercise = app.buttons["Leg Press"].firstMatch
-        reveal(exercise, in: app)
+        app.reveal(exercise)
         picture("\(name)-09-plan-exercises", app)
         touch(exercise)
         app.buttons["Avoid Exercise…"].firstMatch.tap()
@@ -149,14 +149,15 @@ final class PlanFlowTests: XCTestCase {
 
         app.buttons["Settings"].firstMatch.tap()
         let steps = app.buttons["Weight Steps"].firstMatch
-        XCTAssertTrue(steps.waitForExistence(timeout: 5))
+        app.reveal(steps)
+        XCTAssertTrue(steps.exists)
         picture("\(name)-12-settings", app)
         steps.tap()
         XCTAssertTrue(app.navigationBars["Weight Steps"].waitForExistence(timeout: 5))
         picture("\(name)-13-weight-steps", app)
         app.navigationBars["Weight Steps"].buttons.firstMatch.tap()
         let avoided = app.buttons["Avoided Exercises"].firstMatch
-        reveal(avoided, in: app)
+        app.reveal(avoided)
         avoided.tap()
         let again = app.buttons["Allow Leg Press"].firstMatch
         XCTAssertTrue(again.waitForExistence(timeout: 5))
@@ -174,11 +175,11 @@ final class PlanFlowTests: XCTestCase {
         search.typeText("Barbell Squat")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Barbell Squat,'")).firstMatch.tap()
         let avoid = app.buttons["Avoid This Exercise…"].firstMatch
-        reveal(avoid, in: app)
+        app.reveal(avoid)
         picture("\(name)-15-exercise", app)
         avoid.tap()
         let plain = app.buttons["Avoid Exercise"].firstMatch
-        reveal(plain, in: app)
+        app.reveal(plain)
         picture("\(name)-16-avoid-without-plan", app)
         plain.tap()
         let allowAgain = app.buttons["Allow This Exercise Again"].firstMatch
@@ -205,13 +206,6 @@ final class PlanFlowTests: XCTestCase {
     @MainActor
     private func touch(_ element: XCUIElement) {
         element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-    }
-
-    /// Scrolls down until the element can be tapped.
-    @MainActor
-    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
-        _ = element.waitForExistence(timeout: 3)
-        for _ in 0..<12 where !(element.exists && element.isHittable) { app.swipeUp() }
     }
 
     @MainActor

@@ -70,7 +70,10 @@ final class PlanSharingTests: XCTestCase {
         share.tap()
         XCTAssertTrue(app.staticTexts["Your weights and history are not included."].waitForExistence(timeout: 5))
         keep("share-sheet")
-        app.buttons["Send Plan File"].tap()
+        // Below the fold of the half-height sheet on a small screen.
+        let send = app.buttons["Send Plan File"].firstMatch
+        if !(send.exists && send.isHittable) { app.swipeUp() }
+        send.tap()
         // The system's share sheet, with the file written under the plan's name.
         XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 15))
         keep("share-system-sheet")

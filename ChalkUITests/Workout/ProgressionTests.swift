@@ -22,7 +22,7 @@ final class ProgressionTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Front Barbell Squat'")).firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Avoid Exercise"].waitForNonExistence(timeout: 5))
         let advice = app.staticTexts["Pick a weight you could lift about 2 more times after your last rep."]
-        reveal(advice, in: app)
+        app.reveal(advice)
         picture("swapped", app)
         let options = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Options for '")).firstMatch
         XCTAssertTrue(options.waitForExistence(timeout: 5))
@@ -43,29 +43,32 @@ final class ProgressionTests: XCTestCase {
         start.tap()
 
         let advice = app.staticTexts["Same again. Get it steady before adding more."]
-        XCTAssertTrue(advice.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Finish"].firstMatch.waitForExistence(timeout: 10))
+        app.reveal(advice)
+        XCTAssertTrue(advice.exists)
         picture("advice", app)
 
         let question = app.staticTexts["Did that feel steady?"]
         XCTAssertFalse(question.exists)
         for number in 1...3 {
             let tick = app.buttons["Set \(number) complete"].firstMatch
-            reveal(tick, in: app)
+            app.reveal(tick)
             tick.tap()
             let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
             if number == 1, allow.waitForExistence(timeout: 5) { allow.tap() }
         }
-        reveal(question, in: app)
+        app.reveal(question)
+        XCTAssertTrue(question.exists)
         picture("question", app)
         let yes = app.buttons["Yes"].firstMatch
-        reveal(yes, in: app)
+        app.reveal(yes)
         yes.tap()
         XCTAssertTrue(yes.isSelected)
         picture("answered", app)
 
         // Unticking takes the question away again.
         let tick = app.buttons["Set 3 complete"].firstMatch
-        for _ in 0..<20 where !tick.isHittable { drag(from: 0.4, to: 0.65, in: app) }
+        app.reveal(tick, looking: .up)
         tick.tap()
         XCTAssertTrue(question.waitForNonExistence(timeout: 5))
 
@@ -73,31 +76,16 @@ final class ProgressionTests: XCTestCase {
         let skip = app.buttons["Skip rest"].firstMatch
         if skip.exists { skip.tap() }
         let options = app.buttons["Options for Barbell Squat"].firstMatch
-        for _ in 0..<20 where !options.isHittable { drag(from: 0.4, to: 0.65, in: app) }
+        app.reveal(options, looking: .up)
         options.tap()
         let avoid = app.buttons["Avoid This Exercise…"].firstMatch
-        if !avoid.waitForExistence(timeout: 5) { options.tap() }
+        if !avoid.waitForExistence(timeout: 5) {
+            // Either the menu is open and longer than the screen, or the tap did not open it.
+            if app.buttons["Add Note"].firstMatch.exists { app.swipeUp() } else { options.tap() }
+        }
         XCTAssertTrue(avoid.waitForExistence(timeout: 5))
         picture("menu", app)
         return app
-    }
-
-    /// Scrolls up until the element is clear of the bars at the bottom.
-    @MainActor
-    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
-        let limit = app.frame.height * 0.75
-        for _ in 0..<30 where !(element.exists && element.isHittable && element.frame.maxY < limit) {
-            drag(from: 0.55, to: 0.3, in: app)
-        }
-        XCTAssertTrue(element.exists)
-    }
-
-    /// Scrolls without the momentum of a swipe, which can carry past what fits above the rest bar at large sizes.
-    @MainActor
-    private func drag(from start: Double, to end: Double, in app: XCUIApplication) {
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start)).press(
-            forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: end)),
-            withVelocity: .slow, thenHoldForDuration: 0.1)
     }
 
     @MainActor
