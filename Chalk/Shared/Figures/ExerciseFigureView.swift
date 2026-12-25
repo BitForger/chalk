@@ -36,7 +36,8 @@ private struct MovingFigure: View {
         Button {
             isPaused.toggle()
         } label: {
-            TimelineView(.animation(paused: !isRunning)) { timeline in
+            // Smooth enough for a slow movement, without drawing 120 times a second.
+            TimelineView(.animation(minimumInterval: 1 / 60, paused: !isRunning)) { timeline in
                 FigureCanvas(figure: figure, progress: FigureMovement.progress(after: clock.seconds(at: timeline.date)))
             }
             .frame(height: 220)

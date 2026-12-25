@@ -9,10 +9,24 @@ final class ExerciseFigureTests: XCTestCase {
         let figure = app.buttons["How to do Barbell Squat"].firstMatch
         XCTAssertTrue(figure.appears())
         XCTAssertEqual(figure.value as? String, "Moving")
-        figure.tapWhenThere()
+        XCTAssertTrue(changes(figure), "The figure does not move")
+        figure.tap()
         XCTAssertTrue(figure.matches("value == 'Paused'"))
-        figure.tapWhenThere()
+        XCTAssertFalse(changes(figure), "The figure moves while paused")
+        figure.tap()
         XCTAssertTrue(figure.matches("value == 'Moving'"))
+    }
+
+    /// Whether the element looks different at any of a few moments, apart enough that the rests can't hide it.
+    @MainActor
+    private func changes(_ element: XCUIElement) -> Bool {
+        // Lets the press and the symbol in the corner settle.
+        sleep(1)
+        let first = element.screenshot().pngRepresentation
+        return (0..<3).contains { _ in
+            usleep(700_000)
+            return element.screenshot().pngRepresentation != first
+        }
     }
 
     @MainActor
@@ -20,10 +34,11 @@ final class ExerciseFigureTests: XCTestCase {
         let app = launchChalk([])
         open("Atlas Stones", in: app)
 
+        // Before scrolling, which would take a figure off the screen and out of the list.
+        XCTAssertFalse(app.descendants(matching: .any)["How to do Atlas Stones"].exists)
         let steps = app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Instructions'")).firstMatch
         app.reveal(steps)
         XCTAssertTrue(steps.exists)
-        XCTAssertFalse(app.descendants(matching: .any)["How to do Atlas Stones"].exists)
     }
 
     @MainActor
@@ -36,6 +51,7 @@ final class ExerciseFigureTests: XCTestCase {
             NSPredicate(format: "label == %@ OR label BEGINSWITH %@", name, name + ",")
         ).firstMatch
         row.tapWhenThere()
+        // The figure, when there is one, is at the top of the screen that opens.
         XCTAssertTrue(app.navigationBars[name].appears())
     }
 }

@@ -100,7 +100,8 @@ public struct FigureProp: Codable, Sendable, Equatable {
         func number(_ key: CodingKeys, _ fallback: Double) throws -> Double {
             try values.decodeIfPresent(Double.self, forKey: key) ?? fallback
         }
-        let paint = try values.decodeIfPresent(String.self, forKey: .color).flatMap(Paint.init) ?? .furniture
+        // An unknown color throws, so that a typo does not quietly draw as furniture.
+        let paint = try values.decodeIfPresent(Paint.self, forKey: .color) ?? .furniture
         layer = try values.decodeIfPresent(Layer.self, forKey: .layer) ?? .back
 
         if values.contains(.line) {

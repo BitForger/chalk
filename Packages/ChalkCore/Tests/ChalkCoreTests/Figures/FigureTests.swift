@@ -55,7 +55,8 @@ struct FigureTests {
     }
 
     /// A limb only changes length where a pose shortens it on purpose. A straight one (a side of 0) may give a
-    /// little, because there its ends decide the length.
+    /// little, because there its ends decide the length. A swept one points partly at the viewer on the way, so
+    /// it may look shorter there, never longer.
     @Test func limbsKeepTheirLength() throws {
         typealias Length = FigurePose.Length
         for (id, figure) in try Self.all() {
@@ -70,21 +71,23 @@ struct FigureTests {
                 }
                 let upper = Length.upperArm * factor(\.upper), fore = Length.forearm * factor(\.fore)
                 let thigh = Length.thigh * factor(\.thigh), shin = Length.shin * factor(\.shin)
-                let bones: [(String, CGPoint, CGPoint, Double, Double)] = [
-                    ("upper arm", pose.shoulder, pose.elbow, upper, figure.elbow),
-                    ("forearm", pose.elbow, pose.hand, fore, figure.elbow),
-                    ("far upper arm", pose.shoulderFar, pose.elbowFar, upper, farElbow),
-                    ("far forearm", pose.elbowFar, pose.handFar, fore, farElbow),
-                    ("thigh", pose.hipNear, pose.knee, thigh, figure.knee),
-                    ("shin", pose.knee, pose.foot, shin, figure.knee),
-                    ("far thigh", pose.hipFar, pose.kneeFar, thigh, farKnee),
-                    ("far shin", pose.kneeFar, pose.footFar, shin, farKnee),
+                let bones: [(String, CGPoint, CGPoint, Double, Double, ExerciseFigure.Limb)] = [
+                    ("upper arm", pose.shoulder, pose.elbow, upper, figure.elbow, .hand),
+                    ("forearm", pose.elbow, pose.hand, fore, figure.elbow, .hand),
+                    ("far upper arm", pose.shoulderFar, pose.elbowFar, upper, farElbow, .handFar),
+                    ("far forearm", pose.elbowFar, pose.handFar, fore, farElbow, .handFar),
+                    ("thigh", pose.hipNear, pose.knee, thigh, figure.knee, .foot),
+                    ("shin", pose.knee, pose.foot, shin, figure.knee, .foot),
+                    ("far thigh", pose.hipFar, pose.kneeFar, thigh, farKnee, .footFar),
+                    ("far shin", pose.kneeFar, pose.footFar, shin, farKnee, .footFar),
                 ]
-                for (name, a, b, length, side) in bones {
+                for (name, a, b, length, side, limb) in bones {
                     let drawn = hypot(a.x - b.x, a.y - b.y)
                     let allowed = side == 0 ? length * 0.04 : 0.05
+                    let isSwept = figure.sweep.contains(limb) && progress > 0 && progress < 1
                     #expect(
-                        abs(drawn - length) <= allowed, "\(id): \(name) is \(drawn), not \(length), at \(progress)")
+                        drawn <= length + allowed && (isSwept || drawn >= length - allowed),
+                        "\(id): \(name) is \(drawn), not \(length), at \(progress)")
                 }
             }
         }
@@ -156,6 +159,25 @@ struct FigureTests {
         let reach = FigurePose.Length.upperArm + FigurePose.Length.forearm
         #expect(abs(hypot(turning.hand.x - turning.shoulder.x, turning.hand.y - turning.shoulder.y) - reach) < 0.1)
         #expect(hypot(straight.hand.x - straight.shoulder.x, straight.hand.y - straight.shoulder.y) < reach - 5)
+    }
+
+    @Test func aSweptLimbKeepsItsBendAndTakesItsToeAlong() throws {
+        // Arms out to the side, then towards the viewer: half as long and downwards.
+        let start = #"{"hip":[0,50],"hand":[38,80],"foot":[5,3.5]}"#
+        let end = #"{"hip":[0,50],"hand":[9,66],"upper":0.5,"fore":0.5,"foot":[20,10]}"#
+        let figure = try JSONDecoder().decode(
+            ExerciseFigure.self,
+            from: Data(
+                #"{"view":"front","frame":[0,0,1,1],"sweep":["hand","foot"],"poses":[\#(start),\#(end)]}"#.utf8))
+        let first = FigurePose(figure, at: 0), middle = FigurePose(figure, at: 0.5), last = FigurePose(figure, at: 1)
+        let half = 0.5.squareRoot()
+        let expected = CGPoint(
+            x: middle.shoulder.x + (first.hand.x - first.shoulder.x + last.hand.x - last.shoulder.x) * half,
+            y: middle.shoulder.y + (first.hand.y - first.shoulder.y + last.hand.y - last.shoulder.y) * half)
+        #expect(hypot(middle.hand.x - expected.x, middle.hand.y - expected.y) < 1e-9)
+        // The toe stays where it was, as seen from the foot it belongs to.
+        #expect(abs((middle.toe.x - middle.foot.x) - (first.toe.x - first.foot.x)) < 1e-9)
+        #expect(abs((middle.toe.y - middle.foot.y) - (first.toe.y - first.foot.y)) < 1e-9)
     }
 
     @Test func missingFieldsFallBack() throws {

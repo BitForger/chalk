@@ -31,40 +31,61 @@ public struct FigurePose: Sendable, Equatable {
     public private(set) var elbow, hand, elbowFar, handFar: CGPoint
     public private(set) var knee, foot, kneeFar, footFar, toe, toeFar: CGPoint
     /// How far the worst hand or foot is from where its pose puts it, because the limb is not that long or short.
-    /// With turning limbs, only the start and end poses are judged: between them nothing is aimed at.
+    /// With turning or swept limbs, only the start and end poses are judged: between them nothing is aimed at.
     public private(set) var miss: Double
 
     /// `progress` runs from 0, the start pose, to 1, the end pose.
     public init(_ figure: ExerciseFigure, at progress: Double) {
         self.init(placing: figure, at: progress)
-        guard !figure.turn.isEmpty else { return }
+        guard !figure.turn.isEmpty || !figure.sweep.isEmpty else { return }
         let start = FigurePose(placing: figure, at: 0), end = FigurePose(placing: figure, at: 1)
+        for limb in figure.sweep {
+            move(limb) { $0.sweep($1, $2, $3, from: start, to: end, at: progress) }
+        }
         for limb in figure.turn {
-            switch limb {
-            case .hand:
-                turn(\.shoulder, \.elbow, \.hand, from: start, to: end, at: progress)
-            case .handFar:
-                turn(\.shoulderFar, \.elbowFar, \.handFar, from: start, to: end, at: progress)
-            case .foot:
-                let before = foot
-                turn(\.hipNear, \.knee, \.foot, from: start, to: end, at: progress)
-                toe = CGPoint(x: toe.x + foot.x - before.x, y: toe.y + foot.y - before.y)
-            case .footFar:
-                let before = footFar
-                turn(\.hipFar, \.kneeFar, \.footFar, from: start, to: end, at: progress)
-                toeFar = CGPoint(x: toeFar.x + footFar.x - before.x, y: toeFar.y + footFar.y - before.y)
-            }
+            move(limb) { $0.turn($1, $2, $3, from: start, to: end, at: progress) }
         }
         miss = max(start.miss, end.miss)
+    }
+
+    private typealias Joint = WritableKeyPath<FigurePose, CGPoint>
+
+    /// Gives the joints of a limb, from the body outwards, to `movement`. A toe goes along with its foot.
+    private mutating func move(_ limb: ExerciseFigure.Limb, by movement: (inout FigurePose, Joint, Joint, Joint) -> Void) {
+        let (root, joint, tip, toe): (Joint, Joint, Joint, Joint?) = switch limb {
+        case .hand: (\.shoulder, \.elbow, \.hand, nil)
+        case .handFar: (\.shoulderFar, \.elbowFar, \.handFar, nil)
+        case .foot: (\.hipNear, \.knee, \.foot, \.toe)
+        case .footFar: (\.hipFar, \.kneeFar, \.footFar, \.toeFar)
+        }
+        let before = self[keyPath: tip]
+        movement(&self, root, joint, tip)
+        guard let toe else { return }
+        self[keyPath: toe].x += self[keyPath: tip].x - before.x
+        self[keyPath: toe].y += self[keyPath: tip].y - before.y
+    }
+
+    /// Swings both bones a quarter circle out of or into the drawing: what is seen of each is its start times the
+    /// cosine plus its end times the sine, so a bend that both ends share stays.
+    private mutating func sweep(
+        _ root: Joint, _ joint: Joint, _ tip: Joint, from start: FigurePose, to end: FigurePose, at progress: Double
+    ) {
+        let first = cos(progress * .pi / 2), last = sin(progress * .pi / 2)
+        for (a, b) in [(root, joint), (joint, tip)] {
+            func part(_ axis: KeyPath<CGPoint, CGFloat>) -> Double {
+                (start[keyPath: b][keyPath: axis] - start[keyPath: a][keyPath: axis]) * first
+                    + (end[keyPath: b][keyPath: axis] - end[keyPath: a][keyPath: axis]) * last
+            }
+            self[keyPath: b] = CGPoint(x: self[keyPath: a].x + part(\.x), y: self[keyPath: a].y + part(\.y))
+        }
     }
 
     /// Turns both bones of a limb from the angle they have at the start to the one at the end, the short way
     /// round, changing their length evenly too.
     private mutating func turn(
-        _ root: KeyPath<FigurePose, CGPoint>, _ joint: WritableKeyPath<FigurePose, CGPoint>,
-        _ tip: WritableKeyPath<FigurePose, CGPoint>, from start: FigurePose, to end: FigurePose, at progress: Double
+        _ root: Joint, _ joint: Joint, _ tip: Joint, from start: FigurePose, to end: FigurePose, at progress: Double
     ) {
-        func bone(_ a: KeyPath<FigurePose, CGPoint>, _ b: KeyPath<FigurePose, CGPoint>) -> (Double, Double) {
+        func bone(_ a: Joint, _ b: Joint) -> (angle: Double, length: Double) {
             func angle(_ pose: FigurePose) -> Double {
                 atan2(pose[keyPath: b].x - pose[keyPath: a].x, pose[keyPath: b].y - pose[keyPath: a].y) * 180 / .pi
             }
@@ -77,8 +98,8 @@ public struct FigurePose: Sendable, Equatable {
             return (first + (turned - 180) * progress, length(start) + (length(end) - length(start)) * progress)
         }
         let upper = bone(root, joint), lower = bone(joint, tip)
-        self[keyPath: joint] = Self.step(self[keyPath: root], upper.0, upper.1)
-        self[keyPath: tip] = Self.step(self[keyPath: joint], lower.0, lower.1)
+        self[keyPath: joint] = Self.step(self[keyPath: root], upper.angle, upper.length)
+        self[keyPath: tip] = Self.step(self[keyPath: joint], lower.angle, lower.length)
     }
 
     /// Every joint as the poses place it, with hands and feet moving in straight lines.

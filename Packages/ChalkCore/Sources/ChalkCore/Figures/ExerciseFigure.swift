@@ -54,12 +54,14 @@ public struct ExerciseFigure: Codable, Sendable, Equatable {
     /// Limbs whose joints turn evenly from the start pose to the end pose, as in a curl or a raise. The hands
     /// and feet of the others move in a straight line.
     public var turn: [Limb]
+    /// Limbs that swing a quarter circle towards or away from the viewer, as in a fly.
+    public var sweep: [Limb]
     public var hasFloor: Bool
     public var start, end: Pose
     public var props: [FigureProp]
 
     private enum CodingKeys: String, CodingKey {
-        case view, frame, elbow, knee, elbowFar, kneeFar, turn, floor, poses, props
+        case view, frame, elbow, knee, elbowFar, kneeFar, turn, sweep, floor, poses, props
     }
 
     public init(from decoder: any Decoder) throws {
@@ -71,6 +73,7 @@ public struct ExerciseFigure: Codable, Sendable, Equatable {
         elbowFar = try values.decodeIfPresent(Double.self, forKey: .elbowFar)
         kneeFar = try values.decodeIfPresent(Double.self, forKey: .kneeFar)
         turn = try values.decodeIfPresent([Limb].self, forKey: .turn) ?? []
+        sweep = try values.decodeIfPresent([Limb].self, forKey: .sweep) ?? []
         hasFloor = try values.decodeIfPresent(Bool.self, forKey: .floor) ?? true
         props = try values.decodeIfPresent([FigureProp].self, forKey: .props) ?? []
         let poses = try values.decode([Pose].self, forKey: .poses)
@@ -90,6 +93,7 @@ public struct ExerciseFigure: Codable, Sendable, Equatable {
         try values.encodeIfPresent(elbowFar, forKey: .elbowFar)
         try values.encodeIfPresent(kneeFar, forKey: .kneeFar)
         try values.encode(turn, forKey: .turn)
+        try values.encode(sweep, forKey: .sweep)
         try values.encode(hasFloor, forKey: .floor)
         try values.encode([start, end], forKey: .poses)
         try values.encode(props, forKey: .props)
