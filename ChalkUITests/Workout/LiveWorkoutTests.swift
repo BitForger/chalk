@@ -87,6 +87,91 @@ final class LiveWorkoutTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["New Routine"].waitForExistence(timeout: 5))
     }
 
+    @MainActor
+    func testDeletingFromTheSummaryLeadsToTheStartScreen() {
+        let app = XCUIApplication()
+        finishWorkoutA(app)
+        app.buttons["View Workout"].firstMatch.tap()
+        let delete = app.buttons["Delete Workout"].firstMatch
+        XCTAssertTrue(app.buttons["Repeat Workout"].firstMatch.waitForExistence(timeout: 10))
+        for _ in 0..<6 where !delete.isHittable { app.swipeUp() }
+        delete.tap()
+        confirm("Delete Workout", in: app)
+
+        XCTAssertTrue(app.buttons["Start Workout A"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["Workout Saved"].exists)
+        app.buttons["New Routine"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["New Routine"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testRepeatingFromTheSummaryShowsTheNewWorkout() {
+        let app = XCUIApplication()
+        finishWorkoutA(app)
+        app.buttons["View Workout"].firstMatch.tap()
+        let again = app.buttons["Repeat Workout"].firstMatch
+        XCTAssertTrue(again.waitForExistence(timeout: 10))
+        again.tap()
+
+        XCTAssertTrue(app.buttons["Workout Options"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["BackButton"].exists)
+        XCTAssertFalse(again.exists)
+    }
+
+    /// The bar shows on the other tabs only while a workout runs, and coming and going leaves those tabs as they were.
+    @MainActor
+    func testRunningWorkoutBarFollowsTheWorkout() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-in-memory", "-sample-data", "-skip-onboarding"]
+        app.launch()
+        let start = app.buttons["Start Workout A"].firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 20))
+        let bar = app.buttons["Workout in Progress"].firstMatch
+
+        app.buttons["History"].firstMatch.tap()
+        let rows = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Workout '"))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10))
+        app.swipeUp()
+        app.swipeUp()
+        // On iPad the column's title settles higher the first time the tab comes back, with or without a workout.
+        app.buttons["Home"].firstMatch.tap()
+        app.buttons["History"].firstMatch.tap()
+        let row = rows.allElementsBoundByIndex.first { $0.isHittable } ?? rows.firstMatch
+        let label = row.label
+        let position = row.frame.minY
+        XCTAssertFalse(bar.exists)
+
+        app.buttons["Workout"].firstMatch.tap()
+        start.tap()
+        XCTAssertTrue(app.buttons["Workout Options"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(bar.exists)
+        let title = app.textFields["Workout Title"].firstMatch
+        title.tap()
+        // Return closes the keyboard, which would cover the tab bar.
+        title.typeText(" with a very long title that cannot fit on one line\n")
+
+        for tab in ["Home", "History", "Exercises", "Settings"] {
+            app.buttons[tab].firstMatch.tap()
+            XCTAssertTrue(bar.waitForExistence(timeout: 5), "No running workout on \(tab)")
+            let picture = XCTAttachment(screenshot: app.screenshot())
+            picture.name = "Running workout on \(tab)"
+            picture.lifetime = .keepAlways
+            add(picture)
+        }
+        bar.tap()
+        XCTAssertTrue(app.buttons["Workout Options"].firstMatch.waitForExistence(timeout: 5))
+
+        app.buttons["Workout Options"].firstMatch.tap()
+        app.buttons["Discard Workout"].firstMatch.tap()
+        confirm("Discard Workout", in: app)
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        app.buttons["History"].firstMatch.tap()
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5))
+        let same = app.buttons[label].firstMatch
+        XCTAssertTrue(same.exists)
+        XCTAssertEqual(same.frame.minY, position, accuracy: 2)
+    }
+
     /// A weight as long as 176.37 once sent the layout into an endless loop at this size.
     @MainActor
     func testLongWeightsAtTheLargestTextSize() {
@@ -108,6 +193,24 @@ final class LiveWorkoutTests: XCTestCase {
         let picture = XCTAttachment(screenshot: app.screenshot())
         picture.lifetime = .keepAlways
         add(picture)
+    }
+
+    /// Launches, logs one set of the first routine and finishes, which leaves the summary showing.
+    @MainActor
+    private func finishWorkoutA(_ app: XCUIApplication) {
+        app.launchArguments = ["-in-memory", "-sample-data", "-skip-onboarding"]
+        app.launch()
+        let start = app.buttons["Start Workout A"].firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 20))
+        start.tap()
+        let tick = app.buttons["Set 1 complete"].firstMatch
+        XCTAssertTrue(tick.waitForExistence(timeout: 10))
+        tick.tap()
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+        if allow.waitForExistence(timeout: 2) { allow.tap() }
+        app.buttons["Finish"].firstMatch.tap()
+        confirm("Finish Workout", in: app)
+        XCTAssertTrue(app.buttons["View Workout"].firstMatch.waitForExistence(timeout: 10))
     }
 
     @MainActor

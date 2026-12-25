@@ -116,4 +116,4 @@ When rest is over, Chalk plays one of two short sounds, chosen under Settings > 
 
 ## Motion
 
-The mark draws itself once, on the first launch: the ring is drawn in one stroke, then the block appears. With Reduce Motion on, it is simply there. Nothing else in the brand moves.
+The mark draws itself once, on the first launch: the ring is drawn in one stroke, then the block appears. With Reduce Motion on, it is simply there. The logo never moves again. Elsewhere in the app, motion is short and only shows what changed: see `docs/design/motion-and-polish.md`.

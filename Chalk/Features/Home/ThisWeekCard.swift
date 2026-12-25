@@ -49,10 +49,14 @@ private struct WeekFigure: View {
     let value: String
     let last: String
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(name).font(.subheadline).foregroundStyle(.secondary)
             Text(value).font(.title2.bold())
+                .contentTransition(.numericText())
+                .animation(reduceMotion ? nil : Motion.number, value: value)
             Text("Last week: \(last)").font(.footnote).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)

@@ -7,6 +7,7 @@ struct ActiveSetRow: View {
     let exercise: WorkoutExercise
     let index: Int
     let number: Int
+    let isGrouped: Bool
     let definition: ExerciseDefinition
     let editor: WorkoutEditor
     let focus: FocusState<WorkoutEntryField?>.Binding
@@ -15,6 +16,7 @@ struct ActiveSetRow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric private var fieldWidth = SetRowMetrics.field
     @Environment(\.confirm) private var confirm
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let previous = editor.previousSet(for: set, in: exercise)
@@ -50,6 +52,7 @@ struct ActiveSetRow: View {
             SetRowDetails(set: set, records: editor.records[set.id] ?? [])
         }
         .id(set.id)
+        .listRowBackground(SupersetRowBackground(isGrouped: isGrouped, isCompleted: set.isCompleted))
         .swipeActions(allowsFullSwipe: false) {
             Button("Delete", systemImage: "trash", action: requestDeletion).tint(.red)
         }
@@ -82,6 +85,7 @@ struct ActiveSetRow: View {
             Image(systemName: set.isCompleted ? "checkmark.circle.fill" : "circle")
                 .font(.title2)
                 .foregroundStyle(set.isCompleted ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                .contentTransition(.symbolEffect(.replace))
                 .frame(minWidth: SetRowMetrics.check, minHeight: 44)
                 .contentShape(.rect)
         }
@@ -91,7 +95,8 @@ struct ActiveSetRow: View {
     }
 
     private func toggle() {
-        focus.wrappedValue = editor.toggle(set, in: exercise)
+        // The closure runs at once, so the set is saved before the first frame is drawn.
+        focus.wrappedValue = withAnimation(reduceMotion ? nil : Motion.row) { editor.toggle(set, in: exercise) }
     }
 
     private func showPlates() {

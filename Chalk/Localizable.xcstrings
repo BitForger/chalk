@@ -716,6 +716,9 @@
     "Every muscle gets a fair share." : {
 
     },
+    "Every set is done" : {
+
+    },
     "Every set on its own row, for Numbers or Excel. To move your data to another device, save a backup instead." : {
 
     },
@@ -1209,6 +1212,9 @@
 
     },
     "Opens the plan" : {
+
+    },
+    "Opens the workout" : {
 
     },
     "Options for %@" : {
@@ -1785,6 +1791,9 @@
         }
       }
     },
+    "View Workout" : {
+
+    },
     "Volume" : {
 
     },
@@ -1849,6 +1858,9 @@
 
     },
     "Workout Length" : {
+
+    },
+    "Workout in Progress" : {
 
     },
     "Workout Options" : {

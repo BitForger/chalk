@@ -14,6 +14,7 @@ struct ActiveExerciseSection: View {
     let onAvoid: () -> Void
 
     @Environment(ExerciseLibrary.self) private var library
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isAddingNote = false
 
     var body: some View {
@@ -42,6 +43,7 @@ struct ActiveExerciseSection: View {
             ForEach(Array(sets.enumerated()), id: \.element.id) { index, set in
                 ActiveSetRow(
                     set: set, exercise: exercise, index: index, number: number(of: index, in: sets),
+                    isGrouped: superset != nil,
                     definition: definition, editor: editor, focus: focus, onShowPlates: onShowPlates)
             }
             .listRowSeparator(.hidden)
@@ -49,7 +51,10 @@ struct ActiveExerciseSection: View {
                 SteadyQuestion(answer: editor.steady[exercise.id]) { editor.setSteady($0, for: exercise) }
                     .listRowSeparator(.hidden)
             }
-            Button("Add Set", systemImage: "plus") { editor.addSet(to: exercise) }
+            // Only additions are animated: animating a deletion draws the deleted model again.
+            Button("Add Set", systemImage: "plus") {
+                withAnimation(reduceMotion ? nil : Motion.row) { editor.addSet(to: exercise) }
+            }
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
         .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 8))

@@ -24,6 +24,7 @@ struct HomeView: View {
                     Button("Try Again", action: loader.retry)
                 }
             }
+            .animation(Motion.fade, value: loader.value == nil)
             .navigationTitle("Home")
             .navigationDestination(for: HomeRoute.self) { route in
                 switch route {
