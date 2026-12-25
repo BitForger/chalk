@@ -19,6 +19,7 @@ struct SampleDataPreview: PreviewModifier {
             .environment(context.session)
             .environment(context.library)
             .environment(context.settings)
+            .environment(context.plates)
             .environment(context.restTimer)
             .environment(context.router)
             .modelContainer(context.container)

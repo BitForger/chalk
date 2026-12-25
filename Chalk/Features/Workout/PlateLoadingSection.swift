@@ -3,22 +3,20 @@ import SwiftUI
 
 /// The answer: a drawing of one stack of plates and the same in words.
 struct PlateLoadingSection: View {
-    let loading: PlateCalculator.Loading
-    let target: Double
-    let barWeight: Double
-    let unit: WeightUnit
-    var style: PlateLoading = .bar
+    let load: PlateLoad
 
     var body: some View {
+        let loading = load.loading
+        let unit = load.unit
         Section {
             VStack {
-                Text(PlateCalculatorSheet.label(target, unit)).font(.title.bold())
-                PlateStackDrawing(
-                    plates: loading.perSide, unit: unit, base: style == .bar && barWeight > 0 ? .bar : .peg)
+                Text(PlateCalculatorSheet.label(load.target, unit)).font(.title.bold())
+                PlateStackDrawing(plates: loading.perSide, unit: unit, base: load.hasBar ? .bar : .peg)
                 if loading.perSide.isEmpty {
-                    Text(style == .bar && barWeight > 0 ? "Just the bar" : "No plates").font(.headline)
+                    Text(load.hasBar ? "Just the bar" : "No plates").font(.headline)
                 } else {
-                    Text(style == .single ? "Plates: \(perSide)" : "Each side: \(perSide)").font(.headline)
+                    Text(load.style == .single ? "Plates: \(load.plateList)" : "Each side: \(load.plateList)")
+                        .font(.headline)
                 }
             }
             .multilineTextAlignment(.center)
@@ -27,23 +25,12 @@ struct PlateLoadingSection: View {
         } footer: {
             if loading.missing < -0.01 {
                 let excess = PlateCalculatorSheet.label(-loading.missing, unit)
-                Text(style == .bar
+                Text(load.style == .bar
                     ? "The bar alone is \(excess) heavier than this weight."
                     : "The starting weight is \(excess) more than this weight.")
             } else if !loading.isExact {
                 Text("Closest without going over is \(PlateCalculatorSheet.label(loading.total, unit)). \(PlateCalculatorSheet.label(loading.missing, unit)) cannot be loaded with these plates.")
             }
         }
-    }
-
-    /// `2 × 25, 10`
-    private var perSide: String {
-        Dictionary(grouping: loading.perSide, by: \.self)
-            .sorted { $0.key > $1.key }
-            .map { plate, all in
-                let weight = PlateCalculatorSheet.label(plate, unit)
-                return all.count > 1 ? "\(all.count) × \(weight)" : weight
-            }
-            .formatted(.list(type: .and, width: .narrow))
     }
 }
