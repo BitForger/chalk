@@ -1,5 +1,10 @@
 import Foundation
 
+extension Equipment {
+    /// What plans count this as. They only ask about machines, and a gym with those has plate-loaded ones too.
+    var planKind: Equipment { self == .plateLoaded ? .machine : self }
+}
+
 /// A catalog exercise the plan builder knows enough about to put in a plan.
 ///
 /// Hand-picked, because the catalog's muscle tags are too coarse to choose from and many of its entries

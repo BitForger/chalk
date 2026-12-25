@@ -660,6 +660,7 @@
   "level": "intermediate",
   "mechanic": "compound",
   "name": "Atlas Stone Trainer",
+  "plates": "single",
   "primaryMuscles": [
    "lower back"
   ],
@@ -715,6 +716,7 @@
   "level": "intermediate",
   "mechanic": "compound",
   "name": "Axle Deadlift",
+  "plates": "bar",
   "primaryMuscles": [
    "lower back"
   ],
@@ -763,6 +765,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Backward Drag",
+  "plates": "single",
   "primaryMuscles": [
    "quadriceps"
   ],
@@ -1592,6 +1595,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Bear Crawl Sled Drags",
+  "plates": "single",
   "primaryMuscles": [
    "quadriceps"
   ],
@@ -1846,6 +1850,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Bent Over One-Arm Long Bar Row",
+  "plates": "single",
   "primaryMuscles": [
    "middle back"
   ],
@@ -1872,6 +1877,7 @@
   "level": "intermediate",
   "mechanic": "compound",
   "name": "Bent Over Two-Arm Long Bar Row",
+  "plates": "single",
   "primaryMuscles": [
    "middle back"
   ],
@@ -3083,7 +3089,7 @@
  },
  {
   "category": "strength",
-  "equipment": "machine",
+  "equipment": "plate-loaded machine",
   "force": "push",
   "id": "Calf_Press_On_The_Leg_Press_Machine",
   "instructions": [
@@ -3252,6 +3258,7 @@
   "level": "beginner",
   "mechanic": "isolation",
   "name": "Car Drivers",
+  "plates": "none",
   "primaryMuscles": [
    "shoulders"
   ],
@@ -3423,6 +3430,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Chair Squat",
+  "plates": "bar",
   "primaryMuscles": [
    "quadriceps"
   ],
@@ -4602,6 +4610,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Decline Smith Press",
+  "plates": "bar",
   "primaryMuscles": [
    "chest"
   ],
@@ -6243,6 +6252,7 @@
   "level": "intermediate",
   "mechanic": "compound",
   "name": "Forward Drag with Press",
+  "plates": "single",
   "primaryMuscles": [
    "chest"
   ],
@@ -6844,7 +6854,7 @@
  },
  {
   "category": "strength",
-  "equipment": "machine",
+  "equipment": "plate-loaded machine",
   "force": "push",
   "id": "Hack_Squat",
   "instructions": [
@@ -9077,6 +9087,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Landmine 180's",
+  "plates": "single",
   "primaryMuscles": [
    "abdominals"
   ],
@@ -9101,6 +9112,7 @@
   "level": "intermediate",
   "mechanic": "compound",
   "name": "Landmine Linear Jammer",
+  "plates": "single",
   "primaryMuscles": [
    "shoulders"
   ],
@@ -9269,7 +9281,7 @@
  },
  {
   "category": "strength",
-  "equipment": "machine",
+  "equipment": "plate-loaded machine",
   "force": "push",
   "id": "Leg_Press",
   "instructions": [
@@ -9351,7 +9363,7 @@
  },
  {
   "category": "strength",
-  "equipment": "machine",
+  "equipment": "plate-loaded machine",
   "force": "push",
   "id": "Leverage_Chest_Press",
   "instructions": [
@@ -9373,7 +9385,7 @@
  },
  {
   "category": "strength",
-  "equipment": "machine",
+  "equipment": "plate-loaded machine",
   "force": "pull",
   "id": "Leverage_Deadlift",
   "instructions": [
@@ -9393,7 +9405,7 @@
  },
  {
   "category": "strength",
-  "equipment": "machine",
+  "equipment": "plate-loaded machine",
   "force": "push",
   "id": "Leverage_Decline_Chest_Press",
   "instructions": [
@@ -9414,7 +9426,7 @@
  },
  {
   "category": "strength",
-  "equipment": "machine",
+  "equipment": "plate-loaded machine",
   "force": "pull",
   "id": "Leverage_High_Row",
   "instructions": [
@@ -9435,7 +9447,7 @@
  },
  {
   "category": "strength",
-  "equipment": "machine",
+  "equipment": "plate-loaded machine",
   "force": "push",
   "id": "Leverage_Incline_Chest_Press",
   "instructions": [
@@ -9456,7 +9468,7 @@
  },
  {
   "category": "strength",
-  "equipment": "machine",
+  "equipment": "plate-loaded machine",
   "force": "pull",
   "id": "Leverage_Iso_Row",
   "instructions": [
@@ -9477,7 +9489,7 @@
  },
  {
   "category": "strength",
-  "equipment": "machine",
+  "equipment": "plate-loaded machine",
   "force": "push",
   "id": "Leverage_Shoulder_Press",
   "instructions": [
@@ -9497,7 +9509,7 @@
  },
  {
   "category": "strength",
-  "equipment": "machine",
+  "equipment": "plate-loaded machine",
   "force": "pull",
   "id": "Leverage_Shrug",
   "instructions": [
@@ -9598,6 +9610,7 @@
   "level": "intermediate",
   "mechanic": "compound",
   "name": "Log Lift",
+  "plates": "bar",
   "primaryMuscles": [
    "shoulders"
   ],
@@ -9791,6 +9804,7 @@
   "level": "intermediate",
   "mechanic": "compound",
   "name": "Lunge Sprint",
+  "plates": "bar",
   "primaryMuscles": [
    "quadriceps"
   ],
@@ -10084,7 +10098,7 @@
  },
  {
   "category": "strength",
-  "equipment": "machine",
+  "equipment": "plate-loaded machine",
   "force": "push",
   "id": "Lying_Machine_Squat",
   "instructions": [
@@ -10188,7 +10202,7 @@
  },
  {
   "category": "strength",
-  "equipment": "machine",
+  "equipment": "plate-loaded machine",
   "force": "pull",
   "id": "Lying_T-Bar_Row",
   "instructions": [
@@ -10202,6 +10216,7 @@
   "level": "intermediate",
   "mechanic": "compound",
   "name": "Lying T-Bar Row",
+  "plates": "single",
   "primaryMuscles": [
    "middle back"
   ],
@@ -10577,7 +10592,7 @@
  },
  {
   "category": "strength",
-  "equipment": "machine",
+  "equipment": "plate-loaded machine",
   "force": "push",
   "id": "Narrow_Stance_Hack_Squats",
   "instructions": [
@@ -10603,7 +10618,7 @@
  },
  {
   "category": "strength",
-  "equipment": "machine",
+  "equipment": "plate-loaded machine",
   "force": "push",
   "id": "Narrow_Stance_Leg_Press",
   "instructions": [
@@ -11450,6 +11465,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "One-Arm Long Bar Row",
+  "plates": "single",
   "primaryMuscles": [
    "middle back"
   ],
@@ -13286,7 +13302,7 @@
  },
  {
   "category": "strength",
-  "equipment": "machine",
+  "equipment": "plate-loaded machine",
   "force": "pull",
   "id": "Reverse_Hyperextension",
   "instructions": [
@@ -13452,6 +13468,7 @@
   "level": "intermediate",
   "mechanic": "compound",
   "name": "Rickshaw Deadlift",
+  "plates": "bar",
   "primaryMuscles": [
    "quadriceps"
   ],
@@ -14148,7 +14165,7 @@
  },
  {
   "category": "strength",
-  "equipment": "machine",
+  "equipment": "plate-loaded machine",
   "force": "push",
   "id": "Seated_Calf_Raise",
   "instructions": [
@@ -14471,6 +14488,7 @@
   "level": "intermediate",
   "mechanic": "isolation",
   "name": "Seated Head Harness Neck Resistance",
+  "plates": "single",
   "primaryMuscles": [
    "neck"
   ],
@@ -15269,6 +15287,7 @@
   "level": "intermediate",
   "mechanic": "compound",
   "name": "Single-Arm Linear Jammer",
+  "plates": "single",
   "primaryMuscles": [
    "shoulders"
   ],
@@ -15509,6 +15528,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Sled Drag - Harness",
+  "plates": "single",
   "primaryMuscles": [
    "quadriceps"
   ],
@@ -15531,6 +15551,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Sled Overhead Backward Walk",
+  "plates": "single",
   "primaryMuscles": [
    "shoulders"
   ],
@@ -15554,6 +15575,7 @@
   "level": "beginner",
   "mechanic": "isolation",
   "name": "Sled Overhead Triceps Extension",
+  "plates": "single",
   "primaryMuscles": [
    "triceps"
   ],
@@ -15571,6 +15593,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Sled Push",
+  "plates": "single",
   "primaryMuscles": [
    "quadriceps"
   ],
@@ -15596,6 +15619,7 @@
   "level": "beginner",
   "mechanic": "isolation",
   "name": "Sled Reverse Flye",
+  "plates": "single",
   "primaryMuscles": [
    "shoulders"
   ],
@@ -15615,6 +15639,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Sled Row",
+  "plates": "single",
   "primaryMuscles": [
    "middle back"
   ],
@@ -15686,6 +15711,7 @@
   "level": "beginner",
   "mechanic": "isolation",
   "name": "Smith Machine Behind the Back Shrug",
+  "plates": "bar",
   "primaryMuscles": [
    "traps"
   ],
@@ -15708,6 +15734,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Smith Machine Bench Press",
+  "plates": "bar",
   "primaryMuscles": [
    "chest"
   ],
@@ -15732,6 +15759,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Smith Machine Bent Over Row",
+  "plates": "bar",
   "primaryMuscles": [
    "middle back"
   ],
@@ -15756,6 +15784,7 @@
   "level": "beginner",
   "mechanic": "isolation",
   "name": "Smith Machine Calf Raise",
+  "plates": "bar",
   "primaryMuscles": [
    "calves"
   ],
@@ -15776,6 +15805,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Smith Machine Close-Grip Bench Press",
+  "plates": "bar",
   "primaryMuscles": [
    "triceps"
   ],
@@ -15799,6 +15829,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Smith Machine Decline Press",
+  "plates": "bar",
   "primaryMuscles": [
    "chest"
   ],
@@ -15823,6 +15854,7 @@
   "level": "intermediate",
   "mechanic": "compound",
   "name": "Smith Machine Hang Power Clean",
+  "plates": "bar",
   "primaryMuscles": [
    "hamstrings"
   ],
@@ -15848,6 +15880,7 @@
   "level": "beginner",
   "mechanic": "isolation",
   "name": "Smith Machine Hip Raise",
+  "plates": "bar",
   "primaryMuscles": [
    "abdominals"
   ],
@@ -15868,6 +15901,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Smith Machine Incline Bench Press",
+  "plates": "bar",
   "primaryMuscles": [
    "chest"
   ],
@@ -15889,6 +15923,7 @@
   "level": "intermediate",
   "mechanic": "compound",
   "name": "Smith Machine Leg Press",
+  "plates": "bar",
   "primaryMuscles": [
    "quadriceps"
   ],
@@ -15913,6 +15948,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Smith Machine One-Arm Upright Row",
+  "plates": "bar",
   "primaryMuscles": [
    "shoulders"
   ],
@@ -15936,6 +15972,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Smith Machine Overhead Shoulder Press",
+  "plates": "bar",
   "primaryMuscles": [
    "shoulders"
   ],
@@ -15958,6 +15995,7 @@
   "level": "intermediate",
   "mechanic": "compound",
   "name": "Smith Machine Pistol Squat",
+  "plates": "bar",
   "primaryMuscles": [
    "quadriceps"
   ],
@@ -15983,6 +16021,7 @@
   "level": "beginner",
   "mechanic": "isolation",
   "name": "Smith Machine Reverse Calf Raises",
+  "plates": "bar",
   "primaryMuscles": [
    "calves"
   ],
@@ -16004,6 +16043,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Smith Machine Squat",
+  "plates": "bar",
   "primaryMuscles": [
    "quadriceps"
   ],
@@ -16029,6 +16069,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Smith Machine Stiff-Legged Deadlift",
+  "plates": "bar",
   "primaryMuscles": [
    "hamstrings"
   ],
@@ -16052,6 +16093,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Smith Machine Upright Row",
+  "plates": "bar",
   "primaryMuscles": [
    "traps"
   ],
@@ -16078,6 +16120,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Smith Single-Leg Split Squat",
+  "plates": "bar",
   "primaryMuscles": [
    "quadriceps"
   ],
@@ -18337,6 +18380,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "T-Bar Row with Handle",
+  "plates": "single",
   "primaryMuscles": [
    "middle back"
   ],
@@ -18532,6 +18576,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Trap Bar Deadlift",
+  "plates": "bar",
   "primaryMuscles": [
    "quadriceps"
   ],
@@ -19184,6 +19229,7 @@
   "level": "intermediate",
   "mechanic": "compound",
   "name": "Weighted Pull Ups",
+  "plates": "single",
   "primaryMuscles": [
    "lats"
   ],
@@ -19206,6 +19252,7 @@
   "level": "expert",
   "mechanic": "compound",
   "name": "Weighted Sissy Squat",
+  "plates": "none",
   "primaryMuscles": [
    "quadriceps"
   ],
@@ -19249,6 +19296,7 @@
   "level": "intermediate",
   "mechanic": "compound",
   "name": "Weighted Squat",
+  "plates": "single",
   "primaryMuscles": [
    "quadriceps"
   ],
@@ -19544,6 +19592,7 @@
   "level": "beginner",
   "mechanic": "isolation",
   "name": "Wrist Roller",
+  "plates": "single",
   "primaryMuscles": [
    "forearms"
   ],
