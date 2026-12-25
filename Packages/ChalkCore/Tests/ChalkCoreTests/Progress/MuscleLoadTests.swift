@@ -67,10 +67,21 @@ private func load(_ muscle: Muscle, _ planned: Double, done: Double) -> MuscleLo
         #expect(MuscleLoad.Level.none < .light)
     }
 
+    @Test func countsEachSetOnceWhateverItTrains() {
+        let summary = MuscleLoadSummary(exercises: [
+            (exercise([.chest, .shoulders], [.triceps]), sets(2, .warmUp) + sets(1) + sets(2, done: false)),
+            // Sets count even when no muscle is listed.
+            (nil, sets(1, .drop) + sets(1, .failure, done: false)),
+        ])
+        #expect(summary.plannedSets == 5)
+        #expect(summary.doneSets == 2)
+    }
+
     @Test func nothingToCount() {
         let empty = MuscleLoadSummary(exercises: [])
         #expect(empty.loads.isEmpty)
         #expect(empty.skippedExercises == 0)
+        #expect(empty.plannedSets == 0)
     }
 
     @Test func skipsAndCountsExercisesWithoutMuscles() {
