@@ -23,9 +23,7 @@ struct PlateCalculatorSheet: View {
                 Section {
                     if target.style == .bar {
                         Picker("Bar", selection: base) {
-                            ForEach(unit.commonBars, id: \.self) { weight in
-                                Text(weight == 0 ? String(localized: "No Bar") : Self.label(weight, unit)).tag(weight)
-                            }
+                            BarChoices(selection: load.base, unit: unit)
                         }
                     } else {
                         Picker(target.style == .sides ? "Machine Starts At" : "Starts At", selection: base) {
@@ -54,5 +52,18 @@ struct PlateCalculatorSheet: View {
 
     static func label(_ weight: Double, _ unit: WeightUnit) -> String {
         "\(weight.formatted(.number.precision(.fractionLength(0...2)))) \(unit.symbol)"
+    }
+}
+
+/// The bars a picker offers.
+struct BarChoices: View {
+    let selection: Double
+    let unit: WeightUnit
+
+    var body: some View {
+        // A saved value may not be one of the choices.
+        ForEach(Set(unit.commonBars + [selection]).sorted(by: >), id: \.self) { weight in
+            Text(weight == 0 ? String(localized: "No Bar") : PlateCalculatorSheet.label(weight, unit)).tag(weight)
+        }
     }
 }

@@ -2,12 +2,15 @@ import ChalkCore
 import Foundation
 import Observation
 
-/// What the plate calculator and the plate row of a workout know about the gym. The bar and the plates are the
-/// same for every exercise; what a machine weighs empty belongs to the exercise.
+/// What the plate calculator and the plate row of a workout know about the gym. The plates are the same for
+/// every exercise. The bar, or what a machine weighs empty, belongs to the exercise; a barbell exercise without
+/// a bar of its own uses the usual one.
 @Observable
 final class PlateSettings {
     @ObservationIgnored private let defaults: UserDefaults
-    private var bars: [WeightUnit: Double] = [:]
+    private var usualBars: [WeightUnit: Double] = [:]
+    /// By exercise ID. An exercise without a value follows the usual bar.
+    private var bars: [WeightUnit: [String: Double]] = [:]
     /// By exercise ID. An exercise without a value starts at 0.
     private var startWeights: [WeightUnit: [String: Double]] = [:]
     /// Plates the user's gym does not have.
@@ -17,23 +20,32 @@ final class PlateSettings {
         let defaults = defaults ?? .standard
         self.defaults = defaults
         for unit in [WeightUnit.kilograms, .pounds] {
-            bars[unit] = defaults.object(forKey: Key.bar(unit)) as? Double
+            usualBars[unit] = defaults.object(forKey: Key.usualBar(unit)) as? Double
+            bars[unit] = defaults.dictionary(forKey: Key.bar(unit)) as? [String: Double]
             startWeights[unit] = defaults.dictionary(forKey: Key.start(unit)) as? [String: Double]
             let stored = defaults.string(forKey: Key.missing(unit)) ?? ""
             missing[unit] = Set(stored.split(separator: " ").compactMap { Double($0) })
         }
     }
 
-    /// What weighs something before any plates go on: the bar, or the empty machine.
+    /// The bar that barbell exercises start with.
+    func usualBar(_ unit: WeightUnit) -> Double { usualBars[unit] ?? (unit == .kilograms ? 20 : 45) }
+
+    func setUsualBar(_ weight: Double, unit: WeightUnit) {
+        usualBars[unit] = weight
+        defaults.set(weight, forKey: Key.usualBar(unit))
+    }
+
+    /// What weighs something before any plates go on: the exercise's bar, or its empty machine.
     func base(for style: PlateLoading, exerciseID: String, unit: WeightUnit) -> Double {
         guard style == .bar else { return startWeights[unit]?[exerciseID] ?? 0 }
-        return bars[unit] ?? (unit == .kilograms ? 20 : 45)
+        return bars[unit]?[exerciseID] ?? usualBar(unit)
     }
 
     func setBase(_ weight: Double, for style: PlateLoading, exerciseID: String, unit: WeightUnit) {
         if style == .bar {
-            bars[unit] = weight
-            defaults.set(weight, forKey: Key.bar(unit))
+            bars[unit, default: [:]][exerciseID] = weight
+            defaults.set(bars[unit], forKey: Key.bar(unit))
         } else {
             startWeights[unit, default: [:]][exerciseID] = weight
             defaults.set(startWeights[unit], forKey: Key.start(unit))
@@ -64,7 +76,9 @@ final class PlateSettings {
     }
 
     private enum Key {
-        static func bar(_ unit: WeightUnit) -> String { "plates.bar.\(unit.rawValue)" }
+        /// Saved before exercises had their own bar, so the key has no "usual" in it.
+        static func usualBar(_ unit: WeightUnit) -> String { "plates.bar.\(unit.rawValue)" }
+        static func bar(_ unit: WeightUnit) -> String { "plates.bar.exercise.\(unit.rawValue)" }
         static func start(_ unit: WeightUnit) -> String { "plates.start.exercise.\(unit.rawValue)" }
         static func missing(_ unit: WeightUnit) -> String { "plates.missing.\(unit.rawValue)" }
     }

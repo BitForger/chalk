@@ -20,16 +20,32 @@ import Testing
     }
 
     /// People already have these saved, so the keys must not change.
-    @Test func theBarAndThePlatesAreSharedAndReadFromTheOldKeys() {
+    @Test func theUsualBarAndThePlatesAreReadFromTheOldKeys() {
         defaults.set(15.0, forKey: "plates.bar.kilograms")
         defaults.set("25.0 1.25", forKey: "plates.missing.kilograms")
         let plates = PlateSettings(defaults: defaults)
+        #expect(plates.usualBar(.kilograms) == 15)
         #expect(plates.base(for: .bar, exerciseID: "Barbell_Squat", unit: .kilograms) == 15)
-        #expect(plates.base(for: .bar, exerciseID: "Barbell_Deadlift", unit: .kilograms) == 15)
         #expect(plates.base(for: .bar, exerciseID: "Barbell_Squat", unit: .pounds) == 45)
         #expect(!plates.isAvailable(25, unit: .kilograms))
         plates.setAvailable(true, plate: 25, unit: .kilograms)
         #expect(defaults.string(forKey: "plates.missing.kilograms") == "1.25")
+    }
+
+    @Test func everyBarbellExerciseCanHaveItsOwnBar() {
+        let plates = PlateSettings(defaults: defaults)
+        plates.setBase(15, for: .bar, exerciseID: "Curl", unit: .kilograms)
+        plates.setBase(0, for: .bar, exerciseID: "Landmine", unit: .kilograms)
+        #expect(plates.usualBar(.kilograms) == 20)
+        #expect(plates.base(for: .bar, exerciseID: "Squat", unit: .kilograms) == 20)
+
+        plates.setUsualBar(10, unit: .kilograms)
+        let again = PlateSettings(defaults: defaults)
+        #expect(again.base(for: .bar, exerciseID: "Squat", unit: .kilograms) == 10)
+        #expect(again.base(for: .bar, exerciseID: "Curl", unit: .kilograms) == 15)
+        #expect(again.base(for: .bar, exerciseID: "Landmine", unit: .kilograms) == 0)
+        #expect(again.base(for: .bar, exerciseID: "Curl", unit: .pounds) == 45)
+        #expect(again.usualBar(.pounds) == 45)
     }
 
     private func load(_ kilograms: Double, _ style: PlateLoading, start: Double = 0) -> PlateLoad {

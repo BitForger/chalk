@@ -214,6 +214,28 @@ final class LiveWorkoutTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Plate Calculator"].appears())
     }
 
+    /// Choosing another bar in one exercise's calculator leaves the other barbell exercises alone.
+    @MainActor
+    func testEveryExerciseKeepsItsOwnBar() {
+        let app = launchChalk(["-sample-data", "-weightUnit", "pounds"])
+        app.buttons["Start Workout A"].firstMatch.tapWhenThere()
+        let rows = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Plates, '"))
+        app.reveal(rows.firstMatch)
+        rows.firstMatch.tapWhenThere()
+        let bar = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Bar'")).firstMatch
+        bar.tapWhenThere()
+        app.buttons["No Bar"].firstMatch.tapWhenThere()
+        app.buttons["Done"].firstMatch.tapWhenThere()
+
+        let bench = app.buttons["Barbell Bench Press - Medium Grip"].firstMatch
+        app.reveal(bench)
+        let below = rows.allElementsBoundByIndex.first { $0.frame.minY > bench.frame.minY }
+        XCTAssertNotNil(below, "The bench press shows no plates")
+        below?.tapWhenThere()
+        XCTAssertTrue(bar.appears())
+        XCTAssertTrue(bar.label.contains("45 lb"), bar.label)
+    }
+
     /// A weight as long as 176.37 once sent the layout into an endless loop at this size.
     @MainActor
     func testLongWeightsAtTheLargestTextSize() {
@@ -224,6 +246,8 @@ final class LiveWorkoutTests: XCTestCase {
         XCTAssertTrue(app.buttons["Start Empty Workout"].firstMatch.appears())
         app.reveal(start)
         start.tapWhenThere()
+        // While the screen comes in, the list briefly has rows far down that it then drops again.
+        app.textFields["Workout Title"].firstMatch.settle()
         let weight = app.textFields.matching(NSPredicate(format: "label BEGINSWITH 'Set 1, Weight'")).firstMatch
         app.reveal(weight)
         weight.tapWhenThere()
