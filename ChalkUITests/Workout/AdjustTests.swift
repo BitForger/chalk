@@ -83,6 +83,10 @@ final class AdjustTests: XCTestCase {
         picture("ignored", app)
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
         if allow.waitForExistence(timeout: 5) { allow.tap() }
+        // On a small screen the rest bar covers the set.
+        let skip = app.buttons["Skip rest"].firstMatch
+        if skip.exists { skip.tap() }
+        XCTAssertTrue(tick.waitForExistence(timeout: 5))
         XCTAssertEqual(tick.frame.minY, before, accuracy: 1)
     }
 

@@ -2,7 +2,10 @@ import Foundation
 import Testing
 
 /// Reads the sources, so cycle data cannot quietly reach something that leaves the app or the phone.
-@Suite struct CycleIsolationTests {
+/// Xcode Cloud tests on a machine without the sources, so these are skipped there.
+/// `ci_scripts/ci_pre_xcodebuild.sh` runs them before the build instead.
+@Suite(.enabled(if: FileManager.default.fileExists(atPath: #filePath), "The sources are not on this machine"))
+struct CycleIsolationTests {
     static let root = (0..<6).reduce(URL(filePath: #filePath)) { url, _ in url.deletingLastPathComponent() }
 
     static func sources(in folder: String) throws -> [(name: String, text: String)] {

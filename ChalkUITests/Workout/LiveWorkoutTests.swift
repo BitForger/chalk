@@ -182,12 +182,11 @@ final class LiveWorkoutTests: XCTestCase {
         ]
         app.launch()
         let start = app.buttons["Start Workout A"].firstMatch
-        XCTAssertTrue(start.waitForExistence(timeout: 20))
-        for _ in 0..<4 where !start.isHittable { app.swipeUp() }
+        XCTAssertTrue(app.buttons["Start Empty Workout"].firstMatch.waitForExistence(timeout: 20))
+        app.reveal(start)
         start.tap()
         let weight = app.textFields.matching(NSPredicate(format: "label BEGINSWITH 'Set 1, Weight'")).firstMatch
-        for _ in 0..<4 where !weight.exists { app.swipeUp() }
-        XCTAssertTrue(weight.waitForExistence(timeout: 10))
+        app.reveal(weight)
         weight.tap()
         XCTAssertTrue(app.buttons["Next"].firstMatch.waitForExistence(timeout: 5))
         let picture = XCTAttachment(screenshot: app.screenshot())

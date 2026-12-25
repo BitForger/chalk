@@ -15,9 +15,9 @@ final class RestTimer: WorkoutObserver {
     @ObservationIgnored private var endTask: Task<Void, Never>?
 
     /// The app's timer: shared storage, a notification when rest ends, and that notification's actions.
-    convenience init(settings: AppSettings) {
+    convenience init(settings: AppSettings, defaults: UserDefaults? = UserDefaults(suiteName: ChalkStore.appGroup)) {
         let notifications = RestNotifications(settings: settings)
-        self.init(defaults: UserDefaults(suiteName: ChalkStore.appGroup), alerts: notifications)
+        self.init(defaults: defaults, alerts: notifications)
         notifications.onAction = { [weak self] action in
             switch action {
             case .add(let seconds): self?.addTime(seconds)

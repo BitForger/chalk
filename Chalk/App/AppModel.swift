@@ -24,11 +24,13 @@ final class AppModel {
         self.settings = settings
         session = try WorkoutSessionStore(context: container.mainContext)
         library = try ExerciseLibrary(context: container.mainContext)
-        restTimer = RestTimer(settings: settings)
+        // A temporary store must not mix its timer and counters with those of the real one.
+        let isTemporary = container.configurations.contains(where: \.isStoredInMemoryOnly)
+        restTimer = isTemporary
+            ? RestTimer(settings: settings, defaults: UserDefaults(suiteName: "chalk.temporary.\(UUID())"))
+            : RestTimer(settings: settings)
         router = AppRouter()
         health = HealthService(session: session, settings: settings)
-        // A temporary store must not mix its counters with those of the real one.
-        let isTemporary = container.configurations.contains(where: \.isStoredInMemoryOnly)
         cycle = CycleService(
             settings: settings, reader: cycleReader ?? HealthKitCycleReader(),
             defaults: isTemporary ? nil : .standard)
