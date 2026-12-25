@@ -62,8 +62,8 @@
   "Butterfly": {
     "view": "front", "frame": [-45, -4, 90, 90], "elbow": 1, "knee": 1, "sweep": ["hand", "handFar"],
     "poses": [
-      {"hip": [0, 30], "hand": [39.1, 55.4], "foot": [10, 3.5], "thigh": 0.35, "fore": 0.96},
-      {"hip": [0, 30], "hand": [2.3, 43.1], "foot": [10, 3.5], "thigh": 0.35, "upper": 0.5, "fore": 0.6}
+      {"hip": [0, 30], "hand": [39.1, 55.2], "foot": [10, 3.5], "thigh": 0.35, "fore": 0.96},
+      {"hip": [0, 30], "hand": [2.3, 42.5], "foot": [10, 3.5], "thigh": 0.35, "upper": 0.5, "fore": 0.6}
     ],
     "props": [
       {"line": [[0, 30], [0, 66]], "width": 12},
@@ -178,8 +178,8 @@
   "Cross_Over_-_With_Bands": {
     "view": "front", "frame": [-45, -4, 90, 104], "elbow": 1, "knee": 1, "sweep": ["hand", "handFar"],
     "poses": [
-      {"hip": [0, 50.5], "hand": [39.1, 75.9], "foot": [8, 3.5], "fore": 0.96},
-      {"hip": [0, 50.5], "hand": [2.3, 63.6], "foot": [8, 3.5], "upper": 0.5, "fore": 0.6}
+      {"hip": [0, 50.5], "hand": [39.1, 75.7], "foot": [8, 3.5], "fore": 0.96},
+      {"hip": [0, 50.5], "hand": [2.3, 63], "foot": [8, 3.5], "upper": 0.5, "fore": 0.6}
     ],
     "props": [
       {"line": [[0, 0], [0, 62]]},
@@ -245,7 +245,7 @@
     "view": "front", "frame": [-54, -4, 108, 108], "elbow": 1, "knee": 1, "sweep": ["hand", "handFar"],
     "poses": [
       {"hip": [0, 50.5], "hand": [2.3, 48.4], "foot": [8, 3.5]},
-      {"hip": [0, 50.5], "hand": [39.1, 73.3], "foot": [8, 3.5]}
+      {"hip": [0, 50.5], "hand": [39.5, 73.9], "foot": [8, 3.5]}
     ],
     "props": [
       {"line": [[-48, 0], [-48, 100]]},

@@ -141,8 +141,8 @@
   "Reverse_Machine_Flyes": {
     "view": "front", "frame": [-46, -4, 92, 88], "elbow": 1, "knee": 1, "sweep": ["hand", "handFar"],
     "poses": [
-      {"hip": [0, 28], "hand": [5.4, 40.7], "thigh": 0.4, "foot": [9, 3.5], "upper": 0.5, "fore": 0.54},
-      {"hip": [0, 28], "hand": [39.8, 55.8], "thigh": 0.4, "foot": [9, 3.5]}
+      {"hip": [0, 28], "hand": [5.4, 40.4], "thigh": 0.4, "foot": [9, 3.5], "upper": 0.5, "fore": 0.54},
+      {"hip": [0, 28], "hand": [39.8, 54.6], "thigh": 0.4, "foot": [9, 3.5]}
     ],
     "props": [
       {"line": [[0, 1], [0, 66]]},

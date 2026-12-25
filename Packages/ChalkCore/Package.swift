@@ -14,7 +14,7 @@ let package = Package(
     dependencies: [.package(url: "https://github.com/jpsim/Yams", from: "6.4.1")],
     targets: [
         .target(name: "ChalkCore", resources: [.process("Resources")]),
-        .testTarget(name: "ChalkCoreTests", dependencies: ["ChalkCore"]),
+        .testTarget(name: "ChalkCoreTests", dependencies: ["ChalkCore"], resources: [.process("Resources")]),
         .target(name: "ChalkPlanFormat", dependencies: ["ChalkCore", .product(name: "Yams", package: "Yams")]),
         .testTarget(
             name: "ChalkPlanFormatTests", dependencies: ["ChalkPlanFormat"], resources: [.copy("Examples")]),
