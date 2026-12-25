@@ -18,6 +18,23 @@ struct TestStore {
     /// Fills every field of every model, and adds a second of each with every optional left out.
     func fillEveryField() throws {
         let context = ModelContext(container)
+        try Self.fillVersion1Fields(context)
+        let plan = TrainingPlan(name: "Full body", sortIndex: 2)
+        plan.createdAt = Date(timeIntervalSinceReferenceDate: 2.5)
+        plan.routineIDs = [UUID(), UUID()]
+        plan.request = PlanRequest()
+        plan.sharedID = UUID()
+        context.insert(plan)
+        context.insert(TrainingPlan(name: ""))
+        context.insert(AvoidedExercise(exerciseID: "Plank"))
+        context.insert(AvoidedExercise(exerciseID: "Pullups"))
+        context.insert(SteadinessAnswer(workoutExerciseID: UUID(), isSteady: true))
+        context.insert(SteadinessAnswer(workoutExerciseID: UUID(), isSteady: false))
+        try context.save()
+    }
+
+    /// The same for the models that version 1 of the store already had.
+    static func fillVersion1Fields(_ context: ModelContext) throws {
         let workout = Workout(title: "Push “A”, heavy", startedAt: Date(timeIntervalSinceReferenceDate: 700_000_000.123456))
         workout.endedAt = Date(timeIntervalSinceReferenceDate: 700_003_600.1)
         workout.notes = "Line one\nLine two 💪"

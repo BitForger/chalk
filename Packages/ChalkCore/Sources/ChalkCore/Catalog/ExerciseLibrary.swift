@@ -10,6 +10,8 @@ public final class ExerciseLibrary {
     public private(set) var all: [ExerciseDefinition] = []
     private var byID: [String: ExerciseDefinition] = [:]
     private var preferences: [String: ExercisePreference] = [:]
+    /// Exercises the user does not want suggested.
+    public private(set) var avoidedIDs: Set<String> = []
 
     @ObservationIgnored private let context: ModelContext
     @ObservationIgnored private let catalog: ExerciseCatalog
@@ -37,6 +39,7 @@ public final class ExerciseLibrary {
         byID = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let stored = try context.fetch(FetchDescriptor<ExercisePreference>(sortBy: [SortDescriptor(\.updatedAt)]))
         preferences = Dictionary(stored.map { ($0.exerciseID, $0) }, uniquingKeysWith: { _, newest in newest })
+        avoidedIDs = Set(try context.fetch(FetchDescriptor<AvoidedExercise>()).map(\.exerciseID))
     }
 
     public var visible: [ExerciseDefinition] { all.filter { !isHidden($0.id) } }
@@ -83,6 +86,23 @@ public final class ExerciseLibrary {
         try commit()
     }
 
+    // MARK: Avoiding
+
+    public func isAvoided(_ id: String) -> Bool { avoidedIDs.contains(id) }
+
+    public func setAvoided(_ avoided: Bool, for id: String) throws {
+        let stored = try context.fetch(FetchDescriptor<AvoidedExercise>(predicate: #Predicate { $0.exerciseID == id }))
+        if avoided {
+            if stored.isEmpty { context.insert(AvoidedExercise(exerciseID: id)) }
+            avoidedIDs.insert(id)
+        } else {
+            // All of them, since sync may have made more than one.
+            stored.forEach(context.delete)
+            avoidedIDs.remove(id)
+        }
+        try commit()
+    }
+
     // MARK: Custom exercises
 
     /// Creates or updates a custom exercise. Pass the ID of an existing one to update it.
@@ -107,6 +127,28 @@ public final class ExerciseLibrary {
         }
         try reload()
         return byID[model.exerciseID] ?? definition
+    }
+
+    /// Adds an exercise that came with a received plan. Unlike `saveCustom` it keeps the ID, so that receiving
+    /// it again finds it. Does nothing if the ID is here already: the user's own version is never overwritten.
+    public func addCustom(_ definition: ExerciseDefinition) throws {
+        guard definition.id.hasPrefix("custom."), try customModel(definition.id) == nil else { return }
+        let model = CustomExercise(name: definition.name.trimmingCharacters(in: .whitespacesAndNewlines))
+        model.exerciseID = definition.id
+        model.primaryMusclesRaw = definition.primaryMuscles.map(\.rawValue)
+        model.secondaryMusclesRaw = definition.secondaryMuscles.map(\.rawValue)
+        model.equipmentRaw = definition.equipment.rawValue
+        model.trackingRaw = definition.tracking.rawValue
+        model.instructions = definition.instructions.joined(separator: "\n")
+        context.insert(model)
+        do {
+            try commit()
+        } catch {
+            context.delete(model)
+            try reload()
+            throw NotCreatedError()
+        }
+        try reload()
     }
 
     /// Deletes the exercise only. Workouts that used it keep their sets and its name.

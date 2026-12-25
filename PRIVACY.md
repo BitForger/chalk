@@ -20,7 +20,7 @@ Health data is used only for these features. It is never sent to the developer, 
 
 ## Files you export
 
-Backups and exports are files you create. They go only where you choose to send them.
+Backups, exports and plans you share are files you create. They go only where you choose to send them. A plan you send contains its exercises, set targets and your notes on the plan, never your weights or history.
 
 ## Deleting your data
 

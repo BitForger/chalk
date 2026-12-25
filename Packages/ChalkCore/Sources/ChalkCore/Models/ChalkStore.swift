@@ -23,7 +23,7 @@ public enum ChalkStore {
         try make(ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none))
     }
 
-    private static var schema: Schema { Schema(versionedSchema: ChalkSchemaV1.self) }
+    private static var schema: Schema { Schema(versionedSchema: ChalkSchemaV2.self) }
 
     private static func make(_ configuration: ModelConfiguration) throws -> ModelContainer {
         try ModelContainer(for: schema, migrationPlan: ChalkMigrationPlan.self, configurations: configuration)

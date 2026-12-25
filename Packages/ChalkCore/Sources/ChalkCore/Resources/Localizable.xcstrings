@@ -7,6 +7,16 @@
     "%@ reps" : {
 
     },
+    "%@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
     "1 rep" : {
 
     },
@@ -22,6 +32,12 @@
     "Adductors" : {
 
     },
+    "Aim for at least %lld reps on each set." : {
+
+    },
+    "Aim for at least 1 rep on each set." : {
+
+    },
     "Bands" : {
 
     },
@@ -32,6 +48,9 @@
 
     },
     "Bodyweight" : {
+
+    },
+    "Build Muscle" : {
 
     },
     "Cable" : {
@@ -50,6 +69,9 @@
 
     },
     "Complete at least one set before finishing." : {
+
+    },
+    "Day %lld" : {
 
     },
     "Dumbbell" : {
@@ -73,16 +95,58 @@
     "Forearms" : {
 
     },
+    "Full Body" : {
+
+    },
+    "Full Body A" : {
+
+    },
+    "Full Body B" : {
+
+    },
+    "Full Body C" : {
+
+    },
+    "General Fitness" : {
+
+    },
+    "Get Stronger" : {
+
+    },
     "Glutes" : {
 
     },
+    "Glutes & Legs" : {
+
+    },
+    "Glutes, Back & Shoulders" : {
+
+    },
     "Hamstrings" : {
+
+    },
+    "Hourglass" : {
+
+    },
+    "It’s been %lld weeks. Ease back in." : {
 
     },
     "Kettlebell" : {
 
     },
     "Lats" : {
+
+    },
+    "Legs A" : {
+
+    },
+    "Legs B" : {
+
+    },
+    "Lower A" : {
+
+    },
+    "Lower B" : {
 
     },
     "Lower Back" : {
@@ -109,10 +173,28 @@
     "Other" : {
 
     },
+    "Pick a weight you could lift about 2 more times after your last rep." : {
+
+    },
+    "Pull A" : {
+
+    },
+    "Pull B" : {
+
+    },
+    "Push A" : {
+
+    },
+    "Push B" : {
+
+    },
     "Quads" : {
 
     },
     "Routine %lld" : {
+
+    },
+    "Same again. Get it steady before adding more." : {
 
     },
     "Set %lld: %@" : {
@@ -131,6 +213,9 @@
     "Skip Rest" : {
 
     },
+    "Stop each set when you could still do about 2 more reps." : {
+
+    },
     "That set was removed on your iPhone." : {
 
     },
@@ -141,6 +226,12 @@
 
     },
     "The columns in this file don’t match an export from Strong or Hevy. Export it again in English, without editing it." : {
+
+    },
+    "The last two times were tough. Go a bit lighter and build back up." : {
+
+    },
+    "The next weight is a big jump. Build up to %lld reps first." : {
 
     },
     "The workout continued on your iPhone, so it was not ended." : {
@@ -164,16 +255,72 @@
     "This file is empty." : {
 
     },
+    "This plan comes from a newer version of Chalk. Update Chalk and try again." : {
+
+    },
+    "This plan is too big for a plan file." : {
+
+    },
+    "This weight should suit %lld to %lld reps better." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This weight should suit %1$lld to %2$lld reps better."
+          }
+        }
+      }
+    },
+    "This weight should suit sets of %lld better." : {
+
+    },
     "Traps" : {
 
     },
     "Triceps" : {
 
     },
+    "Try one more rep than last time." : {
+
+    },
+    "Try to finish every set before adding more." : {
+
+    },
     "Unnamed Exercise" : {
 
     },
+    "Upper A" : {
+
+    },
+    "Upper B" : {
+
+    },
+    "Upper Body" : {
+
+    },
     "Workout in Progress" : {
+
+    },
+    "Workout Plan" : {
+
+    },
+    "You completed every set. Try %@ more." : {
+
+    },
+    "You completed every set. Try a harder version or add weight." : {
+
+    },
+    "You hit %lld reps on every set. Try %@ more." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "You hit %1$lld reps on every set. Try %2$@ more."
+          }
+        }
+      }
+    },
+    "You hit %lld reps on every set. Try a harder version or add weight." : {
 
     },
     "Your last change isn’t saved yet. Chalk will keep trying. Check that your device has free storage." : {

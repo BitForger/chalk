@@ -35,7 +35,7 @@ struct DataTransferView: View {
             } header: {
                 Text("Restore or Import")
             } footer: {
-                Text("Open a Chalk or Iron backup, or a CSV file exported from Strong or Hevy. You’ll see what’s inside before anything changes.")
+                Text("Open a Chalk or Iron backup, a plan someone sent you, or a CSV file exported from Strong or Hevy. You’ll see what’s inside before anything changes.")
             }
             Section {
                 exportButton("Export Sets as CSV", systemImage: "tablecells", .csv)
@@ -77,7 +77,7 @@ struct DataTransferView: View {
         }
         .fileImporter(
             isPresented: $isChoosingFile,
-            allowedContentTypes: [.chalkBackup, .ironBackup, .commaSeparatedText, .tabSeparatedText, .plainText, .json]
+            allowedContentTypes: [.chalkBackup, .chalkPlan, .ironBackup, .commaSeparatedText, .tabSeparatedText, .plainText, .json]
         ) { result in
             switch result {
             case .success(let url): presenter.file = ChosenFile(url: url)

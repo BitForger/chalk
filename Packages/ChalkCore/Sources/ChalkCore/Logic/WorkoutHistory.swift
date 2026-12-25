@@ -40,7 +40,25 @@ public struct WorkoutHistory {
         return []
     }
 
+    /// The answers to "Did that feel steady?" for those of the given workout exercises that have one.
+    public func steadiness(for workoutExerciseIDs: [UUID]) throws -> [UUID: Bool] {
+        let answers = try context.steadinessAnswers(for: workoutExerciseIDs)
+        return Dictionary(
+            answers.map { ($0.workoutExerciseID, $0.isSteady) }, uniquingKeysWith: { _, newest in newest })
+    }
+
     public func records(for exerciseID: String, before date: Date = .distantFuture) throws -> ExerciseRecords {
         ExerciseRecords(sets: try entries(for: exerciseID, before: date).flatMap(\.orderedSets))
+    }
+}
+
+extension ModelContext {
+    /// Oldest first, so that the last one for an exercise is the one that counts.
+    func steadinessAnswers(for workoutExerciseIDs: [UUID]) throws -> [SteadinessAnswer] {
+        guard !workoutExerciseIDs.isEmpty else { return [] }
+        return try fetch(FetchDescriptor<SteadinessAnswer>(
+            predicate: #Predicate { workoutExerciseIDs.contains($0.workoutExerciseID) },
+            sortBy: [SortDescriptor(\.answeredAt)]
+        ))
     }
 }

@@ -13,6 +13,9 @@
     "“%@” is not a whole number of reps." : {
 
     },
+    "“%@” is on the Workout tab. You’ll find your starting weights as you do each workout the first time." : {
+
+    },
     "%@ – %@" : {
       "localizations" : {
         "en" : {
@@ -99,6 +102,12 @@
         }
       }
     },
+    "%lld days" : {
+
+    },
+    "%lld minutes" : {
+
+    },
     "%lld reps" : {
 
     },
@@ -121,6 +130,9 @@
     "^[%lld custom exercise](inflect: true)" : {
 
     },
+    "^[%lld day](inflect: true) a week" : {
+
+    },
     "^[%lld rep](inflect: true)" : {
 
     },
@@ -132,6 +144,16 @@
     },
     "^[%lld set](inflect: true)" : {
 
+    },
+    "^[%lld set](inflect: true) · %lld–%lld reps" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "^[%1$lld set](inflect: true) · %2$lld–%3$lld reps"
+          }
+        }
+      }
     },
     "^[%lld unfinished set](inflect: true) will be removed." : {
 
@@ -197,7 +219,13 @@
     "About" : {
 
     },
+    "About %lld minutes each" : {
+
+    },
     "About Chalk" : {
+
+    },
+    "abs" : {
 
     },
     "Activity" : {
@@ -215,6 +243,9 @@
     "Add 30 Seconds" : {
 
     },
+    "Add a day or more time to make room." : {
+
+    },
     "Add Exercise" : {
 
     },
@@ -225,6 +256,9 @@
 
     },
     "Add Notes" : {
+
+    },
+    "Add Plan" : {
 
     },
     "Add Set" : {
@@ -269,7 +303,19 @@
     "All Workouts Are in Health" : {
 
     },
+    "Allow" : {
+
+    },
+    "Allow %@" : {
+
+    },
     "Allow Access" : {
+
+    },
+    "Allow This Exercise Again" : {
+
+    },
+    "Allowing an exercise again does not put it back into your plans." : {
 
     },
     "Already in Chalk" : {
@@ -296,6 +342,22 @@
     "Apple Watch works with Chalk on iPhone." : {
 
     },
+    "At %lld minutes, most muscles get less work than ideal." : {
+
+    },
+    "At %lld minutes, several muscles get less work than ideal." : {
+
+    },
+    "At %lld minutes, there’s less work for %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "At %1$lld minutes, there’s less work for %2$@."
+          }
+        }
+      }
+    },
     "Automatic Backups" : {
 
     },
@@ -305,16 +367,61 @@
     "Available Plates" : {
 
     },
+    "Avoid Exercise" : {
+
+    },
+    "Avoid Exercise…" : {
+
+    },
+    "Avoid This Exercise…" : {
+
+    },
+    "Avoid Without Replacing" : {
+
+    },
+    "Avoided Exercises" : {
+
+    },
+    "Balanced" : {
+
+    },
     "Bar" : {
+
+    },
+    "Barbells" : {
 
     },
     "Best Set Volume" : {
 
     },
+    "biceps" : {
+
+    },
+    "Bodyweight" : {
+
+    },
+    "Bodyweight exercises are always included. Some need a pull-up bar, and barbell or dumbbell exercises may need a bench." : {
+
+    },
     "Bodyweight Reps" : {
 
     },
+    "Build a Plan" : {
+
+    },
+    "Build Muscle" : {
+
+    },
+    "Builds glutes, shoulders and upper back. Ab exercises don’t shrink your waist." : {
+
+    },
+    "calves" : {
+
+    },
     "Can’t Open This File" : {
+
+    },
+    "Can’t Open This Plan" : {
 
     },
     "Cancel" : {
@@ -353,16 +460,28 @@
     "Chalk then saves what is waiting." : {
 
     },
+    "Chalk won’t suggest it again. You can undo this in Settings." : {
+
+    },
+    "Chalk won’t suggest this exercise." : {
+
+    },
     "Changes the set type and RPE" : {
 
     },
     "Changes Waiting" : {
 
     },
+    "Changes you made to this plan are lost, including weights set in its routines. Your workout history is kept." : {
+
+    },
     "Changing or deleting a workout in Chalk also updates it in Health." : {
 
     },
     "Check the spelling, or add it as your own exercise." : {
+
+    },
+    "chest" : {
 
     },
     "Chime" : {
@@ -378,6 +497,9 @@
 
     },
     "Choose a workout to see its sets." : {
+
+    },
+    "Choose Another…" : {
 
     },
     "Choose Exercise" : {
@@ -444,6 +566,9 @@
     "Dates" : {
 
     },
+    "Days per Week" : {
+
+    },
     "Decrease" : {
 
     },
@@ -463,6 +588,9 @@
 
     },
     "Delete Exercise" : {
+
+    },
+    "Delete Plan" : {
 
     },
     "Delete Routine" : {
@@ -486,7 +614,13 @@
     "Deleted Exercise" : {
 
     },
+    "Did that feel steady?" : {
+
+    },
     "Discard Changes" : {
+
+    },
+    "Discard Plan" : {
 
     },
     "Discard this workout?" : {
@@ -499,6 +633,9 @@
 
     },
     "Discard Your Changes?" : {
+
+    },
+    "Discard your plan?" : {
 
     },
     "Dismisses this message" : {
@@ -523,6 +660,9 @@
 
     },
     "Drop Set" : {
+
+    },
+    "Dumbbells" : {
 
     },
     "Duplicate" : {
@@ -573,6 +713,9 @@
     "Evening Workout" : {
 
     },
+    "Every muscle gets a fair share." : {
+
+    },
     "Every set is done" : {
 
     },
@@ -606,7 +749,19 @@
     "Exercises you hide are kept here so you can bring them back." : {
 
     },
+    "Experience" : {
+
+    },
+    "Experienced" : {
+
+    },
     "Export Sets as CSV" : {
+
+    },
+    "Extra work for chest, back and shoulders. Legs still get trained." : {
+
+    },
+    "Extra work for glutes and thighs. Everything else still gets trained." : {
 
     },
     "F" : {
@@ -642,13 +797,43 @@
     "Finished workouts as strength training, with their title, start and end. Chalk never estimates calories." : {
 
     },
+    "Focus" : {
+
+    },
     "free-exercise-db" : {
 
     },
     "Free, with no account." : {
 
     },
+    "front shoulders" : {
+
+    },
+    "Full Gym" : {
+
+    },
+    "General Fitness" : {
+
+    },
+    "Get Stronger" : {
+
+    },
+    "glutes" : {
+
+    },
+    "Glutes & Legs" : {
+
+    },
     "Go to Workout" : {
+
+    },
+    "Goal" : {
+
+    },
+    "Good Replacements" : {
+
+    },
+    "hamstrings" : {
 
     },
     "Health data is not available while the device is locked." : {
@@ -670,6 +855,9 @@
 
     },
     "Home" : {
+
+    },
+    "Hourglass" : {
 
     },
     "How to do it" : {
@@ -714,6 +902,9 @@
     "Its numbers will be lost." : {
 
     },
+    "Its routines are deleted too. Workouts you did with it are kept in your history." : {
+
+    },
     "Its sets and notes will be deleted." : {
 
     },
@@ -724,6 +915,9 @@
 
     },
     "Keep an eye on your most important exercises." : {
+
+    },
+    "Keep Both" : {
 
     },
     "Keep Editing" : {
@@ -756,6 +950,9 @@
     "Later Month" : {
 
     },
+    "lats" : {
+
+    },
     "Light" : {
 
     },
@@ -778,6 +975,12 @@
 
     },
     "Looking for Your Watch" : {
+
+    },
+    "Machines & Cables" : {
+
+    },
+    "Make New Plan" : {
 
     },
     "Makes Chalk match this file exactly. A copy of your current data is saved first, so you can go back." : {
@@ -813,6 +1016,9 @@
     "More" : {
 
     },
+    "More equipment would help." : {
+
+    },
     "Morning Workout" : {
 
     },
@@ -840,10 +1046,16 @@
     "Name" : {
 
     },
+    "New answers make a new plan." : {
+
+    },
     "New Custom Exercises" : {
 
     },
     "New Exercise" : {
+
+    },
+    "New Plan" : {
 
     },
     "New Record" : {
@@ -861,10 +1073,16 @@
     "New Routines" : {
 
     },
+    "New to lifting" : {
+
+    },
     "New Workouts" : {
 
     },
     "Next" : {
+
+    },
+    "Next: %@" : {
 
     },
     "Night" : {
@@ -874,6 +1092,9 @@
 
     },
     "No Apple Watch Paired" : {
+
+    },
+    "No Avoided Exercises" : {
 
     },
     "No Bar" : {
@@ -936,6 +1157,9 @@
     "Not in Health yet: %lld. This includes imported workouts." : {
 
     },
+    "Not Quite" : {
+
+    },
     "Not Saved" : {
 
     },
@@ -966,13 +1190,16 @@
     "One file with all your workouts, routines, custom exercises and exercise settings. Keep it somewhere safe, such as iCloud Drive." : {
 
     },
+    "One notch on the weight stack." : {
+
+    },
     "One session so far. The line starts with your next one." : {
 
     },
     "Only exercises that record the same kind of numbers are listed." : {
 
     },
-    "Open a Chalk or Iron backup, or a CSV file exported from Strong or Hevy. You’ll see what’s inside before anything changes." : {
+    "Open a Chalk or Iron backup, a plan someone sent you, or a CSV file exported from Strong or Hevy. You’ll see what’s inside before anything changes." : {
 
     },
     "Open Settings" : {
@@ -982,6 +1209,9 @@
 
     },
     "Opens set options" : {
+
+    },
+    "Opens the plan" : {
 
     },
     "Opens the workout" : {
@@ -1012,6 +1242,18 @@
 
     },
     "Pinned Exercises" : {
+
+    },
+    "Plan" : {
+
+    },
+    "Plan Added" : {
+
+    },
+    "Plan Name" : {
+
+    },
+    "Plan Updated" : {
 
     },
     "Plate Calculator" : {
@@ -1047,6 +1289,12 @@
     "Put each step on its own line." : {
 
     },
+    "quads" : {
+
+    },
+    "Quick Choices" : {
+
+    },
     "Range" : {
 
     },
@@ -1068,6 +1316,9 @@
     "Records" : {
 
     },
+    "Remove" : {
+
+    },
     "Remove %@" : {
 
     },
@@ -1086,6 +1337,12 @@
     "Remove from Superset" : {
 
     },
+    "Rename" : {
+
+    },
+    "Rename Plan" : {
+
+    },
     "Reorder Exercises" : {
 
     },
@@ -1101,6 +1358,12 @@
     "Repeated workouts" : {
 
     },
+    "Replace" : {
+
+    },
+    "Replace “%@”?" : {
+
+    },
     "Replace all data in Chalk?" : {
 
     },
@@ -1108,6 +1371,15 @@
 
     },
     "Replace Everything" : {
+
+    },
+    "Replace Plan" : {
+
+    },
+    "Replace your changes?" : {
+
+    },
+    "Replacement" : {
 
     },
     "Report a Problem" : {
@@ -1161,6 +1433,9 @@
     "Save Past Workouts" : {
 
     },
+    "Save Plan" : {
+
+    },
     "Save the exercises and sets you do often, then start them with one tap." : {
 
     },
@@ -1207,6 +1482,12 @@
     "Seconds" : {
 
     },
+    "Send Plan File" : {
+
+    },
+    "Send this plan to someone who has Chalk. They get its days, exercises, sets and reps." : {
+
+    },
     "Set" : {
 
     },
@@ -1238,6 +1519,12 @@
     "Sets" : {
 
     },
+    "Sets and reps stay the same." : {
+
+    },
+    "Sets and reps stay the same. Weights start empty." : {
+
+    },
     "Sets with no numbers" : {
 
     },
@@ -1247,10 +1534,28 @@
     "Settings" : {
 
     },
+    "Share Plan" : {
+
+    },
+    "Shared Plan" : {
+
+    },
+    "Sharp pain is a reason to stop and see a professional." : {
+
+    },
+    "Show Plan" : {
+
+    },
     "Shows exercise details" : {
 
     },
+    "Shows options" : {
+
+    },
     "Shows the exercises" : {
+
+    },
+    "side shoulders" : {
 
     },
     "Skip" : {
@@ -1317,6 +1622,15 @@
     "Superset with Next" : {
 
     },
+    "Swap" : {
+
+    },
+    "Swap Exercise" : {
+
+    },
+    "Swapping changes every workout in this plan." : {
+
+    },
     "Swipe right on an exercise to add it to your favorites." : {
 
     },
@@ -1341,10 +1655,25 @@
     "The icon on Apple Watch is always cobalt." : {
 
     },
+    "The jump from one dumbbell to the next." : {
+
+    },
+    "The notes you wrote in this plan and its exercises are included." : {
+
+    },
+    "The replacement is used in every plan with this exercise. Weights start empty." : {
+
+    },
+    "The replacement takes its place." : {
+
+    },
     "The rest of the file is imported. To include these lines, cancel and correct them in the file first. Importing again never changes workouts already in Chalk." : {
 
     },
     "The routine couldn’t be saved. Check that your device has free storage, then try again." : {
+
+    },
+    "The smallest plates on both sides, added together." : {
 
     },
     "Then come back and turn on Save Workouts." : {
@@ -1359,6 +1688,9 @@
     "This device has no Apple Health data. Your workouts are still saved in Chalk." : {
 
     },
+    "This Exercise" : {
+
+    },
     "This exercise is hidden from the exercise list." : {
 
     },
@@ -1369,6 +1701,12 @@
 
     },
     "This only changes how weights are shown. The weights you have logged stay the same." : {
+
+    },
+    "This plan has ^[%lld exercise](inflect: true) you avoid. You can swap after adding it." : {
+
+    },
+    "This plan has no exercises to send yet." : {
 
     },
     "This takes a moment." : {
@@ -1407,6 +1745,9 @@
     "Train this week to start a streak" : {
 
     },
+    "triceps" : {
+
+    },
     "Try Again" : {
 
     },
@@ -1423,6 +1764,15 @@
 
     },
     "Units" : {
+
+    },
+    "Up Next" : {
+
+    },
+    "upper back" : {
+
+    },
+    "Upper Body" : {
 
     },
     "Use an Existing Exercise" : {
@@ -1471,10 +1821,16 @@
     "Weight in %@" : {
 
     },
+    "Weight Steps" : {
+
+    },
     "Weight Unit" : {
 
     },
     "Weights Are In" : {
+
+    },
+    "Weights aren’t included. You’ll find your starting weights in the first workout." : {
 
     },
     "Welcome to Chalk" : {
@@ -1499,6 +1855,9 @@
 
     },
     "Workout Deleted" : {
+
+    },
+    "Workout Length" : {
 
     },
     "Workout in Progress" : {
@@ -1528,6 +1887,9 @@
     "Workouts recorded with your watch are saved to Apple Health with heart rate and energy." : {
 
     },
+    "Workouts take turns. You can start any of them." : {
+
+    },
     "Workouts you did with it stay in your history." : {
 
     },
@@ -1535,6 +1897,15 @@
 
     },
     "Workouts you logged with it keep their sets." : {
+
+    },
+    "Yes" : {
+
+    },
+    "You already have this plan as “%@”. Replace it, or keep both." : {
+
+    },
+    "You avoid this exercise" : {
 
     },
     "You can change this at any time in Settings." : {
@@ -1549,7 +1920,13 @@
     "Your filters may be hiding it." : {
 
     },
+    "Your Plan" : {
+
+    },
     "Your watch shows the workout from your iPhone, lets you complete sets and measures your heart rate. Its app opens when you start a workout." : {
+
+    },
+    "Your weights and history are not included." : {
 
     },
     "Your workouts are stored on this device." : {

@@ -110,6 +110,12 @@ public actor TransferStore {
             let routineIDs = Set(try context.fetch(FetchDescriptor<Routine>()).map(\.id))
             let customIDs = Set(try context.fetch(FetchDescriptor<CustomExercise>()).map(\.exerciseID))
             let preferenceIDs = Set(try context.fetch(FetchDescriptor<ExercisePreference>()).map(\.exerciseID))
+            let planIDs = Set(try context.fetch(FetchDescriptor<TrainingPlan>()).map(\.id))
+            let avoidedIDs = Set(try context.fetch(FetchDescriptor<AvoidedExercise>()).map(\.exerciseID))
+            let answeredIDs = Set(try context.fetch(FetchDescriptor<SteadinessAnswer>()).map(\.workoutExerciseID))
+            added.plans.removeAll { planIDs.contains($0.id) }
+            added.avoidedExercises.removeAll { avoidedIDs.contains($0.exerciseID) }
+            added.steadinessAnswers.removeAll { answeredIDs.contains($0.workoutExerciseID) }
             added.workouts.removeAll { known.ids.contains($0.id) || ($0.importID.map(known.importIDs.contains) ?? false) }
             added.routines.removeAll { routineIDs.contains($0.id) }
             added.customExercises.removeAll { customIDs.contains($0.exerciseID) }
@@ -122,6 +128,9 @@ public actor TransferStore {
         added.routines.forEach { $0.insert(into: context) }
         added.customExercises.forEach { $0.insert(into: context) }
         added.exercisePreferences.forEach { $0.insert(into: context) }
+        added.plans.forEach { $0.insert(into: context) }
+        added.avoidedExercises.forEach { $0.insert(into: context) }
+        added.steadinessAnswers.forEach { $0.insert(into: context) }
         try beforeSave()
         try context.save()
 
@@ -137,6 +146,9 @@ public actor TransferStore {
         try context.fetch(FetchDescriptor<Routine>()).forEach(context.delete)
         try context.fetch(FetchDescriptor<CustomExercise>()).forEach(context.delete)
         try context.fetch(FetchDescriptor<ExercisePreference>()).forEach(context.delete)
+        try context.fetch(FetchDescriptor<TrainingPlan>()).forEach(context.delete)
+        try context.fetch(FetchDescriptor<AvoidedExercise>()).forEach(context.delete)
+        try context.fetch(FetchDescriptor<SteadinessAnswer>()).forEach(context.delete)
     }
 
     private struct KnownWorkouts {

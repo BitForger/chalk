@@ -25,6 +25,7 @@ struct WorkoutStartView: View {
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
             }
+            PlanListSection(onStart: onStartRoutine)
             RoutineListSection(onStart: onStartRoutine)
         }
         .navigationTitle("Workout")

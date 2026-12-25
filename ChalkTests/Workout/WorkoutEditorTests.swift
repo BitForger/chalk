@@ -273,4 +273,116 @@ import Testing
         #expect(positions() == [-1, -1, -1])
         #expect(workout.orderedExercises.allSatisfy { $0.supersetID == nil })
     }
+
+    // MARK: Plans
+
+    private let squatID = "Barbell_Squat"
+
+    /// Starts a day of a plan whose squat was last done for `reps` at `weight`, and an editor for it.
+    private func planEditor(
+        weight: Double = 60, reps: Int = 10, routineWeight: Double? = nil
+    ) throws -> (WorkoutEditor, WorkoutExercise) {
+        _ = editor.discard()
+        app.settings.weightUnit = .kilograms
+        let context = app.container.mainContext
+        let plans = PlanStore(context: context)
+        let day = PlanProposal.Day(
+            name: "A", exercises: [.init(exerciseID: squatID, sets: 3, repsLower: 6, repsUpper: 10)])
+        let plan = try plans.create(PlanProposal(name: "Plan", request: PlanRequest(), days: [day])) { $0 }
+        let routine = try plans.routines(of: plan)[0]
+        for set in routine.orderedExercises[0].orderedSets { set.weightKilograms = routineWeight }
+        let earlier = Workout(title: "A", startedAt: .now - 86_400, endedAt: .now - 80_000)
+        earlier.routineID = routine.id
+        context.insert(earlier)
+        let done = WorkoutExercise(exerciseID: squatID, exerciseName: "Squat")
+        earlier.append(done)
+        for index in 0..<3 {
+            let set = WorkoutSet(sortIndex: index, weightKilograms: weight, reps: reps, completedAt: .now - 82_000)
+            (set.targetRepsLower, set.targetRepsUpper) = (6, 10)
+            done.append(set)
+        }
+        try context.save()
+        let workout = try app.session.start(routine)
+        let editor = WorkoutEditor(
+            workout: workout, session: app.session, library: app.library, settings: app.settings, restTimer: restTimer)
+        editor.loadHistory()
+        return (editor, workout.orderedExercises[0])
+    }
+
+    @Test func thePlanSuggestsWithoutWritingAnything() throws {
+        let (editor, exercise) = try planEditor()
+        let set = exercise.orderedSets[0]
+        #expect(editor.suggestion(for: .weight, in: set) == 62.5)
+        #expect(editor.suggestion(for: .reps, in: set) == 6)
+        #expect(editor.previousSet(for: set, in: exercise)?[.weight] == 60)
+        #expect(set.weightKilograms == nil && set.reps == nil)
+        _ = editor.toggle(set, in: exercise)
+        #expect(set.weightKilograms == 62.5 && set.reps == 6)
+        let routine = try #require(try RoutineStore(context: app.container.mainContext).all().first)
+        #expect(routine.orderedExercises[0].orderedSets.allSatisfy { $0.weightKilograms == nil })
+    }
+
+    @Test func aLoggedWeightCarriesToTheFollowingSets() throws {
+        let (editor, exercise) = try planEditor()
+        let sets = exercise.orderedSets
+        editor.type("55", in: .set(sets[0].id, .weight))
+        _ = editor.toggle(sets[0], in: exercise)
+        #expect(editor.suggestion(for: .weight, in: sets[1]) == 55)
+        #expect(editor.suggestion(for: .weight, in: sets[2]) == 55)
+    }
+
+    @Test func warmUpsGetNoPlanAdvice() throws {
+        let (editor, exercise) = try planEditor()
+        let set = exercise.orderedSets[0]
+        editor.setKind(.warmUp, of: set)
+        #expect(editor.suggestion(for: .weight, in: set) == nil)
+        #expect(editor.suggestion(for: .reps, in: set) == 6)
+    }
+
+    @Test func aWeightStoredInTheRoutineWins() throws {
+        let (editor, exercise) = try planEditor(routineWeight: 40)
+        let set = exercise.orderedSets[0]
+        _ = editor.toggle(set, in: exercise)
+        #expect(set.weightKilograms == 40)
+    }
+
+    @Test func otherWorkoutsSuggestLastTime() throws {
+        try logEarlier(squatID, weight: 80, reps: 10)
+        let exercise = try add(squatID)
+        try app.session.edit(workout) { _ in
+            (exercise.orderedSets[0].targetRepsLower, exercise.orderedSets[0].targetRepsUpper) = (6, 10)
+        }
+        editor.loadHistory()
+        #expect(editor.readings.isEmpty)
+        #expect(editor.suggestion(for: .weight, in: exercise.orderedSets[0]) == 80)
+        #expect(editor.suggestion(for: .reps, in: exercise.orderedSets[0]) == 10)
+    }
+
+    @Test func theSteadyAnswerIsSavedChangedAndForgottenWithAnUntickedSet() throws {
+        let (editor, exercise) = try planEditor()
+        for set in exercise.orderedSets {
+            #expect(!editor.asksIfSteady(exercise))
+            editor.type("10", in: .set(set.id, .reps))
+            _ = editor.toggle(set, in: exercise)
+        }
+        #expect(editor.asksIfSteady(exercise))
+        let history = WorkoutHistory(context: ModelContext(app.container))
+        editor.setSteady(true, for: exercise)
+        editor.setSteady(false, for: exercise)
+        #expect(editor.steady[exercise.id] == false)
+        #expect(try history.steadiness(for: [exercise.id]) == [exercise.id: false])
+        _ = editor.toggle(exercise.orderedSets[2], in: exercise)
+        #expect(!editor.asksIfSteady(exercise))
+        #expect(editor.steady.isEmpty)
+        #expect(try WorkoutHistory(context: ModelContext(app.container)).steadiness(for: [exercise.id]).isEmpty)
+    }
+
+    @Test func swappingRefreshesHistoryAndAdvice() throws {
+        let (editor, exercise) = try planEditor()
+        let curl = try #require(app.library.definition(for: "Barbell_Curl"))
+        editor.replaceExercise(exercise.id, with: curl)
+        #expect(exercise.exerciseID == curl.id)
+        #expect(editor.readings[exercise.id]?.suggestion.reason == .findStartingWeight)
+        #expect(editor.previousSet(for: exercise.orderedSets[0], in: exercise) == nil)
+    }
 }
