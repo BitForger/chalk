@@ -1,5 +1,6 @@
 #if DEBUG
 import ChalkCore
+import ChalkPlanFormat
 import Foundation
 
 /// For UI tests, which cannot pick a file. `-open-plan-sample` opens a received plan the way Files would,
@@ -17,8 +18,8 @@ enum PlanSample {
             if arguments.contains("-have-plan-sample") {
                 try PlanImporter(context: model.container.mainContext, library: model.library).add(file)
             }
-            let url = URL.temporaryDirectory.appending(path: PlanFile.fileName(for: file.name))
-            try file.encoded().write(to: url)
+            let url = URL.temporaryDirectory.appending(path: OpenSetPlan.fileName(for: file.name))
+            try OpenSetPlan.encode(file).write(to: url)
             presenter.file = ChosenFile(url: url)
         } catch {
             assertionFailure("\(error)")

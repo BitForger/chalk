@@ -131,8 +131,8 @@
   "Push-Ups_-_Close_Triceps_Position": {
     "frame": [-49, -4, 110, 48], "elbow": -1, "knee": 0,
     "poses": [
-      {"hip": [4.7, 22.4], "torso": 71, "head": 80, "hand": [31, 1.8], "foot": [-40, 7], "toe": 135},
-      {"hip": [7.3, 9.6], "torso": 87, "head": 80, "hand": [31, 1.8], "foot": [-40, 7], "toe": 135}
+      {"hip": [4.7, 22.4], "torso": 71, "head": 80, "hand": [28.5, 1.8], "foot": [-40, 7], "toe": 135, "upper": 0.97},
+      {"hip": [7.3, 9.6], "torso": 87, "head": 80, "hand": [28.5, 1.8], "foot": [-40, 7], "toe": 135, "upper": 0.77}
     ]
   },
   "Triceps_Pushdown_-_Rope_Attachment": {

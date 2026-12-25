@@ -1,8 +1,11 @@
 import ChalkCore
+import ChalkPlanFormat
 import SwiftData
 import UniformTypeIdentifiers
 
 extension UTType {
+    nonisolated static let workoutPlan = UTType(exportedAs: "dev.bitforger.chalk.workoutplan")
+    /// What Chalk sent before `.workoutplan`. Those files still open.
     nonisolated static let chalkPlan = UTType(exportedAs: "dev.bitforger.chalk.plan")
 }
 
@@ -24,11 +27,11 @@ nonisolated struct SharedPlan {
         // The plan can be deleted in another window.
         guard let plan = try PlanStore(context: context).all().first(where: { $0.id == id })
         else { throw MissingPlan() }
-        return try await Self.write(PlanFile(plan: plan, context: context), named: PlanFile.fileName(for: plan.name))
+        return try await Self.write(PlanFile(plan: plan, context: context), named: OpenSetPlan.fileName(for: plan.name))
     }
 
     @concurrent private static func write(_ file: PlanFile, named name: String) async throws -> URL {
-        let data = try file.encoded()
+        let data = try OpenSetPlan.encode(file)
         let shared = URL.temporaryDirectory.appending(path: "SharedPlans", directoryHint: .isDirectory)
         removeOldFiles(in: shared)
         let folder = shared.appending(path: UUID().uuidString, directoryHint: .isDirectory)
