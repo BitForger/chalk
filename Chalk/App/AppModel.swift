@@ -54,6 +54,7 @@ final class AppModel {
     /// `-in-memory` starts empty and saves nothing, `-sample-data` fills an empty store,
     /// `-sample-plan` adds a plan with a workout already done,
     /// `-skip-onboarding` goes straight to the app,
+    /// `-figure-gallery` shows every exercise figure instead of the app (see `ChalkApp`),
     /// `-cycle-sample period` or `soon`, with `-in-memory`, turns cycle suggestions on with made-up data.
     static func launch() throws -> AppModel {
         #if DEBUG

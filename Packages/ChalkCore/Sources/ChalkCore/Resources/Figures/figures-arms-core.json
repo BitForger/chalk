@@ -164,10 +164,10 @@
     ]
   },
   "Barbell_Ab_Rollout_-_On_Knees": {
-    "frame": [-56, -4, 122, 54], "elbow": 0, "knee": 1,
+    "frame": [-56, -4, 122, 54], "elbow": 0, "knee": 1, "turn": ["hand", "handFar"],
     "poses": [
-      {"hip": [-18, 27], "torso": 55, "chest": 68, "head": 90, "hand": [7, 9.5], "foot": [-43.5, 4], "toe": -90},
-      {"hip": [-4, 21], "torso": 74, "chest": 76, "head": 90, "hand": [48, 9.5], "foot": [-43.5, 4], "toe": -90}
+      {"hip": [-18, 27], "torso": 55, "chest": 68, "head": 90, "hand": [8, 10.3], "foot": [-43.5, 4], "toe": -90},
+      {"hip": [-4, 21], "torso": 74, "chest": 76, "head": 90, "hand": [48, 10.3], "foot": [-43.5, 4], "toe": -90}
     ],
     "props": [
       {"plate": "hand", "radius": 8, "layer": "middle"}
