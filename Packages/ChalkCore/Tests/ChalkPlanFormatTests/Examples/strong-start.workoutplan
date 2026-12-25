@@ -1,0 +1,215 @@
+# Workout plan in OpenSet 1.4, written as YAML. Guide: https://github.com/BitForger/openset-yaml
+openset_version: "1.4"
+type: program
+id: 00000000-0000-0000-0000-000000000002
+name: Strong Start
+x_extensions:
+  - x_exercises
+  - x_set_type
+phases:
+  - name: Strong Start
+    workouts:
+      - name: Lower Body
+        note: Warm up for five minutes first.
+        library:
+          id: free-exercise-db
+        blocks:
+          - series:
+              - execution_mode: SEQUENTIAL
+                exercises:
+                  - exercise_id: Barbell_Squat
+                    note: Go as low as is comfortable.
+                    sets:
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: fixed
+                          value: 8
+                        x_set_type:
+                          type: fixed
+                          value: warm_up
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: fixed
+                          value: 5
+                        x_set_type:
+                          type: fixed
+                          value: warm_up
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: range
+                          min: 6
+                          max: 10
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: range
+                          min: 6
+                          max: 10
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: range
+                          min: 6
+                          max: 10
+                  - exercise_id: Romanian_Deadlift
+                    sets:
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: range
+                          min: 8
+                          max: 12
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: range
+                          min: 8
+                          max: 12
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: range
+                          min: 8
+                          max: 12
+                  - exercise_id: Plank
+                    sets:
+                      - dimensions:
+                          - duration
+                        duration:
+                          type: fixed
+                          value: 45
+                          unit: s
+                      - dimensions:
+                          - duration
+                        duration:
+                          type: fixed
+                          value: 45
+                          unit: s
+      - name: Upper Body
+        library:
+          id: free-exercise-db
+        blocks:
+          - series:
+              - execution_mode: SUPERSET
+                exercises:
+                  - exercise_id: Barbell_Bench_Press_-_Medium_Grip
+                    sets:
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: fixed
+                          value: 8
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: fixed
+                          value: 8
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: fixed
+                          value: 8
+                  - exercise_id: Bent_Over_Barbell_Row
+                    sets:
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: range
+                          min: 8
+                          max: 12
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: range
+                          min: 8
+                          max: 12
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: range
+                          min: 8
+                          max: 12
+              - execution_mode: SEQUENTIAL
+                exercises:
+                  - exercise_id: Dumbbell_Bicep_Curl
+                    sets:
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: range
+                          min: 10
+                          max: 15
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: range
+                          min: 10
+                          max: 15
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: min
+                          value: 1
+                        x_set_type:
+                          type: fixed
+                          value: drop
+      - name: Conditioning
+        library:
+          id: free-exercise-db
+        blocks:
+          - series:
+              - execution_mode: SEQUENTIAL
+                exercises:
+                  - exercise_id: custom.00000000-0000-0000-0000-000000000001
+                    note: Walk back slowly between pushes.
+                    sets:
+                      - dimensions:
+                          - distance
+                        distance:
+                          type: fixed
+                          value: 40
+                          unit: m
+                      - dimensions:
+                          - distance
+                        distance:
+                          type: fixed
+                          value: 40
+                          unit: m
+                      - dimensions:
+                          - distance
+                        distance:
+                          type: fixed
+                          value: 40
+                          unit: m
+                      - dimensions:
+                          - distance
+                        distance:
+                          type: fixed
+                          value: 40
+                          unit: m
+x_exercises:
+  - id: Barbell_Squat
+    name: Barbell Squat
+  - id: Romanian_Deadlift
+    name: Romanian Deadlift
+  - id: Plank
+    name: Plank
+  - id: Barbell_Bench_Press_-_Medium_Grip
+    name: Barbell Bench Press - Medium Grip
+  - id: Bent_Over_Barbell_Row
+    name: Bent Over Barbell Row
+  - id: Dumbbell_Bicep_Curl
+    name: Dumbbell Bicep Curl
+  - id: custom.00000000-0000-0000-0000-000000000001
+    name: Sled Push
+    instructions: Stay low and take short steps.
+    primary_muscles:
+      - quadriceps
+    secondary_muscles:
+      - glutes
+      - calves
+    equipment: other
+    tracking: distanceAndDuration

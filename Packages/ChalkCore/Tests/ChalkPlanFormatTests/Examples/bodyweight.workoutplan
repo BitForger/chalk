@@ -1,0 +1,159 @@
+# Workout plan in OpenSet 1.4, written as YAML. Guide: https://github.com/BitForger/openset-yaml
+openset_version: "1.4"
+type: program
+id: 7b6f0c52-3f0e-4c3a-9d55-0f7a2b1c4d02
+name: No Equipment
+x_extensions:
+  - x_exercises
+  - x_set_type
+phases:
+  - name: No Equipment
+    workouts:
+      - name: Push and Core
+        library:
+          id: free-exercise-db
+        blocks:
+          - series:
+              - execution_mode: SEQUENTIAL
+                exercises:
+                  - exercise_id: Pushups
+                    note: Put your knees down if you need to.
+                    sets:
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: range
+                          min: 8
+                          max: 15
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: range
+                          min: 8
+                          max: 15
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: min
+                          value: 1
+                        x_set_type:
+                          type: fixed
+                          value: failure
+                  - exercise_id: Plank
+                    sets:
+                      - dimensions:
+                          - duration
+                        duration:
+                          type: range
+                          min: 30
+                          max: 60
+                          unit: s
+                      - dimensions:
+                          - duration
+                        duration:
+                          type: range
+                          min: 30
+                          max: 60
+                          unit: s
+                      - dimensions:
+                          - duration
+                        duration:
+                          type: range
+                          min: 30
+                          max: 60
+                          unit: s
+                  - exercise_id: Side_Bridge
+                    note: Hold each side for the whole time.
+                    sets:
+                      - dimensions:
+                          - duration
+                        duration:
+                          type: fixed
+                          value: 30
+                          unit: s
+                      - dimensions:
+                          - duration
+                        duration:
+                          type: fixed
+                          value: 30
+                          unit: s
+      - name: Legs and Back
+        library:
+          id: free-exercise-db
+        blocks:
+          - series:
+              - execution_mode: SEQUENTIAL
+                exercises:
+                  - exercise_id: Bodyweight_Squat
+                    sets:
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: range
+                          min: 15
+                          max: 20
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: range
+                          min: 15
+                          max: 20
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: range
+                          min: 15
+                          max: 20
+                  - exercise_id: Butt_Lift_Bridge
+                    sets:
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: range
+                          min: 12
+                          max: 15
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: range
+                          min: 12
+                          max: 15
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: range
+                          min: 12
+                          max: 15
+                  - exercise_id: Superman
+                    sets:
+                      - dimensions:
+                          - duration
+                        duration:
+                          type: fixed
+                          value: 20
+                          unit: s
+                      - dimensions:
+                          - duration
+                        duration:
+                          type: fixed
+                          value: 20
+                          unit: s
+                      - dimensions:
+                          - duration
+                        duration:
+                          type: fixed
+                          value: 20
+                          unit: s
+x_exercises:
+  - id: Pushups
+    name: Pushups
+  - id: Plank
+    name: Plank
+  - id: Side_Bridge
+    name: Side Bridge
+  - id: Bodyweight_Squat
+    name: Bodyweight Squat
+  - id: Butt_Lift_Bridge
+    name: Butt Lift (Bridge)
+  - id: Superman
+    name: Superman

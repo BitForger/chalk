@@ -9,6 +9,7 @@ Positioning: "A free workout tracker for your first set or your thousandth. Quic
 ## Layout
 
 - `Packages/ChalkCore`: models, exercise catalog, calculations, session store. No UI. Runs on macOS for fast tests.
+- `Packages/ChalkCore` also holds `ChalkPlanFormat`: plans as OpenSet YAML. Its own target, so the watch app and widgets don't carry Yams.
 - `Chalk/App`: launch, `AppModel` (creates and connects everything), tabs.
 - `Chalk/Features/<Name>`: one folder per feature. `Chalk/Services/<Name>`: things that outlive a screen.
 - `Chalk/Shared`: small helpers used by several features.
@@ -19,7 +20,7 @@ Folders are synchronized with Xcode: adding a file never needs a project file ch
 ## Rules
 
 - Swift 6 language mode, no concurrency warnings. The app is main-actor by default; `ChalkCore` is not.
-- `@Observable`, async/await, SwiftUI, Swift Testing. XCTest only for UI tests. No third-party packages.
+- `@Observable`, async/await, SwiftUI, Swift Testing. XCTest only for UI tests. A new third-party package needs the user’s approval: ask first, and say why. Yams is used only by `ChalkPlanFormat`.
 - Support iOS 18. Put newer APIs behind `if #available`.
 - Change workouts only through `WorkoutSessionStore`, and exercises or their preferences only through `ExerciseLibrary`. Both save at once. If saving fails the change stays in memory, `SaveError` is thrown, and the next save includes it. Show errors with `.errorAlert`; never hide a failed save with `try?`.
 - Never call `ModelContext.rollback()` on the shared context. On iOS 18 it leaves wrong values in loaded models and can crash. Edit forms work on plain value drafts and write once. Bulk work uses its own context.
