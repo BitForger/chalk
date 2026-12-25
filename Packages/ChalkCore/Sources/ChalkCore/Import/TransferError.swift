@@ -13,6 +13,8 @@ public enum TransferError: LocalizedError, Equatable {
     case safetyCopyFailed
     case planTooLarge
     case newerPlan
+    /// A mistake in a plan written as YAML, which people edit by hand.
+    case unreadablePlanLine(Int)
 
     public var errorDescription: String? {
         switch self {
@@ -36,6 +38,8 @@ public enum TransferError: LocalizedError, Equatable {
             String(localized: "This plan is too big for a plan file.", bundle: .module)
         case .newerPlan:
             String(localized: "This plan comes from a newer version of Chalk. Update Chalk and try again.", bundle: .module)
+        case .unreadablePlanLine(let line):
+            String(localized: "Line \(line) of this plan can’t be read. Check its spacing and colons. Nothing was changed.", bundle: .module)
         }
     }
 }

@@ -1,0 +1,168 @@
+# Workout plan in OpenSet 1.4, written as YAML. Guide: https://github.com/BitForger/openset-yaml
+openset_version: "1.4"
+type: program
+id: 7b6f0c52-3f0e-4c3a-9d55-0f7a2b1c4d03
+name: Engine Builder
+x_extensions:
+  - x_exercises
+  - x_set_type
+phases:
+  - name: Engine Builder
+    workouts:
+      - name: Row and Circuit
+        note: Keep a pace you could talk at.
+        library:
+          id: free-exercise-db
+        blocks:
+          - series:
+              - execution_mode: SEQUENTIAL
+                exercises:
+                  - exercise_id: Rowing_Stationary
+                    sets:
+                      - dimensions:
+                          - distance
+                        distance:
+                          type: fixed
+                          value: 500
+                          unit: m
+                        x_set_type:
+                          type: fixed
+                          value: warm_up
+              - execution_mode: CIRCUIT
+                exercises:
+                  - exercise_id: One-Arm_Kettlebell_Swings
+                    sets:
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: fixed
+                          value: 15
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: fixed
+                          value: 15
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: fixed
+                          value: 15
+                  - exercise_id: Pushups
+                    sets:
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: range
+                          min: 8
+                          max: 12
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: range
+                          min: 8
+                          max: 12
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: range
+                          min: 8
+                          max: 12
+                  - exercise_id: Mountain_Climbers
+                    sets:
+                      - dimensions:
+                          - duration
+                        duration:
+                          type: fixed
+                          value: 30
+                          unit: s
+                      - dimensions:
+                          - duration
+                        duration:
+                          type: fixed
+                          value: 30
+                          unit: s
+                      - dimensions:
+                          - duration
+                        duration:
+                          type: fixed
+                          value: 30
+                          unit: s
+              - execution_mode: SEQUENTIAL
+                exercises:
+                  - exercise_id: Farmers_Walk
+                    sets:
+                      - dimensions:
+                          - distance
+                        distance:
+                          type: range
+                          min: 30
+                          max: 50
+                          unit: m
+                      - dimensions:
+                          - distance
+                        distance:
+                          type: range
+                          min: 30
+                          max: 50
+                          unit: m
+                      - dimensions:
+                          - distance
+                        distance:
+                          type: range
+                          min: 30
+                          max: 50
+                          unit: m
+      - name: Run
+        library:
+          id: free-exercise-db
+        blocks:
+          - series:
+              - execution_mode: SEQUENTIAL
+                exercises:
+                  - exercise_id: Running_Treadmill
+                    sets:
+                      - dimensions:
+                          - duration
+                        duration:
+                          type: range
+                          min: 300
+                          max: 600
+                          unit: s
+                        x_set_type:
+                          type: fixed
+                          value: warm_up
+                      - dimensions:
+                          - distance
+                          - duration
+                        distance:
+                          type: fixed
+                          value: 1000
+                          unit: m
+                        duration:
+                          type: fixed
+                          value: 360
+                          unit: s
+                      - dimensions:
+                          - distance
+                          - duration
+                        distance:
+                          type: fixed
+                          value: 1000
+                          unit: m
+                        duration:
+                          type: fixed
+                          value: 360
+                          unit: s
+x_exercises:
+  - id: Rowing_Stationary
+    name: Rowing, Stationary
+  - id: One-Arm_Kettlebell_Swings
+    name: One-Arm Kettlebell Swings
+  - id: Pushups
+    name: Pushups
+  - id: Mountain_Climbers
+    name: Mountain Climbers
+  - id: Farmers_Walk
+    name: Farmer's Walk
+  - id: Running_Treadmill
+    name: Running, Treadmill
