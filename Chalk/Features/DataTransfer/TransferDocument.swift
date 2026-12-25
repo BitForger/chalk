@@ -45,7 +45,8 @@ enum TransferFileLoader {
         at url: URL, languages: [String] = Locale.preferredLanguages
     ) async -> Result<PlanFile, any Error>? {
         let ending = url.pathExtension.lowercased()
-        let isNamedPlan = ending == OpenSetPlan.fileExtension || ending == PlanFile.fileExtension
+        // Nothing else Chalk opens is YAML, so such a file is meant as a plan.
+        let isNamedPlan = [OpenSetPlan.fileExtension, PlanFile.fileExtension, "yaml", "yml"].contains(ending)
         let data: Data
         do {
             data = try await self.data(at: url)

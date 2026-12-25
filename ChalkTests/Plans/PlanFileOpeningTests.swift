@@ -119,11 +119,10 @@ struct PlanFileOpeningTests {
         #expect(file.days.first?.exercises.first?.exerciseID == "Barbell_Squat")
     }
 
-    @Test(arguments: ["Export.csv", "Settings.yaml", "Data.json", "Notes.txt"])
+    @Test(arguments: ["Export.csv", "Data.json", "Notes.txt"])
     func otherFilesAreNotPlans(name: String) async throws {
         let contents = switch name {
         case "Export.csv": "Date,Workout Name,Exercise Name\n2026-01-01,openset_version,type: program\n"
-        case "Settings.yaml": "theme: dark\ntype: program\n"
         case "Data.json": "{\"workouts\": []}"
         default: "Buy chalk."
         }
@@ -154,8 +153,9 @@ struct PlanFileOpeningTests {
         #expect(try await error(Data("just words".utf8), as: "Words.workoutplan") == .unknownFile)
         let huge = Data(repeating: UInt8(ascii: "#"), count: PlanFile.Limit.bytes + 1)
         #expect(try await error(huge, as: "Huge.workoutplan") == .planTooLarge)
+        #expect(try await error(Data("theme: dark\ntype: program\n".utf8), as: "Settings.yaml") == .unknownFile)
         // Without the ending, nothing says it was meant as a plan.
-        #expect(try await open(Data([0xFF, 0xFE, 0x00, 0x81]), as: "Noise.yaml") == nil)
+        #expect(try await open(Data([0xFF, 0xFE, 0x00, 0x81]), as: "Noise.txt") == nil)
     }
 
     @Test func aFileThatCannotBeReadSaysSoOnlyIfNamedAsAPlan() async {

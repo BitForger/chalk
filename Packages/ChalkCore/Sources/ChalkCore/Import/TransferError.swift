@@ -39,7 +39,7 @@ public enum TransferError: LocalizedError, Equatable {
         case .newerPlan:
             String(localized: "This plan comes from a newer version of Chalk. Update Chalk and try again.", bundle: .module)
         case .unreadablePlanLine(let line):
-            String(localized: "Line \(line) of this plan can’t be read. Check its spacing and colons. Nothing was changed.", bundle: .module)
+            String(localized: "Line \(line) of this plan can’t be read. Check its spacing, colons and quotation marks. Nothing was changed.", bundle: .module)
         }
     }
 }
