@@ -41,7 +41,7 @@ struct MuscleMapView: View {
         .accessibilityElement()
         .accessibilityAddTraits(.isImage)
         .accessibilityLabel("Muscles trained")
-        .accessibilityValue(spoken.isEmpty ? String(localized: "No sets to count yet") : spoken)
+        .accessibilityValue(spoken.isEmpty ? String(localized: "No muscles to show yet") : spoken)
     }
 }
 

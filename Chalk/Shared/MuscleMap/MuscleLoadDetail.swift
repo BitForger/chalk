@@ -11,7 +11,7 @@ struct MuscleLoadDetail: View {
     var body: some View {
         VStack(spacing: 16) {
             if summary.loads.isEmpty {
-                Text("No sets to count yet")
+                Text("No muscles to show yet")
                     .font(.headline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

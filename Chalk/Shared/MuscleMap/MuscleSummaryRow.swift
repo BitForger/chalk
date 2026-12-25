@@ -24,7 +24,7 @@ struct MuscleSummaryRow: View {
                 Text("Muscles").font(.headline)
                 Group {
                     if summary.loads.isEmpty {
-                        Text("No sets to count yet")
+                        Text("No muscles to show yet")
                     } else {
                         Text(top.map(\.muscle).muscleNames)
                             .accessibilityLabel(spoken)
