@@ -30,6 +30,8 @@ struct RootView: View {
                         SettingsView().runningWorkoutInset()
                     }
                 }
+                // On iPad the top bar can also open as a sidebar.
+                .tabViewStyle(.sidebarAdaptable)
                 .runningWorkoutAccessory()
             } else {
                 OnboardingView()
