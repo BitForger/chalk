@@ -55,7 +55,7 @@ final class PlanSharingTests: XCTestCase {
 
     @MainActor
     func testShareSheetSaysWhatIsSent() {
-        let app = launch()
+        let app = launch(["-slow-plan-file"])
         app.buttons["Add Plan"].tapWhenThere()
         app.buttons["Go to Workout"].tapWhenThere()
         let plan = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Strong Start")).firstMatch
@@ -68,9 +68,21 @@ final class PlanSharingTests: XCTestCase {
         let send = app.buttons["Send Plan File"].firstMatch
         if !(send.exists && send.isHittable) { app.swipeUp() }
         send.tapWhenThere()
+        XCTAssertTrue(app.buttons["Preparing File…"].appears())
+        keep("share-preparing")
         // The system's share sheet, with the file written under the plan's name.
         XCTAssertTrue(app.otherElements["ActivityListView"].appears())
         keep("share-system-sheet")
+        // Once it is closed, the plan can be sent again.
+        // A popover on iPad has no Close button, and closes with a tap outside it.
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.5)).tap()
+        } else {
+            app.buttons["Close"].firstMatch.tapWhenThere()
+        }
+        XCTAssertTrue(app.otherElements["ActivityListView"].disappears())
+        send.tapWhenThere()
+        XCTAssertTrue(app.otherElements["ActivityListView"].appears())
         // The next screen shows the file's name. iOS 18 does not open it for a UI test.
         guard #available(iOS 26, *) else { return }
         let save = app.descendants(matching: .any)["Save to Files"].firstMatch
