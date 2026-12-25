@@ -73,7 +73,7 @@ private struct OpenSetWriter {
         var workout: [(String, YAMLTree)] = []
         if !day.name.isEmpty { workout.append(("name", .string(day.name))) }
         if !day.notes.isEmpty { workout.append(("note", .string(day.notes))) }
-        workout.append(("library", .mapping([("id", .string("free-exercise-db"))])))
+        workout.append(("library", .mapping([("id", .string(ExerciseResolver.catalogLibrary))])))
         workout.append(("blocks", .sequence([.mapping([("series", .sequence(series))])])))
         return .mapping(workout)
     }

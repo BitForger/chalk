@@ -24,8 +24,11 @@ struct ExerciseResolver {
         }
         let best = name.flatMap { $0.allSatisfy(\.isWhitespace) ? nil : $0 } ?? (id ?? "").replacingOccurrences(of: "_", with: " ")
         if let known = Self.byName[Self.folded(best)] { return (known.id, known.name) }
+        // From a newer catalog. The ID is kept, so that an update brings the exercise back.
+        if let id, library == Self.catalogLibrary { return (id, best) }
 
-        let ownID = "custom." + Self.stableID((id ?? best).lowercased()).uuidString
+        // By name, because apps reuse short IDs such as "ex1" for different exercises.
+        let ownID = "custom." + Self.stableID(best.lowercased()).uuidString
         if made.insert(ownID).inserted {
             let tracking: TrackingStyle = dimensions.contains("distance") ? .distanceAndDuration
                 : dimensions.contains("duration") || dimensions.contains("duration_per_side") ? .duration
@@ -75,6 +78,9 @@ struct ExerciseResolver {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
             .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
     }
+
+    /// The library Chalk's catalog comes from, as named in a file.
+    static let catalogLibrary = "free-exercise-db"
 
     private static let byName = Dictionary(
         ExerciseCatalog.bundled.exercises.map { (folded($0.name), $0) }, uniquingKeysWith: { first, _ in first })

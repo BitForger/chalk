@@ -67,6 +67,28 @@ import Testing
         #expect(file.name == expected)
     }
 
+    @Test func anExerciseFromANewerCatalogKeepsItsID() throws {
+        let file = try read("""
+            openset_version: "1.4"
+            type: program
+            name: P
+            phases: [{name: P, workouts: [{name: D, library: {id: free-exercise-db}, blocks: [{series: [{exercises: [
+              {exercise_id: Brand_New_Lift, sets: []}, {exercise_id: Other_New_Lift, sets: []}]}]}]}]}]
+            x_exercises: [{id: Brand_New_Lift, name: Brand New Lift!}]
+            """)
+        #expect(file.days[0].exercises.map(\.exerciseID) == ["Brand_New_Lift", "Other_New_Lift"])
+        #expect(file.days[0].exercises.map(\.name) == ["Brand New Lift!", "Other New Lift"])
+        #expect(file.customExercises.isEmpty)
+    }
+
+    @Test func theSameShortIDFromTwoAppsIsTwoExercises() throws {
+        let ids = try ["Sack Crawl", "Nordic Thing"].map { name in
+            try program("{exercises: [{exercise_id: ex1, sets: []}]}", extra: "x_exercises: [{id: ex1, name: \(name)}]")
+                .days[0].exercises[0].exerciseID
+        }
+        #expect(ids[0] != ids[1])
+    }
+
     @Test func unknownExercisesBecomeTheUsersOwn() throws {
         let file = try program("""
             {exercises: [
