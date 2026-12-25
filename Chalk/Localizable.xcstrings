@@ -72,6 +72,44 @@
     "%@ in a row" : {
 
     },
+    "%@ is the closest: just the bar" : {
+
+    },
+    "%@ is the closest: load this" : {
+
+    },
+    "%@ is the closest: load this on each side" : {
+
+    },
+    "%@ is the closest: no plates" : {
+
+    },
+    "%@ of %@ set" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ set"
+          }
+        }
+      }
+    },
+    "%@ of %@ sets" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ sets"
+          }
+        }
+      }
+    },
+    "%@ set" : {
+
+    },
+    "%@ sets" : {
+
+    },
     "%@ Superset %lld · %lld of %lld" : {
       "localizations" : {
         "en" : {
@@ -112,7 +150,22 @@
         }
       }
     },
+    "%@: just the bar" : {
+
+    },
+    "%@: load this" : {
+
+    },
+    "%@: load this on each side" : {
+
+    },
+    "%@: no plates" : {
+
+    },
     "%lld days" : {
+
+    },
+    "%lld exercises list no muscles." : {
 
     },
     "%lld minutes" : {
@@ -212,6 +265,9 @@
     "−15" : {
 
     },
+    "1 exercise lists no muscles." : {
+
+    },
     "1 rep" : {
 
     },
@@ -227,13 +283,31 @@
     "3 months" : {
 
     },
+    "3–5½" : {
+
+    },
+    "3–5½ sets" : {
+
+    },
     "3M" : {
+
+    },
+    "4 of 25 sets" : {
 
     },
     "6 months" : {
 
     },
+    "6–8½" : {
+
+    },
+    "6–8½ sets" : {
+
+    },
     "6M" : {
+
+    },
+    "9+ sets" : {
 
     },
     "A long history can take a minute. Keep Chalk open." : {
@@ -423,13 +497,19 @@
     "Avoided Exercises" : {
 
     },
+    "Back" : {
+
+    },
     "Balanced" : {
 
     },
     "Bar" : {
 
     },
-    "Barbells" : {
+    "Barbell exercises start with this bar. You can choose another one for an exercise in its plate calculator." : {
+
+    },
+    "Barbells & Plate-Loaded" : {
 
     },
     "Best Set Volume" : {
@@ -733,6 +813,9 @@
     "During a Workout" : {
 
     },
+    "Each set counts fully for the main muscles and half for the ones that help. Warm-ups don't count." : {
+
+    },
     "Each side: %@" : {
 
     },
@@ -758,6 +841,9 @@
 
     },
     "End" : {
+
+    },
+    "Enter a weight to see the plates" : {
 
     },
     "Equipment" : {
@@ -875,6 +961,9 @@
         }
       }
     },
+    "Front" : {
+
+    },
     "front shoulders" : {
 
     },
@@ -930,6 +1019,9 @@
 
     },
     "Hourglass" : {
+
+    },
+    "How to do %@" : {
 
     },
     "How to do it" : {
@@ -1040,6 +1132,9 @@
     "Less Time" : {
 
     },
+    "Licenses" : {
+
+    },
     "Lifts That Went Up" : {
 
     },
@@ -1071,6 +1166,9 @@
 
     },
     "Looks like you’re on your period. Want to go lighter today?" : {
+
+    },
+    "Machine Starts At" : {
 
     },
     "Machines & Cables" : {
@@ -1130,6 +1228,9 @@
     "Move Up" : {
 
     },
+    "Moving" : {
+
+    },
     "Muscle" : {
 
     },
@@ -1137,6 +1238,9 @@
 
     },
     "Muscles" : {
+
+    },
+    "Muscles trained" : {
 
     },
     "Name" : {
@@ -1211,6 +1315,9 @@
     "No Matching Exercises" : {
 
     },
+    "No muscles to show yet" : {
+
+    },
     "No plates" : {
 
     },
@@ -1224,6 +1331,9 @@
 
     },
     "No Routines Yet" : {
+
+    },
+    "No sets" : {
 
     },
     "No sets taken out. You can undo this." : {
@@ -1319,6 +1429,9 @@
     "Opens the plan" : {
 
     },
+    "Opens the plate calculator" : {
+
+    },
     "Opens the workout" : {
 
     },
@@ -1329,6 +1442,9 @@
 
     },
     "Past Workouts" : {
+
+    },
+    "Paused" : {
 
     },
     "Personal record" : {
@@ -1355,6 +1471,12 @@
     "Plan Added" : {
 
     },
+    "Plan File Guide" : {
+
+    },
+    "Plan Files" : {
+
+    },
     "Plan Name" : {
 
     },
@@ -1367,7 +1489,56 @@
     "Plates" : {
 
     },
+    "Plates, %@" : {
+
+    },
+    "Plates, %@ is the closest, each side: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Plates, %1$@ is the closest, each side: %2$@"
+          }
+        }
+      }
+    },
+    "Plates, %@ is the closest: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Plates, %1$@ is the closest: %2$@"
+          }
+        }
+      }
+    },
+    "Plates, %@, each side: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Plates, %1$@, each side: %2$@"
+          }
+        }
+      }
+    },
+    "Plates, %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Plates, %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Plates: %@" : {
+
+    },
     "Pounds" : {
+
+    },
+    "Preparing File…" : {
 
     },
     "Previous" : {
@@ -1645,6 +1816,9 @@
     "Shared Plan" : {
 
     },
+    "Shared plans are text files that follow OpenSet, an open format for workouts, written as YAML. Chalk reads and writes them with Yams." : {
+
+    },
     "Sharp pain is a reason to stop and see a professional." : {
 
     },
@@ -1697,6 +1871,9 @@
 
     },
     "Start Workout" : {
+
+    },
+    "Starts At" : {
 
     },
     "Stop" : {
@@ -1797,6 +1974,9 @@
     "The smallest plates on both sides, added together." : {
 
     },
+    "The starting weight is %@ more than this weight." : {
+
+    },
     "Then come back and turn on Save Workouts." : {
 
     },
@@ -1831,6 +2011,9 @@
 
     },
     "This plan has no exercises to send yet." : {
+
+    },
+    "This plan was deleted." : {
 
     },
     "This takes a moment." : {
@@ -1884,6 +2067,12 @@
     "Type" : {
 
     },
+    "under 3" : {
+
+    },
+    "under 3 sets" : {
+
+    },
     "Undo" : {
 
     },
@@ -1918,6 +2107,9 @@
 
     },
     "Use Cycle Data for Suggestions" : {
+
+    },
+    "Usual Bar" : {
 
     },
     "Version %@ (%@)" : {
@@ -2002,10 +2194,10 @@
     "Workout Deleted" : {
 
     },
-    "Workout Length" : {
+    "Workout in Progress" : {
 
     },
-    "Workout in Progress" : {
+    "Workout Length" : {
 
     },
     "Workout Options" : {
