@@ -48,6 +48,20 @@ struct AboutView: View {
             }
 
             Section {
+                WebLink("Plan File Guide", systemImage: "doc.text",
+                        url: "https://github.com/BitForger/openset-yaml")
+                NavigationLink {
+                    LicenseView()
+                } label: {
+                    Label("Licenses", systemImage: "text.page")
+                }
+            } header: {
+                Text("Plan Files")
+            } footer: {
+                Text("Shared plans are text files that follow OpenSet, an open format for workouts, written as YAML. Chalk reads and writes them with Yams.")
+            }
+
+            Section {
                 WebLink("Iron", systemImage: "dumbbell", url: "https://github.com/karimknaebel/Iron")
             } header: {
                 Text("Inspiration")

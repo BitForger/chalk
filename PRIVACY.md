@@ -1,6 +1,6 @@
 # Chalk Privacy Policy
 
-Last updated: December 24, 2026
+Last updated: December 25, 2026
 
 Chalk does not collect your data. There are no accounts, ads, analytics or tracking, and the developer receives nothing you enter into the app.
 
@@ -31,7 +31,7 @@ To ask less often when you keep choosing your plan as it is, Chalk keeps two cou
 
 ## Files you export
 
-Backups, exports and plans you share are files you create. They go only where you choose to send them. A plan you send contains its exercises, set targets and your notes on the plan, never your weights or history.
+Backups, exports and plans you share are files you create. They go only where you choose to send them. A plan you send contains its exercises, set targets and your notes on the plan. If Chalk suggested the plan, it also contains the choices it was made from: goal, focus, experience, equipment, days per week and minutes per workout. It never contains your weights or history.
 
 ## Deleting your data
 
