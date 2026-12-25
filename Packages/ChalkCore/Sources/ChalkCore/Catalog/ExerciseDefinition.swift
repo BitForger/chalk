@@ -31,7 +31,9 @@ public enum Muscle: String, Codable, Sendable, CaseIterable, Identifiable {
 }
 
 public enum Equipment: String, Codable, Sendable, CaseIterable, Identifiable {
-    case barbell, dumbbell, machine, cable
+    case barbell, dumbbell, machine
+    case plateLoaded = "plate-loaded machine"
+    case cable
     case kettlebell = "kettlebells"
     case ezBar = "e-z curl bar"
     case bodyweight = "body only"
@@ -47,6 +49,7 @@ public enum Equipment: String, Codable, Sendable, CaseIterable, Identifiable {
         case .barbell: String(localized: "Barbell", bundle: .module)
         case .dumbbell: String(localized: "Dumbbell", bundle: .module)
         case .machine: String(localized: "Machine", bundle: .module)
+        case .plateLoaded: String(localized: "Plate-Loaded Machine", bundle: .module)
         case .cable: String(localized: "Cable", bundle: .module)
         case .kettlebell: String(localized: "Kettlebell", bundle: .module)
         case .ezBar: String(localized: "EZ Bar", bundle: .module)
@@ -58,6 +61,25 @@ public enum Equipment: String, Codable, Sendable, CaseIterable, Identifiable {
         case .other: String(localized: "Other", bundle: .module)
         }
     }
+
+    /// How its exercises take plates, unless the catalog says otherwise.
+    var usualPlateLoading: PlateLoading? {
+        switch self {
+        case .barbell, .ezBar: .bar
+        case .plateLoaded: .sides
+        default: nil
+        }
+    }
+}
+
+/// How an exercise is loaded with plates.
+public enum PlateLoading: String, Sendable {
+    /// A bar with plates on both ends.
+    case bar
+    /// A machine with plates on both sides and no bar.
+    case sides
+    /// One stack of plates, not split in two, as on a sled or a T-bar row.
+    case single
 }
 
 /// Which numbers a set of this exercise records.
@@ -80,6 +102,18 @@ public struct ExerciseDefinition: Identifiable, Hashable, Sendable {
     public var tracking: TrackingStyle
     public var instructions: [String]
     public var isCustom: Bool
+    /// Set by the catalog where the equipment alone would give the wrong answer.
+    var catalogPlates: CatalogPlates?
+
+    enum CatalogPlates: String, Decodable, Sendable { case bar, sides, single, none }
+
+    /// `nil` when it takes no plates, as with a weight stack.
+    public var plateLoading: PlateLoading? {
+        guard tracking == .weightAndReps else { return nil }
+        guard let catalogPlates else { return equipment.usualPlateLoading }
+        // "none" is not a loading style, so it comes out as nil.
+        return PlateLoading(rawValue: catalogPlates.rawValue)
+    }
 
     public init(
         id: String, name: String, primaryMuscles: [Muscle] = [], secondaryMuscles: [Muscle] = [],
