@@ -65,7 +65,7 @@ final class ProgressionTests: XCTestCase {
 
         // Unticking takes the question away again.
         let tick = app.buttons["Set 3 complete"].firstMatch
-        for _ in 0..<8 where !tick.isHittable { app.swipeDown(velocity: .slow) }
+        for _ in 0..<20 where !tick.isHittable { drag(from: 0.4, to: 0.65, in: app) }
         tick.tap()
         XCTAssertTrue(question.waitForNonExistence(timeout: 5))
 
@@ -73,9 +73,11 @@ final class ProgressionTests: XCTestCase {
         let skip = app.buttons["Skip rest"].firstMatch
         if skip.exists { skip.tap() }
         let options = app.buttons["Options for Barbell Squat"].firstMatch
-        for _ in 0..<10 where !options.isHittable { app.swipeDown(velocity: .slow) }
+        for _ in 0..<20 where !options.isHittable { drag(from: 0.4, to: 0.65, in: app) }
         options.tap()
-        XCTAssertTrue(app.buttons["Avoid This Exercise…"].firstMatch.waitForExistence(timeout: 5))
+        let avoid = app.buttons["Avoid This Exercise…"].firstMatch
+        if !avoid.waitForExistence(timeout: 5) { options.tap() }
+        XCTAssertTrue(avoid.waitForExistence(timeout: 5))
         picture("menu", app)
         return app
     }
@@ -84,10 +86,18 @@ final class ProgressionTests: XCTestCase {
     @MainActor
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
         let limit = app.frame.height * 0.75
-        for _ in 0..<12 where !(element.exists && element.isHittable && element.frame.maxY < limit) {
-            app.swipeUp(velocity: .slow)
+        for _ in 0..<30 where !(element.exists && element.isHittable && element.frame.maxY < limit) {
+            drag(from: 0.55, to: 0.3, in: app)
         }
         XCTAssertTrue(element.exists)
+    }
+
+    /// Scrolls without the momentum of a swipe, which can carry past what fits above the rest bar at large sizes.
+    @MainActor
+    private func drag(from start: Double, to end: Double, in app: XCUIApplication) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start)).press(
+            forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: end)),
+            withVelocity: .slow, thenHoldForDuration: 0.1)
     }
 
     @MainActor
