@@ -42,7 +42,7 @@
     ]
   },
   "Leverage_Iso_Row": {
-    "frame": [-36, -4, 80, 80], "elbow": -1, "knee": 1,
+    "frame": [-36, -4, 80, 81], "elbow": -1, "knee": 1,
     "poses": [
       {"hip": [-12, 28], "torso": 5, "hand": [19, 49], "foot": [13, 3.5]},
       {"hip": [-12, 28], "torso": 2, "hand": [-6, 47], "foot": [13, 3.5]}
@@ -94,7 +94,7 @@
     ]
   },
   "Seated_Cable_Rows": {
-    "frame": [-36, -4, 80, 76], "elbow": -1, "knee": 1,
+    "frame": [-36, -4, 80, 79], "elbow": -1, "knee": 1,
     "poses": [
       {"hip": [-14, 26], "torso": 3, "hand": [17, 45], "foot": [22, 14], "toe": 15},
       {"hip": [-14, 26], "torso": -3, "hand": [-9, 39], "foot": [22, 14], "toe": 15}
@@ -128,10 +128,10 @@
     ]
   },
   "Inverted_Row": {
-    "frame": [-62, -4, 106, 58], "elbow": -1, "knee": 1,
+    "frame": [-62, -4, 106, 58], "elbow": -1, "knee": 0,
     "poses": [
-      {"hip": [-12.7, 10.7], "torso": -81, "hand": [-28, 43], "foot": [34, 3.5], "toe": 15},
-      {"hip": [-7.8, 25.5], "torso": -62, "hand": [-28, 43], "foot": [34, 3.5], "toe": 15}
+      {"hip": [-12.7, 10.7], "torso": -81.2, "hand": [-28, 43], "foot": [34, 3.5], "toe": 15},
+      {"hip": [-7.8, 25.5], "torso": -62.2, "hand": [-28, 43], "foot": [34, 3.5], "toe": 15}
     ],
     "props": [
       {"line": [[-28, 43], [-28, 0]]},
@@ -153,22 +153,8 @@
       {"line": [["handFar", 0, -4], ["handFar", 0, 4]], "color": "gear", "layer": "top"}
     ]
   },
-  "Reverse_Flyes": {
-    "view": "front", "frame": [-48, -4, 96, 92], "elbow": -1, "knee": 1,
-    "poses": [
-      {"hip": [0, 40], "hand": [8, 39], "foot": [9, 3.5], "thigh": 0.65},
-      {"hip": [0, 40], "hand": [39, 67], "foot": [9, 3.5], "thigh": 0.65}
-    ],
-    "props": [
-      {"line": [[0, 34], [0, 62]], "width": 11},
-      {"line": [[0, 34], [0, 1]]},
-      {"line": [[-20, 1], [20, 1]]},
-      {"dumbbellEnd": "hand", "layer": "top"},
-      {"dumbbellEnd": "handFar", "layer": "top"}
-    ]
-  },
   "Lateral_Raise_-_With_Bands": {
-    "view": "front", "frame": [-48, -4, 96, 104], "elbow": -1, "knee": 1,
+    "view": "front", "frame": [-48, -4, 96, 104], "elbow": -1, "knee": 1, "turn": ["hand", "handFar"],
     "poses": [
       {"hip": [0, 50.5], "hand": [12, 48.5], "foot": [6.5, 3.5]},
       {"hip": [0, 50.5], "hand": [38.5, 81], "foot": [6.5, 3.5]}
