@@ -4,8 +4,8 @@ import SwiftUI
 
 /// Shows a received plan and adds it once the user agrees.
 struct PlanImportSheet: View {
-    /// The file's contents, or why they couldn't be read.
-    let data: Result<Data, any Error>
+    /// The plan in the file, or why it couldn't be read.
+    let file: Result<PlanFile, any Error>
 
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -72,7 +72,7 @@ struct PlanImportSheet: View {
     private func read() {
         guard case .reading = phase else { return }
         do {
-            let file = try PlanFile(data: data.get())
+            let file = try file.get()
             phase = .preview(file, importer.days(of: file), existing: try importer.existingPlan(for: file)?.name)
         } catch {
             phase = .failed(error)

@@ -17,6 +17,14 @@ struct DataTransferView: View {
     @State private var hasWorkouts = true
     @State private var error: (any Error)?
 
+    private static let openableTypes: [UTType] = [
+        .chalkBackup, .workoutPlan, .chalkPlan, .ironBackup, .commaSeparatedText, .tabSeparatedText, .plainText, .json,
+        // Plans written by hand or by other apps. What is inside decides.
+        .yaml,
+    ]
+    // Should another app claim the ending, its files can still be picked.
+    + UTType.types(tag: "workoutplan", tagClass: .filenameExtension, conformingTo: nil)
+
     private enum Export: Equatable {
         case backup, csv
 
@@ -77,7 +85,7 @@ struct DataTransferView: View {
         }
         .fileImporter(
             isPresented: $isChoosingFile,
-            allowedContentTypes: [.chalkBackup, .chalkPlan, .ironBackup, .commaSeparatedText, .tabSeparatedText, .plainText, .json]
+            allowedContentTypes: Self.openableTypes
         ) { result in
             switch result {
             case .success(let url): presenter.file = ChosenFile(url: url)
