@@ -28,6 +28,7 @@ public struct ExerciseCatalog: Sendable {
         let name: String
         let force: String?
         let equipment: Equipment?
+        let plates: ExerciseDefinition.CatalogPlates?
         let category: String
         let primaryMuscles: [Muscle]
         let secondaryMuscles: [Muscle]
@@ -40,10 +41,12 @@ public struct ExerciseCatalog: Sendable {
         }
 
         var definition: ExerciseDefinition {
-            ExerciseDefinition(
+            var definition = ExerciseDefinition(
                 id: id, name: name, primaryMuscles: primaryMuscles, secondaryMuscles: secondaryMuscles,
                 equipment: equipment ?? .other, tracking: tracking, instructions: instructions
             )
+            definition.catalogPlates = plates
+            return definition
         }
     }
 }

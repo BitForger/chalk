@@ -1,0 +1,170 @@
+{
+  "Barbell_Hip_Thrust": {
+    "frame": [-46, -4, 90, 56], "elbow": 1, "knee": 1,
+    "poses": [
+      {"hip": [-0.6, 9], "torso": -50, "head": -20, "hand": [1.5, 15], "foot": [30, 3.5]},
+      {"hip": [6, 27], "torso": -90, "head": -65, "hand": [8, 33], "foot": [30, 3.5]}
+    ],
+    "props": [
+      {"line": [[-37, 22.5], [-22, 22.5]], "width": 4},
+      {"line": [[-33, 21], [-33, 1]]},
+      {"line": [[-25, 21], [-25, 1]]},
+      {"plate": "hand", "layer": "front"}
+    ]
+  },
+  "Romanian_Deadlift": {
+    "frame": [-30, -4, 63, 104], "elbow": 1, "knee": 1, "turn": ["hand", "handFar"],
+    "poses": [
+      {"hip": [-14, 46.5], "torso": 75, "head": 70, "hand": [6, 24], "foot": [0, 3.5]},
+      {"hip": [0, 50.5], "torso": 0, "hand": [3, 48], "foot": [0, 3.5]}
+    ],
+    "props": [
+      {"plate": "hand", "layer": "middle"}
+    ]
+  },
+  "Barbell_Deadlift": {
+    "frame": [-32, -4, 62, 104], "elbow": 1, "knee": 1, "turn": ["hand", "handFar"],
+    "poses": [
+      {"hip": [-18.4, 30.2], "torso": 65, "head": 55, "hand": [4, 11.5], "foot": [0, 3.5]},
+      {"hip": [0, 50.5], "torso": 0, "hand": [3, 48], "foot": [0, 3.5]}
+    ],
+    "props": [
+      {"plate": "hand", "layer": "middle"}
+    ]
+  },
+  "Smith_Machine_Stiff-Legged_Deadlift": {
+    "frame": [-28, -4, 68, 104], "elbow": 1, "knee": 1, "turn": ["hand", "handFar"],
+    "poses": [
+      {"hip": [1, 50], "torso": 0, "hand": [6, 48], "foot": [0, 3.5]},
+      {"hip": [-17, 46.5], "torso": 62, "head": 66, "hand": [6, 29.5], "foot": [0, 3.5]}
+    ],
+    "props": [
+      {"line": [[6, 1], [6, 92]]},
+      {"line": [[-4, 0.5], [18, 0.5]]},
+      {"plate": "hand", "layer": "middle"}
+    ]
+  },
+  "Stiff-Legged_Dumbbell_Deadlift": {
+    "frame": [-28, -4, 69, 104], "elbow": 1, "knee": 1, "turn": ["hand", "handFar"],
+    "poses": [
+      {"hip": [0, 50.3], "torso": 0, "hand": [2, 48], "foot": [0, 3.5]},
+      {"hip": [-10, 48.5], "torso": 105, "head": 95, "hand": [8, 13], "foot": [0, 3.5]}
+    ],
+    "props": [
+      {"dumbbell": "handFar"},
+      {"dumbbell": "hand", "layer": "top"}
+    ]
+  },
+  "One-Arm_Kettlebell_Swings": {
+    "frame": [-30, -4, 76, 104], "elbow": 1, "knee": 1, "turn": ["hand", "handFar"],
+    "poses": [
+      {"hip": [-12, 42], "torso": 60, "head": 50, "hand": [-7.7, 32.3], "foot": [0, 3.5], "handFar": [20, 30]},
+      {"hip": [0, 50.5], "torso": 0, "hand": [30.9, 76.9], "foot": [0, 3.5], "handFar": [12, 56]}
+    ],
+    "props": [
+      {"line": ["hand", {"from": ["hand", -5, -6], "to": ["hand", 8, -0.5]}], "color": "gear", "width": 2, "layer": "top"},
+      {"circle": {"from": ["hand", -5, -6], "to": ["hand", 8, -0.5]}, "radius": 2.4, "width": 4.6, "color": "gear", "layer": "top"}
+    ]
+  },
+  "Kettlebell_One-Legged_Deadlift": {
+    "frame": [-58, -4, 101, 104], "elbow": 1, "knee": 1, "turn": ["hand", "handFar", "footFar"],
+    "poses": [
+      {"hip": [0, 50.3], "torso": 0, "hand": [2, 48], "foot": [0, 3.5], "footFar": [-3.3, 2.9], "toeFar": 98},
+      {"hip": [-6, 47.5], "torso": 90, "head": 85, "hand": [23, 17], "foot": [0, 3.5], "handFar": [20, 20], "footFar": [-53.5, 46.7], "toeFar": 180}
+    ],
+    "props": [
+      {"kettlebell": "hand", "layer": "top"}
+    ]
+  },
+  "Band_Good_Morning": {
+    "frame": [-24, -4, 66, 106], "elbow": -1, "knee": 1,
+    "poses": [
+      {"hip": [-10, 48.5], "torso": 85, "head": 75, "hand": [24, 49], "foot": [0, 3.5]},
+      {"hip": [-1, 50.3], "torso": 8, "hand": [11, 76], "foot": [0, 3.5]}
+    ],
+    "props": [
+      {"band": [["foot", 2, -2], "neck"], "layer": "middle"},
+      {"band": [["foot", 4, -2], "hand", "neck"], "layer": "front"}
+    ]
+  },
+  "Hip_Extension_with_Bands": {
+    "frame": [-46, -4, 84, 104], "elbow": 1, "knee": 1, "turn": ["foot"],
+    "poses": [
+      {"hip": [0, 50.3], "torso": 8, "hand": [26, 64], "foot": [4.1, 3], "footFar": [0, 3.5], "toeFar": 98},
+      {"hip": [0, 50.3], "torso": 14, "hand": [26, 64], "foot": [-30.5, 13.9], "footFar": [0, 3.5], "toe": 130, "toeFar": 98}
+    ],
+    "props": [
+      {"line": [[28, 0], [28, 86]]},
+      {"band": [[28, 7], "foot"], "layer": "front"}
+    ]
+  },
+  "Butt_Lift_Bridge": {
+    "frame": [-50, -5, 82, 41], "elbow": 1, "knee": 1,
+    "poses": [
+      {"hip": [0, 4.5], "torso": -90, "hand": [2, 2], "foot": [18, 3.5]},
+      {"hip": [-3.8, 18.5], "torso": -120, "head": -90, "hand": [2, 2], "foot": [18, 3.5]}
+    ]
+  },
+  "Single_Leg_Glute_Bridge": {
+    "frame": [-50, -5, 82, 57], "elbow": 1, "knee": 1,
+    "poses": [
+      {"hip": [0, 4.5], "torso": -90, "hand": [2, 2], "foot": [18, 3.5], "footFar": [3, 25], "toeFar": 70},
+      {"hip": [-3.8, 18.5], "torso": -120, "head": -90, "hand": [2, 2], "foot": [18, 3.5], "footFar": [-1, 41], "toeFar": 70}
+    ]
+  },
+  "Floor_Glute-Ham_Raise": {
+    "frame": [-38, -4, 108, 82], "elbow": 1, "knee": 1,
+    "poses": [
+      {"hip": [0, 29.5], "torso": 0, "hand": [10, 43], "foot": [-23.5, 5.5], "toe": -90},
+      {"hip": [21.8, 15.6], "torso": 65, "head": 70, "hand": [50, 2], "foot": [-23.5, 5.5], "toe": -90}
+    ],
+    "props": [
+      {"circle": [-21, 11.5], "radius": 3, "width": 3, "layer": "front"},
+      {"line": [[-21, 11.5], [-32, 11.5]]},
+      {"line": [[-32, 11.5], [-32, 1]]}
+    ]
+  },
+  "Glute_Kickback": {
+    "frame": [-53, -4, 97, 64], "elbow": 1, "knee": 1, "turn": ["foot"],
+    "poses": [
+      {"hip": [-10, 25.5], "torso": 78, "head": 80, "hand": [18, 1.5], "foot": [-33.4, 3], "toe": -90, "footFar": [-33.4, 3], "toeFar": -90, "handFar": [18, 1.5]},
+      {"hip": [-10, 25.5], "torso": 78, "head": 80, "hand": [18, 1.5], "foot": [-34, 49], "toe": -20, "footFar": [-33.4, 3], "toeFar": -90, "handFar": [18, 1.5]}
+    ]
+  },
+  "Pull_Through": {
+    "frame": [-50, -4, 85, 104], "elbow": 1, "knee": 1, "turn": ["hand", "handFar"],
+    "poses": [
+      {"hip": [-12, 45], "torso": 78, "head": 65, "hand": [-6, 28], "foot": [2, 3.5]},
+      {"hip": [1, 50.3], "torso": -3, "hand": [4, 48], "foot": [2, 3.5]}
+    ],
+    "props": [
+      {"line": [[-44, 0], [-44, 40]]},
+      {"circle": [-43, 6], "radius": 2.6},
+      {"cable": [[-43, 6], "hand"], "layer": "middle"},
+      {"circle": "hand", "radius": 2, "color": "gear", "layer": "top"}
+    ]
+  },
+  "One-Legged_Cable_Kickback": {
+    "frame": [-48, -4, 90, 104], "elbow": 1, "knee": 1, "turn": ["foot"],
+    "poses": [
+      {"hip": [-2, 50.5], "torso": 22, "hand": [29, 62], "foot": [6.2, 3.7], "footFar": [0, 3.5], "toeFar": 98},
+      {"hip": [-2, 50.5], "torso": 30, "hand": [29, 62], "foot": [-33.7, 15.2], "footFar": [0, 3.5], "toe": 130, "toeFar": 98}
+    ],
+    "props": [
+      {"line": [[31, 0], [31, 90]]},
+      {"circle": [30, 6], "radius": 2.6},
+      {"cable": [[30, 6], "foot"], "layer": "front"},
+      {"circle": "foot", "radius": 2.4, "color": "gear", "layer": "front"}
+    ]
+  },
+  "Platform_Hamstring_Slides": {
+    "frame": [-50, -5, 108, 41], "elbow": 1, "knee": 1,
+    "poses": [
+      {"hip": [0, 4.5], "torso": -90, "hand": [2, 2], "foot": [47, 3.5], "toe": 20, "footFar": [47, 3.5], "toeFar": 20},
+      {"hip": [0, 4.5], "torso": -90, "hand": [2, 2], "foot": [17, 3.5], "toe": 75, "footFar": [47, 3.5], "toeFar": 20}
+    ],
+    "props": [
+      {"line": [["foot", -3.5, -2.3], ["foot", 3.5, -2.3]], "color": "gear", "width": 2.5, "layer": "front"}
+    ]
+  }
+}

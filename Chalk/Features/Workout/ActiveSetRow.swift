@@ -60,7 +60,7 @@ struct ActiveSetRow: View {
 
     private var menu: some View {
         SetOptionsMenu(
-            set: self.set, position: index + 1, number: number, usesPlates: WorkoutEditor.usesPlates(definition),
+            set: self.set, position: index + 1, number: number, usesPlates: definition.plateLoading != nil,
             editor: editor, onShowPlates: showPlates, onDelete: requestDeletion)
     }
 
@@ -100,9 +100,10 @@ struct ActiveSetRow: View {
     }
 
     private func showPlates() {
+        guard let style = definition.plateLoading else { return }
         editor.flush()
         let kilograms = set.weightKilograms ?? editor.suggestion(for: .weight, in: set) ?? 0
-        onShowPlates(PlateCalculatorTarget(kilograms: kilograms))
+        onShowPlates(PlateCalculatorTarget(kilograms: kilograms, style: style))
     }
 
     private func requestDeletion() {
