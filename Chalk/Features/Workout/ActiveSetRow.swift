@@ -103,7 +103,7 @@ struct ActiveSetRow: View {
         guard let style = definition.plateLoading else { return }
         editor.flush()
         let kilograms = set.weightKilograms ?? editor.suggestion(for: .weight, in: set) ?? 0
-        onShowPlates(PlateCalculatorTarget(kilograms: kilograms, style: style))
+        onShowPlates(PlateCalculatorTarget(kilograms: kilograms, style: style, exerciseID: definition.id))
     }
 
     private func requestDeletion() {

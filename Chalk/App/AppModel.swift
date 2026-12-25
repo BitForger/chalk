@@ -10,6 +10,7 @@ final class AppModel {
     let session: WorkoutSessionStore
     let library: ExerciseLibrary
     let settings: AppSettings
+    let plates: PlateSettings
     let restTimer: RestTimer
     let router: AppRouter
     let health: HealthService
@@ -34,6 +35,7 @@ final class AppModel {
         restTimer = isTemporary
             ? RestTimer(settings: settings, defaults: UserDefaults(suiteName: "chalk.temporary.\(UUID())"))
             : RestTimer(settings: settings)
+        plates = PlateSettings(defaults: isTemporary ? UserDefaults(suiteName: "chalk.temporary.\(UUID())") : .standard)
         router = AppRouter()
         health = HealthService(session: session, settings: settings)
         cycle = CycleService(

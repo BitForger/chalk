@@ -22,6 +22,7 @@ struct ChalkApp: App {
                     .environment(model.session)
                     .environment(model.library)
                     .environment(model.settings)
+                    .environment(model.plates)
                     .environment(model.restTimer)
                     .environment(model.router)
                     .modelContainer(model.container)

@@ -158,6 +158,40 @@ final class LiveWorkoutTests: XCTestCase {
         XCTAssertEqual(same.settledTop(), position, accuracy: 2)
     }
 
+    /// The plates are for the next set, follow what is typed into it, and move on when it is ticked.
+    @MainActor
+    func testPlatesFollowTheNextSet() {
+        let app = launchChalk(["-sample-data"])
+        app.buttons["Start Workout A"].firstMatch.tapWhenThere()
+        let plates = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Plates, '")).firstMatch
+        XCTAssertTrue(plates.appears())
+        let first = plates.label
+
+        // Set 2 is not next yet, so its weight changes nothing.
+        let second = app.textFields.matching(NSPredicate(format: "label BEGINSWITH 'Set 2, Weight'")).firstMatch
+        app.reveal(second)
+        second.tapWhenThere()
+        second.typeWhenFocused("225")
+        app.buttons["Done"].firstMatch.tapWhenThere()
+        XCTAssertEqual(plates.label, first)
+
+        let weight = app.textFields.matching(NSPredicate(format: "label BEGINSWITH 'Set 1, Weight'")).firstMatch
+        weight.tapWhenThere()
+        weight.typeWhenFocused("135")
+        XCTAssertTrue(plates.matches("label BEGINSWITH 'Plates, 135 '"), plates.label)
+        app.buttons["Done"].firstMatch.tapWhenThere()
+
+        let row = plates.frame
+        app.buttons["Set 1 complete"].firstMatch.tapWhenThere()
+        allowNotifications()
+        XCTAssertTrue(plates.matches("label BEGINSWITH 'Plates, 225 '"), plates.label)
+        XCTAssertEqual(plates.settledTop(), row.minY, accuracy: 1)
+        XCTAssertEqual(plates.frame.height, row.height, accuracy: 1)
+
+        plates.tapWhenThere()
+        XCTAssertTrue(app.navigationBars["Plate Calculator"].appears())
+    }
+
     /// A weight as long as 176.37 once sent the layout into an endless loop at this size.
     @MainActor
     func testLongWeightsAtTheLargestTextSize() {
