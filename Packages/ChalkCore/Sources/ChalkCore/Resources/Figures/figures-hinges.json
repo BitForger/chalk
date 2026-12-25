@@ -13,7 +13,7 @@
     ]
   },
   "Romanian_Deadlift": {
-    "frame": [-30, -4, 63, 104], "elbow": 1, "knee": 1, "turn": ["hand", "handFar"],
+    "frame": [-30, -4, 63, 104], "elbow": 0, "knee": 1, "turn": ["hand", "handFar"],
     "poses": [
       {"hip": [-14, 46.5], "torso": 75, "head": 70, "hand": [6, 24], "foot": [0, 3.5]},
       {"hip": [0, 50.5], "torso": 0, "hand": [3, 48], "foot": [0, 3.5]}
@@ -23,9 +23,9 @@
     ]
   },
   "Barbell_Deadlift": {
-    "frame": [-32, -4, 62, 104], "elbow": 1, "knee": 1, "turn": ["hand", "handFar"],
+    "frame": [-32, -4, 62, 104], "elbow": 0, "knee": 1, "turn": ["hand", "handFar"],
     "poses": [
-      {"hip": [-18.4, 30.2], "torso": 65, "head": 55, "hand": [4, 11.5], "foot": [0, 3.5]},
+      {"hip": [-19, 32.6], "torso": 70, "head": 58, "hand": [4, 11.5], "foot": [0, 3.5]},
       {"hip": [0, 50.5], "torso": 0, "hand": [3, 48], "foot": [0, 3.5]}
     ],
     "props": [
@@ -33,7 +33,7 @@
     ]
   },
   "Smith_Machine_Stiff-Legged_Deadlift": {
-    "frame": [-28, -4, 68, 104], "elbow": 1, "knee": 1, "turn": ["hand", "handFar"],
+    "frame": [-28, -4, 68, 104], "elbow": 0, "knee": 1, "turn": ["hand", "handFar"],
     "poses": [
       {"hip": [1, 50], "torso": 0, "hand": [6, 48], "foot": [0, 3.5]},
       {"hip": [-17, 46.5], "torso": 62, "head": 66, "hand": [6, 29.5], "foot": [0, 3.5]}
@@ -45,10 +45,10 @@
     ]
   },
   "Stiff-Legged_Dumbbell_Deadlift": {
-    "frame": [-28, -4, 69, 104], "elbow": 1, "knee": 1, "turn": ["hand", "handFar"],
+    "frame": [-28, -4, 69, 104], "elbow": 0, "knee": 1, "turn": ["hand", "handFar"],
     "poses": [
       {"hip": [0, 50.3], "torso": 0, "hand": [2, 48], "foot": [0, 3.5]},
-      {"hip": [-10, 48.5], "torso": 105, "head": 95, "hand": [8, 13], "foot": [0, 3.5]}
+      {"hip": [-14, 47], "torso": 85, "head": 78, "hand": [9, 19.2], "foot": [0, 3.5]}
     ],
     "props": [
       {"dumbbell": "handFar"},
@@ -67,10 +67,10 @@
     ]
   },
   "Kettlebell_One-Legged_Deadlift": {
-    "frame": [-58, -4, 101, 104], "elbow": 1, "knee": 1, "turn": ["hand", "handFar", "footFar"],
+    "frame": [-58, -4, 102, 104], "elbow": 0, "knee": 1, "turn": ["hand", "handFar", "footFar"],
     "poses": [
       {"hip": [0, 50.3], "torso": 0, "hand": [2, 48], "foot": [0, 3.5], "footFar": [-3.3, 2.9], "toeFar": 98},
-      {"hip": [-6, 47.5], "torso": 90, "head": 85, "hand": [23, 17], "foot": [0, 3.5], "handFar": [20, 20], "footFar": [-53.5, 46.7], "toeFar": 180}
+      {"hip": [-5, 48.5], "torso": 90, "head": 85, "hand": [23, 17.9], "foot": [0, 3.5], "handFar": [19, 18.5], "footFar": [-52.4, 47.7], "toeFar": 180}
     ],
     "props": [
       {"kettlebell": "hand", "layer": "top"}

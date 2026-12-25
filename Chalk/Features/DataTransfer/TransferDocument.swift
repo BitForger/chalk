@@ -1,4 +1,5 @@
 import ChalkCore
+import ChalkPlanFormat
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -38,15 +39,29 @@ enum TransferFileLoader {
         return try result?.get() ?? Data()
     }
 
-    /// The contents if the file is a plan, going by its name or by what it says it is. `nil` for anything else.
-    @concurrent nonisolated static func planData(at url: URL) async -> Result<Data, any Error>? {
-        let isNamedPlan = url.pathExtension.lowercased() == PlanFile.fileExtension
+    /// The plan, if the file is one going by what it says or by its ending, or why it couldn't be read.
+    /// `nil` for anything else. `languages` are the user's, best first.
+    @concurrent nonisolated static func plan(
+        at url: URL, languages: [String] = Locale.preferredLanguages
+    ) async -> Result<PlanFile, any Error>? {
+        let ending = url.pathExtension.lowercased()
+        // Nothing else Chalk opens is YAML, so such a file is meant as a plan.
+        let isNamedPlan = [OpenSetPlan.fileExtension, PlanFile.fileExtension, "yaml", "yml"].contains(ending)
+        let data: Data
         do {
-            let data = try await data(at: url)
-            return isNamedPlan || PlanFile.isPlan(data) ? .success(data) : nil
+            data = try await self.data(at: url)
         } catch {
             // Other files report this from their own screen.
             return isNamedPlan ? .failure(error) : nil
+        }
+        if OpenSetPlan.isPlan(data) { return Result { try OpenSetPlan.decode(data, languages: languages) } }
+        if PlanFile.isPlan(data) { return Result { try PlanFile(data: data) } }
+        // A backup with the wrong ending is still a backup.
+        guard isNamedPlan, (try? ChalkBackup(data: data)) == nil else { return nil }
+        // A damaged plan. The reader that fits says what is wrong, and names the line in YAML.
+        return Result {
+            ending == PlanFile.fileExtension
+                ? try PlanFile(data: data) : try OpenSetPlan.decode(data, languages: languages)
         }
     }
 
