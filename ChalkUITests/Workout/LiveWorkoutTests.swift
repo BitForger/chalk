@@ -51,6 +51,28 @@ final class LiveWorkoutTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Edit Workout"].appears())
     }
 
+    @MainActor
+    func testMuscleCardCountsSetsAndOpens() {
+        let app = launchChalk(["-sample-data"])
+        app.buttons["Start Workout A"].firstMatch.tapWhenThere()
+
+        let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Muscles'")).firstMatch
+        XCTAssertTrue(card.appears())
+        // Each muscle is spoken with its own count, so the workout's count is the end of the label.
+        let total = card.label.components(separatedBy: ", 0 of ").last ?? ""
+        XCTAssertTrue(total.hasSuffix(" sets"), card.label)
+
+        app.buttons["Set 1 complete"].firstMatch.tapWhenThere()
+        allowNotifications()
+        XCTAssertTrue(card.matches("label ENDSWITH %@", ", 1 of \(total)"), card.label)
+
+        card.tapWhenThere()
+        XCTAssertTrue(app.navigationBars["Muscles"].appears())
+        app.navigationBars["Muscles"].buttons["Close"].tapWhenThere()
+        XCTAssertTrue(app.navigationBars["Muscles"].disappears())
+        XCTAssertTrue(card.appears())
+    }
+
     /// Removes a set, an exercise and the whole workout, each with a question, and checks that sheets still open.
     @MainActor
     func testQuestionsLeaveTheAppUsable() {

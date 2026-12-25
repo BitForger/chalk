@@ -8,15 +8,27 @@ struct RoutineDetailView: View {
     let onStart: () -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(ExerciseLibrary.self) private var library
     @State private var isEditing = false
+    @State private var isShowingMuscles = false
 
     var body: some View {
         // Reads through a draft so the preview and the editor always agree.
         let draft = RoutineDraft(routine)
+        let muscles = MuscleLoadSummary(draft) { library.definition(for: $0) }
         NavigationStack {
             List {
                 if !draft.notes.isEmpty {
                     Section("Notes") { Text(draft.notes) }
+                }
+                if !draft.exercises.isEmpty {
+                    Section {
+                        MuscleSummaryCard(
+                            summary: muscles, showsProgress: false,
+                            lastLine: muscles.plannedSets == 0
+                                ? nil : Text(SetCount.sets(Double(muscles.plannedSets)))
+                        ) { isShowingMuscles = true }
+                    }
                 }
                 Section("Exercises") {
                     ForEach(draft.exercises) { exercise in
@@ -47,6 +59,7 @@ struct RoutineDetailView: View {
             }
         }
         .sheet(isPresented: $isEditing) { RoutineEditorView(routine: routine) }
+        .sheet(isPresented: $isShowingMuscles) { MuscleSheet(summary: muscles, showsProgress: false) }
     }
 
     private func start() {

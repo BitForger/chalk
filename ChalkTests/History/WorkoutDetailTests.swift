@@ -42,6 +42,27 @@ import Testing
         #expect(detail.completedSetCount == 3)
     }
 
+    @Test func carriesTheMusclesTrained() throws {
+        let workout = try store.log(exercises: [
+            (HistoryTestStore.bench, [store.lift(20, 10, .warmUp), store.lift(60, 5), store.lift(60, 5)]),
+            ("gone", [store.lift(10, 5)]),
+        ])
+        let muscles = WorkoutDetail(workout, library: store.library).muscles
+        #expect(muscles.plannedSets == 3)
+        #expect(muscles.loads.first { $0.muscle == .chest }?.planned == 2)
+        #expect(muscles.skippedExercises == 1)
+
+        try store.session.edit(workout) { workout in
+            workout.orderedExercises[0].orderedSets[2].completedAt = nil
+        }
+        #expect(WorkoutDetail(workout, library: store.library).muscles.plannedSets == 2)
+
+        let warmUpOnly = try store.log(day: 1, exercises: [
+            (HistoryTestStore.squat, [store.lift(20, 10, .warmUp)]),
+        ])
+        #expect(WorkoutDetail(warmUpOnly, library: store.library).muscles.plannedSets == 0)
+    }
+
     @Test func textFollowsTrackingStyle() {
         func text(_ values: SetValues, _ style: TrackingStyle) -> String {
             values.text(style: style, weightUnit: .kilograms, distanceUnit: .kilometers)
