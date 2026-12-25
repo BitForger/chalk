@@ -29,7 +29,8 @@ struct BodyWeight: Equatable {
 /// What Chalk needs from Apple Health. Tests replace it with a fake.
 protocol HealthStore {
     var isAvailable: Bool { get }
-    var writeAccess: HealthAccess { get }
+    /// Health can take minutes to answer, for example after a restart, so nothing on screen may wait for this.
+    func checkWriteAccess() async -> HealthAccess
     func requestAccess() async throws
 
     /// The samples this app wrote for one Chalk workout.

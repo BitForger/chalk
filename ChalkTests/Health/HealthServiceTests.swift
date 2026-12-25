@@ -270,6 +270,52 @@ import Testing
         #expect(store.stored.count == 1)
     }
 
+    // MARK: Health that does not answer
+
+    @Test func slowHealthHoldsNothingUp() async throws {
+        store.getStuck()
+        let workout = try finishWorkout()
+        let refresh = Task { await health.refresh() }
+        await store.waitForQuestions(2)
+        #expect(health.access == nil && health.unsavedCount == 1 && health.waitingCount == 1)
+        #expect(store.saveAttempts == 0)
+
+        store.recover()
+        await refresh.value
+        await health.finishWork()
+        #expect(health.access == .authorized && health.unsavedCount == 0 && health.waitingCount == 0)
+        #expect(workout.healthKitID == store.stored.first?.id && store.saveAttempts == 1)
+    }
+
+    @Test func deletingWhileHealthDoesNotAnswerSavesNothing() async throws {
+        store.getStuck()
+        let workout = try finishWorkout()
+        await store.waitForQuestions(1)
+        try session.delete(workout)
+        store.recover()
+        await health.finishWork()
+        #expect(store.saveAttempts == 0 && health.waitingCount == 0)
+    }
+
+    /// The sample's ID was lost, and the workout is deleted before Health says whether Chalk has permission.
+    @Test func sampleWithoutAnIDIsDeletedOnceHealthAnswers() async throws {
+        let workout = try finishWorkout()
+        await health.finishWork()
+        try session.setHealthKitID(nil, for: workout)
+        let relaunched = HealthService(session: session, settings: settings, store: store, defaults: defaults)
+        // Not through the session, which would also tell the service that already has permission.
+        let id = workout.id
+        session.context.delete(workout)
+        try session.context.save()
+        store.getStuck()
+        relaunched.finishedWorkoutDidDelete(id: id, healthKitID: nil)
+        await store.waitForQuestions(1)
+        #expect(store.stored.count == 1)
+        store.recover()
+        for _ in 0..<1_000 where !store.stored.isEmpty { await Task.yield() }
+        #expect(store.stored.isEmpty)
+    }
+
     // MARK: Storage that fails
 
     @Test func nothingReachesHealthBeforeTheWorkoutIsStored() async throws {
@@ -372,7 +418,7 @@ import Testing
         try session.setHealthRecorder(.watch, for: watch)
         _ = try importWorkout("Newer", startedAt: .now.addingTimeInterval(-5_000))
         _ = try importWorkout("Older", startedAt: .now.addingTimeInterval(-50_000))
-        health.refresh()
+        await health.refresh()
         #expect(health.unsavedCount == 2)
         await health.savePastWorkouts()
         #expect(health.backfill == .init(total: 2, saved: 2, failed: 0, isRunning: false))
