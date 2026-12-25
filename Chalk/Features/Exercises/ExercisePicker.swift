@@ -10,6 +10,7 @@ struct ExercisePicker: View {
 
     @Environment(ExerciseLibrary.self) private var library
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var filter = ExerciseFilter()
     @State private var picks = ExercisePickOrder()
     @State private var newExercise: ExerciseDraft?
@@ -48,7 +49,7 @@ struct ExercisePicker: View {
     }
 
     private func choose(_ id: String) {
-        picks.toggle(id)
+        withAnimation(reduceMotion ? nil : Motion.row) { picks.toggle(id) }
         if !allowsMultipleSelection { finish() }
     }
 
@@ -110,23 +111,29 @@ private struct ExercisePickBar: View {
     @Environment(ExerciseLibrary.self) private var library
 
     var body: some View {
-        if !picks.ids.isEmpty {
-            VStack {
-                Text(picks.ids.compactMap { library.definition(for: $0)?.name }.joined(separator: ", "))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.head)
-                Button(action: onAdd) {
-                    Text(picks.ids.count == 1 ? "Add 1 Exercise" : "Add \(picks.ids.count) Exercises")
-                        .frame(maxWidth: .infinity)
+        // The stack is always there, so it can feel each pick. Only the bar reads the picks: in the picker
+        // itself that would filter the whole list again on every tap.
+        VStack(spacing: 0) {
+            if !picks.ids.isEmpty {
+                VStack {
+                    Text(picks.ids.compactMap { library.definition(for: $0)?.name }.joined(separator: ", "))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.head)
+                    Button(action: onAdd) {
+                        Text(picks.ids.count == 1 ? "Add 1 Exercise" : "Add \(picks.ids.count) Exercises")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                .padding()
+                .background(.bar)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-            .padding()
-            .background(.bar)
         }
+        .sensoryFeedback(.selection, trigger: picks.ids)
     }
 }
 

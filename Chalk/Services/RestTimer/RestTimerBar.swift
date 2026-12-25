@@ -26,7 +26,9 @@ struct RestTimerBar: View {
                 .accessibilityHidden(true)
             }
             .padding(12)
-            .background(.regularMaterial, in: .rect(cornerRadius: 16))
+            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
+            .padding(.vertical, 8)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
 

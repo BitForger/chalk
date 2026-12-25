@@ -573,6 +573,9 @@
     "Evening Workout" : {
 
     },
+    "Every set is done" : {
+
+    },
     "Every set on its own row, for Numbers or Excel. To move your data to another device, save a backup instead." : {
 
     },
@@ -979,6 +982,9 @@
 
     },
     "Opens set options" : {
+
+    },
+    "Opens the workout" : {
 
     },
     "Options for %@" : {
@@ -1435,6 +1441,9 @@
         }
       }
     },
+    "View Workout" : {
+
+    },
     "Volume" : {
 
     },
@@ -1490,6 +1499,9 @@
 
     },
     "Workout Deleted" : {
+
+    },
+    "Workout in Progress" : {
 
     },
     "Workout Options" : {

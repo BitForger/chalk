@@ -13,6 +13,8 @@ struct ActiveWorkoutView: View {
     @FocusState private var focus: WorkoutEntryField?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.confirm) private var confirm
+    @Environment(RestTimer.self) private var restTimer
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let onFinish: (FinishedWorkoutSummary) -> Void
     private let onDiscardError: (any Error) -> Void
@@ -60,6 +62,7 @@ struct ActiveWorkoutView: View {
                 .scrollDismissesKeyboard(.interactively)
                 if focus == nil {
                     RestTimerBar()
+                        .padding(.horizontal, listMargin)
                 } else {
                     // Not a keyboard toolbar: that one floats over the list from iOS 26 and covers the focused field.
                     WorkoutKeyboardBar(
@@ -69,6 +72,9 @@ struct ActiveWorkoutView: View {
                         onDone: { focus = nil })
                 }
             }
+            .background(Color(.systemGroupedBackground), ignoresSafeAreaEdges: .all)
+            // On the whole stack, so the list makes room for the rest card as it slides.
+            .animation(reduceMotion ? nil : Motion.row, value: restTimer.endDate == nil)
             .onChange(of: focus) {
                 editor.focusChanged(to: focus)
                 revealFocusedRow(proxy)
@@ -88,8 +94,7 @@ struct ActiveWorkoutView: View {
             }
             ToolbarItem(placement: .principal) { WorkoutElapsedTime(start: editor.workout.startedAt) }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Finish", action: requestFinish)
-                    .bold()
+                FinishWorkoutButton(editor: editor, action: requestFinish)
             }
         }
         .navigationDestination(item: $detailExerciseID) { ExerciseDetailView(exerciseID: $0) }
@@ -109,6 +114,13 @@ struct ActiveWorkoutView: View {
 
     /// Keeps rows at a readable width on iPad.
     private var sideMargin: CGFloat? { contentWidth > 760 ? (contentWidth - 720) / 2 : nil }
+
+    /// Where the list's cards start, so the rest card below lines up with them.
+    private var listMargin: CGFloat {
+        if let sideMargin { return sideMargin }
+        if #available(iOS 26, *), contentWidth < 414 { return 16 }
+        return 20
+    }
 
     private func canJoinNext(
         _ exercise: WorkoutExercise, in exercises: [WorkoutExercise], _ supersets: [UUID: WorkoutSupersets.Position]

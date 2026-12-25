@@ -6,13 +6,16 @@ import SwiftUI
 struct HomeWorkoutView: View {
     @Query private var workouts: [Workout]
 
-    init(id: UUID) {
+    private let onDelete: () -> Void
+
+    init(id: UUID, onDelete: @escaping () -> Void = {}) {
+        self.onDelete = onDelete
         _workouts = Query(filter: #Predicate { $0.id == id })
     }
 
     var body: some View {
         if let workout = workouts.first {
-            WorkoutDetailView(workout: workout)
+            WorkoutDetailView(workout: workout, onDelete: onDelete)
         } else {
             ContentUnavailableView("Workout Deleted", systemImage: "trash")
         }
