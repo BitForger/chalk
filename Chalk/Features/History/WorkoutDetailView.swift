@@ -20,6 +20,7 @@ struct WorkoutDetailView: View {
     @State private var records: [UUID: [RecordKind]] = [:]
     @State private var revision = 0
     @State private var draft: WorkoutDraft?
+    @State private var isShowingMuscles = false
     @State private var isClosed = false
     @State private var failure = ErrorThenAction()
 
@@ -30,6 +31,11 @@ struct WorkoutDetailView: View {
             if let detail {
                 Section {
                     WorkoutDetailHeader(detail: detail, recordCount: records.count)
+                }
+                if detail.muscles.plannedSets > 0 {
+                    Section {
+                        MuscleSummaryCard(summary: detail.muscles, showsProgress: false) { isShowingMuscles = true }
+                    }
                 }
                 Section {
                     Button("Repeat Workout", systemImage: "arrow.clockwise", action: startAgain)
@@ -65,6 +71,9 @@ struct WorkoutDetailView: View {
         }
         .sheet(item: $draft) { draft in
             FinishedWorkoutEditor(workout: workout, draft: draft) { revision += 1 }
+        }
+        .sheet(isPresented: $isShowingMuscles) {
+            if let detail { MuscleSheet(summary: detail.muscles, showsProgress: false) }
         }
         .errorAlert($failure)
     }

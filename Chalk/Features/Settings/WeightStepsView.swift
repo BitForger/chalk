@@ -26,7 +26,7 @@ struct WeightStepsView: View {
             }
             Section {
                 picker(
-                    "Barbells", selection: $settings.weightSteps.barbell,
+                    "Barbells & Plate-Loaded", selection: $settings.weightSteps.barbell,
                     choices: isMetric ? [1, 2, 2.5, 5, 10] : [2, 2.5, 5, 10])
             } footer: {
                 Text("The smallest plates on both sides, added together.")
