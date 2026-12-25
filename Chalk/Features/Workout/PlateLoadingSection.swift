@@ -12,11 +12,11 @@ struct PlateLoadingSection: View {
         Section {
             VStack {
                 Text(PlateCalculatorSheet.label(target, unit)).font(.title.bold())
+                PlateStackDrawing(
+                    plates: loading.perSide, unit: unit, base: barWeight > 0 ? .bar : .peg)
                 if loading.perSide.isEmpty {
                     Text(barWeight > 0 ? "Just the bar" : "No plates").font(.headline)
                 } else {
-                    PlateStackDrawing(plates: loading.perSide, heaviest: unit.commonPlates[0])
-                        .accessibilityHidden(true)
                     Text("Each side: \(perSide)").font(.headline)
                 }
             }
