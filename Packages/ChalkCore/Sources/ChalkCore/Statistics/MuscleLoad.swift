@@ -31,15 +31,24 @@ public struct MuscleLoadSummary: Hashable, Sendable {
     public let loads: [MuscleLoad]
     /// Exercises with sets to count that are missing from `loads`, because they are unknown or list no muscles.
     public let skippedExercises: Int
+    /// Every set except warm-ups, counted once each, whatever muscles it trains.
+    public let plannedSets: Int
+    /// The part of `plannedSets` that is ticked off.
+    public let doneSets: Int
 
     public init(
         exercises: some Sequence<(definition: ExerciseDefinition?, sets: [(kind: SetKind, isCompleted: Bool)])>
     ) {
         var totals: [Muscle: (planned: Double, done: Double)] = [:]
         var skipped = 0
+        var allPlanned = 0
+        var allDone = 0
         for (definition, sets) in exercises {
             let counted = sets.filter { $0.kind != .warmUp }
             guard !counted.isEmpty else { continue }
+            let done = counted.count(where: \.isCompleted)
+            allPlanned += counted.count
+            allDone += done
             var shares: [Muscle: Double] = [:]
             for muscle in definition?.secondaryMuscles ?? [] { shares[muscle] = 0.5 }
             // Written second, so a muscle in both lists counts as a main one.
@@ -48,7 +57,6 @@ public struct MuscleLoadSummary: Hashable, Sendable {
                 skipped += 1
                 continue
             }
-            let done = counted.count(where: \.isCompleted)
             for (muscle, share) in shares {
                 totals[muscle, default: (0, 0)].planned += share * Double(counted.count)
                 totals[muscle, default: (0, 0)].done += share * Double(done)
@@ -58,6 +66,8 @@ public struct MuscleLoadSummary: Hashable, Sendable {
             .map { MuscleLoad(muscle: $0.key, planned: $0.value.planned, done: $0.value.done) }
             .sorted { ($1.planned, $0.muscle.rawValue) < ($0.planned, $1.muscle.rawValue) }
         skippedExercises = skipped
+        plannedSets = allPlanned
+        doneSets = allDone
     }
 
     /// A live or finished workout. A deleted one gives an empty summary.

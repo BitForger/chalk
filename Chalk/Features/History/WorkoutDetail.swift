@@ -36,6 +36,7 @@ struct WorkoutDetail: Equatable {
     let duration: TimeInterval
     let volumeKilograms: Double
     let completedSetCount: Int
+    let muscles: MuscleLoadSummary
     let groups: [Group]
 
     init(_ workout: Workout, library: ExerciseLibrary) {
@@ -49,6 +50,11 @@ struct WorkoutDetail: Equatable {
         duration = workout.duration ?? 0
         volumeKilograms = workout.totalVolumeKilograms
         completedSetCount = workout.completedSets.count
+        // Only what was done, as in the numbers above the card. An imported workout can hold sets that were not.
+        muscles = MuscleLoadSummary(exercises: exercises.map { exercise in
+            (definition: library.definition(for: exercise),
+             sets: exercise.orderedSets.filter(\.isCompleted).map { (kind: $0.kind, isCompleted: true) })
+        })
 
         var groups: [Group] = []
         var previousSuperset: UUID?
