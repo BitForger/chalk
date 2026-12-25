@@ -142,14 +142,14 @@ import Testing
         let other = try sender.library.saveCustom(ExerciseDefinition(id: "", name: "PRIVATE-UNUSED", isCustom: true))
         try sender.library.setNote("PRIVATE-NOTE", for: "Barbell_Squat")
         try sender.library.setFavorite(true, for: "Barbell_Squat")
-        try sender.library.setRestSeconds(217, for: "Barbell_Squat")
+        try sender.library.setRestSeconds(4217.625, for: "Barbell_Squat")
         try sender.library.setHidden(true, for: "Plank")
         try sender.library.setAvoided(true, for: "Barbell_Squat")
         try sender.library.setAvoided(true, for: "PRIVATE-AVOIDED")
 
         let text = try #require(String(data: PlanFile(plan: plan, context: sender.container.mainContext).encoded(), encoding: .utf8))
         for secret in [
-            "61.2345", "123.4567", "187.6543", "weightKilograms", "PRIVATE", other.id, "217", "restSeconds",
+            "61.2345", "123.4567", "187.6543", "weightKilograms", "PRIVATE", other.id, "4217.625", "restSeconds",
             "avoid", "favorite", "hidden", "completed", "startedAt", "createdAt", "record", "history",
             routines[0].id.uuidString, routines[0].orderedExercises[0].id.uuidString,
         ] {

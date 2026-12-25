@@ -462,7 +462,7 @@
 				CODE_SIGN_ENTITLEMENTS = Config/Chalk.entitlements;
 				INFOPLIST_FILE = "Config/Chalk-Info.plist";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Chalk can show your body weight next to your workouts.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Chalk shows your body weight next to your workouts. If you turn on cycle suggestions, it also reads cycle data to offer a lighter workout.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Chalk can save your finished workouts to Apple Health.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -501,7 +501,7 @@
 				CODE_SIGN_ENTITLEMENTS = Config/Chalk.entitlements;
 				INFOPLIST_FILE = "Config/Chalk-Info.plist";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Chalk can show your body weight next to your workouts.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Chalk shows your body weight next to your workouts. If you turn on cycle suggestions, it also reads cycle data to offer a lighter workout.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Chalk can save your finished workouts to Apple Health.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;

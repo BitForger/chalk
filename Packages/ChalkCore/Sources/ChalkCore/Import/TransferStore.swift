@@ -120,6 +120,15 @@ public actor TransferStore {
             added.routines.removeAll { routineIDs.contains($0.id) }
             added.customExercises.removeAll { customIDs.contains($0.exerciseID) }
             added.exercisePreferences.removeAll { preferenceIDs.contains($0.exerciseID) }
+            // Only with the workout itself: for one already here, the user may have undone the adjustment
+            // since, and putting it back would bring back sets they have deleted.
+            let newIDs = Set(added.workouts.map(\.id))
+            let adjustedIDs = Set(try context.fetch(FetchDescriptor<WorkoutAdjustment>()).map(\.workoutID))
+            added.workoutAdjustments.removeAll { !newIDs.contains($0.workoutID) || adjustedIDs.contains($0.workoutID) }
+            let reviewed = Dictionary(
+                try context.fetch(FetchDescriptor<PlanReview>()).map { ($0.planID, $0.reviewedAt) },
+                uniquingKeysWith: max)
+            added.planReviews.removeAll { $0.reviewedAt <= reviewed[$0.planID] ?? .distantPast }
             added = added.repaired(allowsActive: !isActive)
             result.knownWorkouts = backup.workouts.count - added.workouts.count
         }
@@ -131,6 +140,8 @@ public actor TransferStore {
         added.plans.forEach { $0.insert(into: context) }
         added.avoidedExercises.forEach { $0.insert(into: context) }
         added.steadinessAnswers.forEach { $0.insert(into: context) }
+        added.workoutAdjustments.forEach { $0.insert(into: context) }
+        added.planReviews.forEach { $0.insert(into: context) }
         try beforeSave()
         try context.save()
 
@@ -149,6 +160,8 @@ public actor TransferStore {
         try context.fetch(FetchDescriptor<TrainingPlan>()).forEach(context.delete)
         try context.fetch(FetchDescriptor<AvoidedExercise>()).forEach(context.delete)
         try context.fetch(FetchDescriptor<SteadinessAnswer>()).forEach(context.delete)
+        try context.fetch(FetchDescriptor<WorkoutAdjustment>()).forEach(context.delete)
+        try context.fetch(FetchDescriptor<PlanReview>()).forEach(context.delete)
     }
 
     private struct KnownWorkouts {

@@ -94,18 +94,70 @@ public struct WorkoutSnapshot: Codable, Equatable, Sendable, Identifiable {
         public var supersetID: UUID?
         /// The user's rest time for this exercise. Zero means no rest.
         public var restSeconds: Double
-        public var sets: [Set]
+        /// The plan's advice. `nil` when there is none, or the phone is too old to send it.
+        public let advice: Advice?
+        public var sets: [Set] {
+            didSet { sets = Self.derived(sets, advice: advice) }
+        }
 
         public init(
             id: UUID, name: String, tracking: TrackingStyle, supersetID: UUID? = nil,
-            restSeconds: Double = 0, sets: [Set]
+            restSeconds: Double = 0, advice: Advice? = nil, sets: [Set]
         ) {
             self.id = id
             self.name = name
             self.tracking = tracking
             self.supersetID = supersetID
             self.restSeconds = restSeconds
-            self.sets = sets
+            self.advice = advice
+            self.sets = Self.derived(sets, advice: advice)
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            self.init(
+                id: try values.decode(UUID.self, forKey: .id), name: try values.decode(String.self, forKey: .name),
+                tracking: try values.decode(TrackingStyle.self, forKey: .tracking),
+                supersetID: try values.decodeIfPresent(UUID.self, forKey: .supersetID),
+                restSeconds: try values.decode(Double.self, forKey: .restSeconds),
+                advice: try values.decodeIfPresent(Advice.self, forKey: .advice),
+                sets: try values.decode([Set].self, forKey: .sets))
+        }
+
+        /// Fills in what a set's suggestion takes from the sets above it. Done on the watch too, so ticking
+        /// a set changes what the next ones suggest also while the phone is out of reach.
+        private static func derived(_ sets: [Set], advice: Advice?) -> [Set] {
+            var result = sets
+            var above = WatchSetValues()
+            var logged: [AdvisedWeight.Set] = []
+            for index in result.indices {
+                let set = result[index]
+                if let advice, set.advised != nil {
+                    result[index].advised?.weightKilograms = AdvisedWeight.value(
+                        above: logged, advice: advice.weightKilograms, isLighter: advice.isLighter)
+                }
+                result[index].surroundings = .init(above: above, isLighter: advice?.isLighter == true)
+                logged.append(.init(
+                    kind: set.kind, isCompleted: set.isCompleted, weightKilograms: set.values.weightKilograms))
+                if set.kind != .warmUp { above = set.values.filled(from: above) }
+            }
+            return result
+        }
+    }
+
+    /// The plan's advice for one exercise.
+    public struct Advice: Codable, Equatable, Sendable {
+        /// The advised weight, before any weight logged in this workout.
+        public var weightKilograms: Double?
+        /// The workout is being taken easier, so the advice wins over an exact rep target.
+        public var isLighter: Bool
+        /// Why, in a sentence.
+        public var message: String?
+
+        public init(weightKilograms: Double? = nil, isLighter: Bool = false, message: String? = nil) {
+            self.weightKilograms = weightKilograms
+            self.isLighter = isLighter
+            self.message = message
         }
     }
 
@@ -115,28 +167,53 @@ public struct WorkoutSnapshot: Codable, Equatable, Sendable, Identifiable {
         public var values: WatchSetValues
         /// The matching set from the last time.
         public var previous: WatchSetValues?
+        /// What the plan advises for a working set.
+        public var advised: WatchSetValues?
         public var targetRepsLower: Int?
         public var targetRepsUpper: Int?
         public var isCompleted: Bool
+        /// Set by the exercise. Not sent.
+        fileprivate var surroundings = Surroundings()
+
+        fileprivate struct Surroundings: Equatable, Sendable {
+            /// The nearest values above, warm-ups aside.
+            var above = WatchSetValues()
+            var isLighter = false
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case id, kind, values, previous, advised, targetRepsLower, targetRepsUpper, isCompleted
+        }
 
         public init(
             id: UUID, kind: SetKind = .working, values: WatchSetValues = WatchSetValues(), previous: WatchSetValues? = nil,
-            targetRepsLower: Int? = nil, targetRepsUpper: Int? = nil, isCompleted: Bool = false
+            advised: WatchSetValues? = nil, targetRepsLower: Int? = nil, targetRepsUpper: Int? = nil, isCompleted: Bool = false
         ) {
             self.id = id
             self.kind = kind
             self.values = values
             self.previous = previous
+            self.advised = advised
             self.targetRepsLower = targetRepsLower
             self.targetRepsUpper = targetRepsUpper
             self.isCompleted = isCompleted
         }
 
-        /// What to show before the user changes anything: logged values, then last time, then the target.
+        /// What to show before the user changes anything, in the same order as on the phone: logged values,
+        /// an exact rep target, the plan's advice, then last time. Without a last time, the set above and
+        /// then the target. On a lighter day the advice comes before the exact target.
         public var suggested: WatchSetValues {
             guard !isCompleted else { return values }
-            return values
-                .filled(from: previous ?? WatchSetValues())
+            let advised = advised ?? WatchSetValues()
+            var result = values
+            if surroundings.isLighter { result = result.filled(from: advised) }
+            if let reps = targetRepsLower, reps == targetRepsUpper {
+                result = result.filled(from: WatchSetValues(reps: reps))
+            }
+            result = result.filled(from: advised)
+            if let previous { return result.filled(from: previous) }
+            return result
+                .filled(from: surroundings.above)
                 .filled(from: WatchSetValues(reps: targetRepsLower ?? targetRepsUpper))
         }
     }
@@ -150,11 +227,15 @@ public struct WorkoutSnapshot: Codable, Equatable, Sendable, Identifiable {
     /// Whether completing a set starts the rest.
     public var startsRest: Bool
     public var rest: Rest?
+    /// Whether the workout is being taken easier. `nil` when that cannot be chosen: the workout is not from
+    /// a plan, or the phone is too old to understand the command.
+    public var isLighter: Bool?
     public var exercises: [Exercise]
 
     public init(
         id: UUID, title: String, startedAt: Date, units: DisplayUnits, savesToHealth: Bool = false,
-        recorder: HealthRecorder = .phone, startsRest: Bool = true, rest: Rest? = nil, exercises: [Exercise]
+        recorder: HealthRecorder = .phone, startsRest: Bool = true, rest: Rest? = nil,
+        isLighter: Bool? = nil, exercises: [Exercise]
     ) {
         self.id = id
         self.title = title
@@ -164,6 +245,7 @@ public struct WorkoutSnapshot: Codable, Equatable, Sendable, Identifiable {
         self.recorder = recorder
         self.startsRest = startsRest
         self.rest = rest
+        self.isLighter = isLighter
         self.exercises = exercises
     }
 }

@@ -12,6 +12,10 @@ struct SetView: View {
             let set = exercise.sets[index]
             // Scrolls only when large text does not fit, because the crown is needed for the numbers.
             ViewThatFits(in: .vertical) {
+                // The advice is only shown where there is room to spare. It is also in the exercise list.
+                if let advice = advice(for: exercise) {
+                    content(exercise, index, set, workout.units, isCompact: false, advice: advice)
+                }
                 content(exercise, index, set, workout.units, isCompact: false)
                 content(exercise, index, set, workout.units, isCompact: true)
                 ScrollView { content(exercise, index, set, workout.units, isCompact: false) }
@@ -20,6 +24,8 @@ struct SetView: View {
             .ignoresSafeArea(edges: .bottom)
             .onAppear { focus = focus ?? exercise.tracking.fields.last }
             .onChange(of: exercise.id) { focus = exercise.tracking.fields.last }
+            // Another layout above may take over, which would lose the crown.
+            .onChange(of: advice(for: exercise) == nil) { focus = focus ?? exercise.tracking.fields.last }
             .sheet(isPresented: $isShowingExercises) { ExerciseListView() }
         } else {
             ContentUnavailableView(
@@ -29,7 +35,7 @@ struct SetView: View {
 
     private func content(
         _ exercise: WorkoutSnapshot.Exercise, _ index: Int, _ set: WorkoutSnapshot.Set, _ units: DisplayUnits,
-        isCompact: Bool
+        isCompact: Bool, advice: String? = nil
     ) -> some View {
         VStack(spacing: isCompact ? 1 : 3) {
             Button { isShowingExercises = true } label: {
@@ -61,6 +67,14 @@ struct SetView: View {
             SetFootnote(
                 reference: set.reference(exercise.tracking, units), rest: model.workout?.rest)
 
+            if let advice {
+                Text(advice)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             Button(action: model.toggleCompleted) {
                 Label(
                     set.isCompleted ? "Completed" : "Complete Set",
@@ -77,6 +91,13 @@ struct SetView: View {
         }
         .padding(.horizontal, 4)
         .sensoryFeedback(.success, trigger: model.workout?.completedSetCount ?? 0) { $1 > $0 }
+    }
+
+    /// Before the first set of an exercise, and not over a running rest.
+    private func advice(for exercise: WorkoutSnapshot.Exercise) -> String? {
+        guard !exercise.sets.contains(where: { $0.isCompleted && $0.kind != .warmUp }),
+              (model.workout?.rest?.end ?? .distantPast) <= .now else { return nil }
+        return exercise.advice?.message
     }
 
     private static var opensList: Bool {

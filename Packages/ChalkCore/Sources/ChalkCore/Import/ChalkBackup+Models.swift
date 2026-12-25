@@ -24,6 +24,10 @@ extension ChalkBackup {
             sortBy: [SortDescriptor(\.exerciseID), SortDescriptor(\.createdAt)])).map(AvoidedRecord.init)
         steadinessAnswers = try context.fetch(FetchDescriptor<SteadinessAnswer>(sortBy: [SortDescriptor(\.answeredAt)]))
             .map(SteadinessRecord.init)
+        workoutAdjustments = try context.fetch(FetchDescriptor<WorkoutAdjustment>(sortBy: [SortDescriptor(\.createdAt)]))
+            .map(AdjustmentRecord.init)
+        planReviews = try context.fetch(FetchDescriptor<PlanReview>(sortBy: [SortDescriptor(\.reviewedAt)]))
+            .map(ReviewRecord.init)
     }
 }
 
@@ -258,5 +262,38 @@ extension ChalkBackup.SteadinessRecord {
 
     func insert(into context: ModelContext) {
         context.insert(SteadinessAnswer(workoutExerciseID: workoutExerciseID, isSteady: isSteady, answeredAt: answeredAt))
+    }
+}
+
+extension ChalkBackup.AdjustmentRecord {
+    init(_ adjustment: WorkoutAdjustment) {
+        workoutID = adjustment.workoutID
+        isLighter = adjustment.isLighter
+        minutes = adjustment.minutes
+        wasShortened = adjustment.wasShortened
+        removedData = adjustment.removedData
+        createdAt = adjustment.createdAt
+    }
+
+    func insert(into context: ModelContext) {
+        let adjustment = WorkoutAdjustment(
+            workoutID: workoutID, isLighter: isLighter, minutes: minutes, createdAt: createdAt)
+        adjustment.wasShortened = wasShortened
+        adjustment.removedData = removedData
+        context.insert(adjustment)
+    }
+}
+
+extension ChalkBackup.ReviewRecord {
+    init(_ review: PlanReview) {
+        planID = review.planID
+        reviewedAt = review.reviewedAt
+        planChangedAt = review.planChangedAt
+    }
+
+    func insert(into context: ModelContext) {
+        let review = PlanReview(planID: planID, reviewedAt: reviewedAt)
+        review.planChangedAt = planChangedAt
+        context.insert(review)
     }
 }

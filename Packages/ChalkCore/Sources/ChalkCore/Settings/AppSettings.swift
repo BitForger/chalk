@@ -23,6 +23,8 @@ public final class AppSettings {
     public var restSound: RestSound { didSet { defaults.set(restSound.rawValue, forKey: Key.restSound) } }
     public var keepsScreenAwake: Bool { didSet { defaults.set(keepsScreenAwake, forKey: Key.awake) } }
     public var savesToHealth: Bool { didSet { defaults.set(savesToHealth, forKey: Key.health) } }
+    /// Off until the user turns on suggestions from Cycle Tracking.
+    public var usesCycleData: Bool { didSet { defaults.set(usesCycleData, forKey: Key.cycle) } }
     public var usesWatch: Bool { didSet { defaults.set(usesWatch, forKey: Key.watch) } }
     public var appearance: Appearance { didSet { defaults.set(appearance.rawValue, forKey: Key.appearance) } }
     public var hasFinishedOnboarding: Bool { didSet { defaults.set(hasFinishedOnboarding, forKey: Key.onboarding) } }
@@ -50,6 +52,7 @@ public final class AppSettings {
         restSound = defaults.string(forKey: Key.restSound).flatMap(RestSound.init) ?? .chime
         keepsScreenAwake = defaults.bool(forKey: Key.awake)
         savesToHealth = defaults.bool(forKey: Key.health)
+        usesCycleData = defaults.bool(forKey: Key.cycle)
         usesWatch = defaults.bool(forKey: Key.watch)
         appearance = defaults.string(forKey: Key.appearance).flatMap(Appearance.init) ?? .system
         hasFinishedOnboarding = defaults.bool(forKey: Key.onboarding)
@@ -73,6 +76,7 @@ public final class AppSettings {
         static let awake = "keepsScreenAwake"
         static let health = "savesToHealth"
         static let watch = "usesWatch"
+        static let cycle = "usesCycleData"
         static let appearance = "appearance"
         static let onboarding = "hasFinishedOnboarding"
         static let pinned = "pinnedExerciseIDs"

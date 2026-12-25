@@ -31,6 +31,7 @@ struct ControlsView: View {
                             Text("^[\(open) set](inflect: true) not completed will be removed.")
                         }
                     }
+                if let isLighter = model.workout?.isLighter { lighterControl(isLighter) }
                 Button("Discard", systemImage: "trash", role: .destructive) { isDiscarding = true }
                     .confirmationDialog("Discard workout?", isPresented: $isDiscarding, titleVisibility: .visible) {
                         Button("Discard", role: .destructive, action: model.discard)
@@ -44,6 +45,26 @@ struct ControlsView: View {
                 }
             }
             .padding(.horizontal, 4)
+        }
+    }
+
+    /// Offered the same way in every workout from a plan. Nothing suggests or points at it.
+    @ViewBuilder
+    private func lighterControl(_ isLighter: Bool) -> some View {
+        Button(
+            isLighter ? "Undo Go Lighter" : "Go Lighter",
+            systemImage: isLighter ? "arrow.uturn.backward" : "arrow.down"
+        ) {
+            model.setLighter(!isLighter)
+        }
+        if model.isWaitingForLighter {
+            Text("Sets and weights change once your iPhone answers.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        } else if isLighter {
+            Text("This workout is lighter.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
     }
 

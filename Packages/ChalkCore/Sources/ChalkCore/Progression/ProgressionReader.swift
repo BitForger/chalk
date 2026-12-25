@@ -9,9 +9,12 @@ public struct ProgressionReader {
     /// The advice for one exercise of a workout.
     public struct Reading: Hashable, Sendable {
         public let target: ProgressionAdvisor.Target
-        /// Working sets the routine asks for. `nil` when it does not have the exercise, or has it twice.
+        /// Working sets the routine asks for. `nil` when it does not have the exercise, has it twice, or
+        /// the workout was cut short.
         public let plannedSets: Int?
         public let suggestion: ProgressionAdvisor.Suggestion
+        /// The user chose to take this workout easier.
+        public let isLighter: Bool
         fileprivate let unit: WeightUnit
         fileprivate let step: Double
 
@@ -19,10 +22,24 @@ public struct ProgressionReader {
         @MainActor
         public func asksIfSteady(_ exercise: WorkoutExercise) -> Bool {
             let working = exercise.orderedSets.filter(ProgressionReader.isWorking)
-            guard !working.isEmpty, working.allSatisfy({ $0.isCompleted && $0.reps != nil }) else { return false }
+            guard !isLighter, !working.isEmpty, working.allSatisfy({ $0.isCompleted && $0.reps != nil }) else { return false }
             return ProgressionAdvisor(unit: unit, step: step).shouldAskIfSteady(
                 target: target, sets: working.compactMap(ProgressionReader.completed),
                 plannedSets: plannedSets ?? working.count)
+        }
+
+        /// What the advice puts in a set's empty fields. A weight already logged above can win: see
+        /// `AdvisedWeight`. Nothing for warm-ups and drop sets. The phone and the watch both use this, so they agree.
+        @MainActor
+        public func values(
+            for set: WorkoutSet, in exercise: WorkoutExercise
+        ) -> (weightKilograms: Double?, reps: Int?) {
+            guard !set.wasDeleted, ProgressionReader.isWorking(set) else { return (nil, nil) }
+            let above = exercise.orderedSets.filter { $0.sortIndex < set.sortIndex }.map {
+                AdvisedWeight.Set(kind: $0.kind, isCompleted: $0.isCompleted, weightKilograms: $0.weightKilograms)
+            }
+            let weight = AdvisedWeight.value(above: above, advice: suggestion.weightKilograms, isLighter: isLighter)
+            return (weight, suggestion.reps)
         }
     }
 
@@ -39,7 +56,7 @@ public struct ProgressionReader {
 
     /// Warm-ups and drop sets say nothing about progress and get no advice.
     public static func isWorking(_ set: WorkoutSet) -> Bool {
-        set.kind == .working || set.kind == .failure
+        AdvisedWeight.isWorking(set.kind)
     }
 
     /// `nil` when there is nothing to advise: the workout is not from a plan, the exercise has no rep range
@@ -66,7 +83,7 @@ public struct ProgressionReader {
         var sessions = try sessions(of: id, before: workout.startedAt)
         // A heavy day and a light day are judged apart. The other one still counts as training, so it is
         // passed on as a light day. Until this range has been done once, the other is all there is to go on.
-        if sessions.contains(where: { $0.targetReps == range }) {
+        if sessions.contains(where: { $0.targetReps == range && !$0.isLighter }) {
             for index in sessions.indices {
                 if let done = sessions[index].targetReps, otherDays.contains(done) { sessions[index].isLighter = true }
             }
@@ -74,12 +91,20 @@ public struct ProgressionReader {
 
         let step = steps.step(for: definition.equipment)
         let advisor = ProgressionAdvisor(unit: steps.unit, step: step)
-        guard let suggestion = advisor.suggestion(for: target, sessions: sessions, now: now) else { return nil }
+        let adjustment = try context.adjustments(for: [workout.id]).last
+        let isLighter = adjustment?.isLighter == true
+        guard let suggestion = isLighter
+            ? advisor.lighterSuggestion(for: target, sessions: sessions, now: now)
+            : advisor.suggestion(for: target, sessions: sessions, now: now)
+        else { return nil }
         let routine = try routine(routineID)
         let planned = routine?.orderedExercises.filter { $0.exerciseID == id }
+        // A workout started before the plan was rewritten asks for what the old one did.
+        let isFromOldPlan = workout.startedAt < (try rewrittenAt(plan))
+        let isPlanKnown = planned?.count == 1 && adjustment?.wasShortened != true && !isFromOldPlan
         return Reading(
-            target: target, plannedSets: planned?.count == 1 ? planned.flatMap(Self.workingCount) : nil,
-            suggestion: suggestion, unit: steps.unit, step: step)
+            target: target, plannedSets: isPlanKnown ? planned.flatMap(Self.workingCount) : nil,
+            suggestion: suggestion, isLighter: isLighter, unit: steps.unit, step: step)
     }
 
     // MARK: - History
@@ -100,6 +125,15 @@ public struct ProgressionReader {
             }
         }
         let answers = try history.steadiness(for: groups.flatMap { $0.entries.map(\.id) })
+        let adjustments = Dictionary(
+            try context.adjustments(for: groups.map(\.workout.id)).map { ($0.workoutID, $0) },
+            uniquingKeysWith: { _, newest in newest })
+        let plans = try PlanStore(context: context).all()
+        var rewritten: [UUID: Date] = [:]
+        for plan in plans {
+            let date = try rewrittenAt(plan)
+            for id in plan.routineIDs { rewritten[id] = date }
+        }
         return try groups.map { workout, entries in
             let sets = entries.flatMap(\.orderedSets).filter { Self.isWorking($0) && $0.isCompleted }
             let given = entries.compactMap { answers[$0.id] }
@@ -108,13 +142,20 @@ public struct ProgressionReader {
             // come from the routine. It may have changed since, which is put right by the next workout.
             // An answered session is never doubted: the question is only asked when every planned set was done.
             var planned: Int?
-            if isSteady == nil, let routineID = workout.routineID, let routine = try routine(routineID) {
+            let adjustment = adjustments[workout.id]
+            if isSteady == nil, adjustment?.wasShortened != true, let routineID = workout.routineID,
+               workout.startedAt >= rewritten[routineID] ?? .distantPast, let routine = try routine(routineID) {
                 planned = Self.workingCount(routine.orderedExercises.filter { $0.exerciseID == exerciseID })
             }
             return ProgressionAdvisor.Session(
                 date: workout.startedAt, sets: sets.compactMap(Self.completed), plannedSets: planned,
-                isSteady: isSteady, targetReps: Self.range(sets))
+                isSteady: isSteady, isLighter: adjustment?.isLighter == true, targetReps: Self.range(sets))
         }
+    }
+
+    /// When the plan's workouts were last written anew.
+    private func rewrittenAt(_ plan: TrainingPlan) throws -> Date {
+        try context.reviews(of: plan.id).last?.planChangedAt ?? .distantPast
     }
 
     private func routine(_ id: UUID) throws -> Routine? {

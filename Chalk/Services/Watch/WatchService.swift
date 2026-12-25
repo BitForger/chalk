@@ -30,11 +30,21 @@ final class WatchService: WorkoutObserver {
 
     @ObservationIgnored private(set) var log: PhoneSyncLog
     @ObservationIgnored private var previousSets: [String: [WorkoutSet]] = [:]
+    /// The plan's advice by workout exercise ID, read from history once and again only when what it depends
+    /// on changes.
+    @ObservationIgnored private var readings: [UUID: (basis: ReadingBasis, reading: ProgressionReader.Reading?)] = [:]
     @ObservationIgnored private var wasInUse = false
     @ObservationIgnored private var wantsWatchApp = false
     @ObservationIgnored private var isSendScheduled = false
     @ObservationIgnored private var needsDelivery = false
     @ObservationIgnored private var deadlineTask: Task<Void, Never>?
+
+    private struct ReadingBasis: Equatable {
+        var exerciseID: String
+        var targets: Set<[Int?]>
+        var adjustment: SessionAdjustment?
+        var steps: WeightSteps
+    }
 
     static var isSupported: Bool { WatchLink.isSupported }
     private static let logKey = "watchSyncLog"
@@ -72,7 +82,7 @@ final class WatchService: WorkoutObserver {
     /// Calls `settingsDidChange` whenever something the watch shows changes outside of a workout edit.
     private func followSettings() {
         withObservationTracking {
-            _ = (settings.usesWatch, settings.savesToHealth, settings.weightUnit)
+            _ = (settings.usesWatch, settings.savesToHealth, settings.weightUnit, settings.weightSteps)
             _ = (settings.defaultRestSeconds, settings.startsRestAutomatically)
             _ = (library.all, library.restSeconds(for: ""), session.active)
         } onChange: { [weak self] in
@@ -99,7 +109,7 @@ final class WatchService: WorkoutObserver {
     // MARK: Workout changes
 
     func workoutDidStart(_ workout: Workout) {
-        previousSets = [:]
+        forgetHistory()
         scheduleSend()
         wantsWatchApp = settings.usesWatch
         openWatchAppIfWanted()
@@ -109,7 +119,7 @@ final class WatchService: WorkoutObserver {
 
     func workoutDidFinish(_ workout: Workout) {
         wantsWatchApp = false
-        previousSets = [:] // These may be deleted before the next workout, for example by restoring a backup.
+        forgetHistory() // These may be deleted before the next workout, for example by restoring a backup.
         update { log in
             log.markEnded(workout.id)
             if workout.healthRecorder == .watch, workout.healthKitID == nil {
@@ -122,7 +132,7 @@ final class WatchService: WorkoutObserver {
 
     func workoutDidDiscard(id: UUID) {
         wantsWatchApp = false
-        previousSets = [:]
+        forgetHistory()
         update { $0.markEnded(id) }
         scheduleSend(mustArrive: true)
     }
@@ -143,8 +153,13 @@ final class WatchService: WorkoutObserver {
     }
 
     private func finishedWorkoutsDidChange() {
-        previousSets = [:]
+        forgetHistory()
         if session.active != nil { scheduleSend() }
+    }
+
+    private func forgetHistory() {
+        previousSets = [:]
+        readings = [:]
     }
 
     private func correct(_ id: UUID, _ content: SampleCorrection.Content) {
@@ -214,11 +229,50 @@ final class WatchService: WorkoutObserver {
         let rest = restTimer.endDate.flatMap { end in
             end > .now ? WorkoutSnapshot.Rest(end: end, duration: restTimer.duration) : nil
         }
+        let plans = PlanStore(context: session.context)
+        let isFromPlan = try workout.routineID.flatMap { try plans.plan(containing: $0) } != nil
+        let adjustment = isFromPlan ? try session.adjustment(of: workout) : nil
+        var advice: [UUID: ProgressionReader.Reading] = [:]
+        if isFromPlan {
+            for exercise in workout.orderedExercises {
+                advice[exercise.id] = try reading(of: exercise, adjustment: adjustment)
+            }
+        }
         return WorkoutSnapshot(
             workout,
             units: DisplayUnits(weight: settings.weightUnit, usesMiles: Locale.current.measurementSystem != .metric),
             savesToHealth: settings.savesToHealth, startsRest: settings.startsRestAutomatically, rest: rest, definition: library.definition(for:),
-            previous: { previousSets[$0] ?? [] }, restSeconds: restSeconds)
+            previous: { previousSets[$0] ?? [] }, restSeconds: restSeconds,
+            isLighter: isFromPlan ? adjustment?.isLighter == true : nil, advice: { advice[$0.id] })
+    }
+
+    private func reading(of exercise: WorkoutExercise, adjustment: SessionAdjustment?) throws -> ProgressionReader.Reading? {
+        let basis = ReadingBasis(
+            exerciseID: exercise.exerciseID,
+            targets: Set(exercise.orderedSets.filter(ProgressionReader.isWorking).map {
+                [$0.targetRepsLower, $0.targetRepsUpper]
+            }),
+            adjustment: adjustment, steps: settings.weightSteps)
+        if let known = readings[exercise.id], known.basis == basis { return known.reading }
+        let reading = try ProgressionReader(context: session.context, steps: basis.steps)
+            .reading(for: exercise, definition: library.definition(for: exercise))
+        readings[exercise.id] = (basis, reading)
+        return reading
+    }
+
+    /// Forgets answers to "Did that feel steady?" that no longer apply. The phone's workout screen does this
+    /// too, but it may not be open.
+    private func removeOutdatedAnswers(in workout: Workout) throws {
+        guard workout.isActive else { return }
+        let exercises = workout.orderedExercises
+        let answers = try WorkoutHistory(context: session.context).steadiness(for: exercises.map(\.id))
+        guard !answers.isEmpty else { return }
+        let adjustment = try session.adjustment(of: workout)
+        for exercise in exercises where answers[exercise.id] != nil {
+            guard let reading = try reading(of: exercise, adjustment: adjustment),
+                  !reading.asksIfSteady(exercise) else { continue }
+            try change { try session.setSteady(nil, for: exercise) }
+        }
     }
 
     private func restSeconds(for exerciseID: String) -> Double {
@@ -286,6 +340,8 @@ final class WatchService: WorkoutObserver {
             try edit(id, change, isCompleted: isCompleted, command)
         case .startRest(let seconds):
             startRest(seconds, for: command)
+        case .setLighter(let isLighter):
+            try setLighter(isLighter, command)
         case .skipRest:
             guard let end = restTimer.endDate, session.active?.id == command.workoutID else { return }
             // A rest that started later is a different one.
@@ -317,7 +373,12 @@ final class WatchService: WorkoutObserver {
 
     private func edit(_ setID: UUID, _ change: SetChange, isCompleted: Bool?, _ command: WatchCommand) throws {
         guard let workout = try workout(command.workoutID) else { throw WatchCommandError.workoutMissing }
-        guard let set = workout.orderedExercises.flatMap(\.orderedSets).first(where: { $0.id == setID }) else {
+        func find() -> WorkoutSet? { workout.orderedExercises.flatMap(\.orderedSets).first { $0.id == setID } }
+        // The watch may have logged a set before it heard that a lighter or shorter day took it out.
+        if find() == nil, workout.isActive, isCompleted != false {
+            try self.change { try session.restoreRemovedSet(setID, in: workout) }
+        }
+        guard let set = find() else {
             throw workout.isActive ? WatchCommandError.setMissing : .workoutEnded
         }
         // History never contains unfinished sets.
@@ -334,10 +395,21 @@ final class WatchService: WorkoutObserver {
                     if isReopening { set.completedAt = nil }
                 }
             }
+            try removeOutdatedAnswers(in: workout)
         }
         if isCompleting, settings.startsRestAutomatically, let exerciseID = set.exercise?.exerciseID {
             startRest(restSeconds(for: exerciseID), for: command)
         }
+    }
+
+    /// Keeps a chosen time limit. Choosing what is already chosen changes nothing.
+    private func setLighter(_ isLighter: Bool, _ command: WatchCommand) throws {
+        guard let workout = try workout(command.workoutID) else { throw WatchCommandError.workoutMissing }
+        guard workout.isActive, workout === session.active else { throw WatchCommandError.workoutEnded }
+        let current = try session.adjustment(of: workout)
+        guard (current?.isLighter ?? false) != isLighter else { return }
+        try change { try session.adjust(isLighter: isLighter, minutes: current?.minutes) }
+        try removeOutdatedAnswers(in: workout)
     }
 
     /// Starts the rest from the moment of the command, unless it would be over or a later one is running.

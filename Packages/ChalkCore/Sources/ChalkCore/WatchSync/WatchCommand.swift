@@ -19,6 +19,9 @@ public struct WatchCommand: Codable, Equatable, Sendable, Identifiable {
         case completeSet(UUID, SetChange, isCompleted: Bool)
         case startRest(seconds: Double)
         case skipRest
+        /// Takes the workout easier, or goes back. An older phone cannot read this, and would then read none
+        /// of the commands, so only send it when `WorkoutSnapshot.isLighter` is not `nil`.
+        case setLighter(Bool)
         case finish
         case discard
         /// The watch is recording this workout and can save it to Health.
@@ -85,6 +88,9 @@ extension WorkoutSnapshot {
                 result.rest = Rest(end: command.createdAt.addingTimeInterval(seconds), duration: seconds)
             case .skipRest:
                 result.rest = nil
+            case .setLighter(let isLighter):
+                // Only the choice itself. The phone decides which sets and weights change.
+                if result.isLighter != nil { result.isLighter = isLighter }
             case .finish, .discard, .recordingStarted, .recordingFailed, .recordingSaved, .sampleCorrected:
                 break
             }

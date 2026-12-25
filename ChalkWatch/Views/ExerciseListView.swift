@@ -12,6 +12,12 @@ struct ExerciseListView: View {
                 List {
                     ForEach(workout.exercises) { exercise in
                         Section(exercise.name) {
+                            if let message = exercise.advice?.message {
+                                Text(message)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                                    .listRowBackground(Color.clear)
+                            }
                             ForEach(exercise.sets.enumerated().map { $0 }, id: \.element.id) { index, set in
                                 Button {
                                     model.select(set.id)

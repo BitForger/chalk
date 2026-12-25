@@ -72,6 +72,9 @@ public enum SessionError: LocalizedError, Equatable {
 @MainActor @Observable
 public final class WorkoutSessionStore {
     public private(set) var active: Workout?
+    /// Goes up when an adjustment or an answer about steadiness changes. Both are kept apart from the workout,
+    /// so a screen showing them would not notice a change made on the watch.
+    public internal(set) var planChanges = 0
 
     @ObservationIgnored public let context: ModelContext
     /// A context does not keep its container alive, and models are destroyed with it.
@@ -252,6 +255,7 @@ public final class WorkoutSessionStore {
         guard !exercise.wasDeleted, exercise.exerciseID != definition.id else { return }
         let sets = exercise.orderedSets
         let remaining = sets.filter { !$0.isCompleted }
+        let adjustments = try exercise.workout.map { try context.adjustments(for: [$0.id]) } ?? []
         if remaining.count == sets.count {
             let answers = try context.steadinessAnswers(for: [exercise.id])
             try edit(owner(of: exercise)) { _ in
@@ -259,6 +263,8 @@ public final class WorkoutSessionStore {
                 exercise.exerciseID = definition.id
                 exercise.exerciseName = definition.name
                 for set in sets { clear(set, keeping: definition.tracking) }
+                moveRemovedSets(
+                    of: exercise.id, to: exercise.id, copies: [:], tracking: definition.tracking, in: adjustments)
             }
         } else if !remaining.isEmpty {
             try edit(owner(of: exercise)) { workout in
@@ -269,11 +275,15 @@ public final class WorkoutSessionStore {
                     exerciseID: definition.id, exerciseName: definition.name, sortIndex: exercise.sortIndex + 1)
                 next.supersetID = exercise.supersetID
                 workout.append(next)
+                var copies: [UUID: UUID] = [:]
                 for (index, old) in remaining.enumerated() {
                     let set = old.copy(sortIndex: index)
                     clear(set, keeping: definition.tracking)
                     next.append(set)
+                    copies[old.id] = set.id
                 }
+                moveRemovedSets(
+                    of: exercise.id, to: next.id, copies: copies, tracking: definition.tracking, in: adjustments)
                 exercise.sets?.removeAll { !$0.isCompleted }
                 remaining.forEach(context.delete)
             }
@@ -298,7 +308,9 @@ public final class WorkoutSessionStore {
         guard let workout = active else { throw SessionError.noActiveWorkout }
         guard !workout.completedSets.isEmpty else { throw SessionError.nothingLogged }
         let answers = try context.steadinessAnswers(for: workout.orderedExercises.map(\.id))
+        let adjustments = try context.adjustments(for: [workout.id])
         try commit {
+            for adjustment in adjustments { adjustment.removedData = nil }
             for exercise in workout.orderedExercises {
                 let unfinished = exercise.orderedSets.filter { !$0.isCompleted }
                 exercise.sets?.removeAll { !$0.isCompleted }
@@ -324,7 +336,7 @@ public final class WorkoutSessionStore {
     public func discard() throws {
         guard let workout = active else { throw SessionError.noActiveWorkout }
         let id = workout.id
-        try commit { try deleteWithAnswers(workout) } then: {
+        try commit { try deleteWithRelated(workout) } then: {
             active = nil
             notify { $0.workoutDidDiscard(id: id) }
         }
@@ -334,7 +346,7 @@ public final class WorkoutSessionStore {
     public func delete(_ workout: Workout) throws {
         guard !workout.isActive else { return try discard() }
         let (id, healthKitID) = (workout.id, workout.healthKitID)
-        try commit { try deleteWithAnswers(workout) } then: {
+        try commit { try deleteWithRelated(workout) } then: {
             notify { $0.finishedWorkoutDidDelete(id: id, healthKitID: healthKitID) }
         }
     }
@@ -344,6 +356,7 @@ public final class WorkoutSessionStore {
         guard !exercise.wasDeleted else { return }
         let id = exercise.id
         let answers = try context.steadinessAnswers(for: [id])
+        planChanges += 1
         try commit {
             guard let isSteady else { return answers.forEach(context.delete) }
             if let newest = answers.last {
@@ -373,8 +386,11 @@ public final class WorkoutSessionStore {
         answers.filter { !kept.contains($0.workoutExerciseID) }.forEach(context.delete)
     }
 
-    private func deleteWithAnswers(_ workout: Workout) throws {
-        try context.steadinessAnswers(for: workout.orderedExercises.map(\.id)).forEach(context.delete)
+    private func deleteWithRelated(_ workout: Workout) throws {
+        let answers = try context.steadinessAnswers(for: workout.orderedExercises.map(\.id))
+        let adjustments = try context.adjustments(for: [workout.id])
+        answers.forEach(context.delete)
+        adjustments.forEach(context.delete)
         context.delete(workout)
     }
 
@@ -393,14 +409,14 @@ public final class WorkoutSessionStore {
     ///
     /// Never call `ModelContext.rollback()` here. On iOS 18 it leaves changed values and removed
     /// children in the loaded models, and can crash on the next save.
-    private func commit(_ change: () throws -> Void, then: () -> Void = {}) throws {
+    func commit(_ change: () throws -> Void, then: () -> Void = {}) throws {
         try change()
         let result = Result { try save(context) }
         then()
         if case .failure(let error) = result { throw SaveError(underlying: error) }
     }
 
-    private func notifyChange(of workout: Workout) {
+    func notifyChange(of workout: Workout) {
         if workout.isActive {
             notify { $0.workoutDidChange(workout) }
         } else {

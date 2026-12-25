@@ -230,6 +230,20 @@ final class WatchModel {
 
     func skipRest() { send(.skipRest) }
 
+    /// Takes the workout easier or goes back. The phone changes the sets, so they follow when it answers.
+    func setLighter(_ isLighter: Bool) {
+        commitDraft()
+        send(.setLighter(isLighter))
+    }
+
+    /// Whether the phone still has to answer a `setLighter`.
+    var isWaitingForLighter: Bool {
+        outbox.pending.contains { command in
+            guard command.workoutID == workout?.id, case .setLighter = command.action else { return false }
+            return true
+        }
+    }
+
     func finish() {
         commitDraft()
         send(.finish)

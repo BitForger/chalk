@@ -40,6 +40,15 @@ extension PlanExperience {
     }
 }
 
+extension PlanMilestone {
+    /// "8 weeks in, 26 workouts done."
+    var summary: LocalizedStringKey {
+        weeks > 0
+            ? "^[\(weeks) week](inflect: true) in, ^[\(workouts) workout](inflect: true) done."
+            : "^[\(workouts) workout](inflect: true) done."
+    }
+}
+
 extension PlanMuscle {
     /// Lower case, to sit inside a sentence.
     var sentenceName: String {
