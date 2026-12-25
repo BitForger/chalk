@@ -5,6 +5,8 @@ import HealthKit
 struct HealthKitStore: HealthStore {
     private let store = HKHealthStore()
     private let bodyMass = HKQuantityType(.bodyMass)
+    /// One queue, so however often Health is asked while it does not answer, only one thread waits.
+    private static let accessQueue = DispatchQueue(label: "dev.bitforger.chalk.health-access", qos: .userInitiated)
 
     var isAvailable: Bool {
         #if DEBUG
@@ -13,8 +15,14 @@ struct HealthKitStore: HealthStore {
         return HKHealthStore.isHealthDataAvailable()
     }
 
-    var writeAccess: HealthAccess {
-        switch store.authorizationStatus(for: .workoutType()) {
+    /// `authorizationStatus(for:)` blocks its thread until Health answers. On the main thread it froze the launch.
+    func checkWriteAccess() async -> HealthAccess {
+        let status = await withCheckedContinuation { continuation in
+            Self.accessQueue.async { [store] in
+                continuation.resume(returning: store.authorizationStatus(for: .workoutType()))
+            }
+        }
+        return switch status {
         case .sharingAuthorized: .authorized
         case .sharingDenied: .denied
         default: .notDetermined

@@ -1,4 +1,5 @@
 import Foundation
+import Testing
 @testable import Chalk
 
 /// Health in memory. It never replaces samples by itself, so any duplicate shows up.
@@ -7,6 +8,9 @@ import Foundation
 
     var isAvailable = true
     var writeAccess = HealthAccess.authorized
+    /// Whether Health leaves questions about permission open, as it can after a restart.
+    private(set) var isStuck = false
+    private var unanswered: [CheckedContinuation<Void, Never>] = []
     var accessAfterAsking = HealthAccess.authorized
     var weights: [BodyWeight] = []
     var saveError: (any Error)?
@@ -21,6 +25,25 @@ import Foundation
     private(set) var log: [String] = []
 
     func requestAccess() async throws { writeAccess = accessAfterAsking }
+
+    func checkWriteAccess() async -> HealthAccess {
+        if isStuck { await withCheckedContinuation { unanswered.append($0) } }
+        return writeAccess
+    }
+
+    func getStuck() { isStuck = true }
+
+    func recover() {
+        isStuck = false
+        unanswered.forEach { $0.resume() }
+        unanswered = []
+    }
+
+    /// Waits until this many questions about permission are open.
+    func waitForQuestions(_ count: Int) async {
+        for _ in 0..<1_000 where unanswered.count < count { await Task.yield() }
+        #expect(unanswered.count == count)
+    }
 
     func samples(for workoutID: UUID) async throws -> [HealthSample] {
         await Task.yield()

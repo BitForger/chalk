@@ -319,10 +319,13 @@ final class WatchModel {
                 needsReconcile = false
                 stopIfAbandoned()
                 var failed: [WatchRecordingLog.Step] = []
-                while let state, let step = recording.nextStep(
-                    state: state, ending: state.workout.flatMap { outbox.ending(of: $0.id) },
-                    isRunning: recorder.isCollecting, canSave: recorder.canSave, failed: failed, pending: outbox.pending
-                ) {
+                while state != nil {
+                    // Everything else is read after the answer, because it may have changed meanwhile.
+                    let canSave = await recorder.canSave()
+                    guard let state, let step = recording.nextStep(
+                        state: state, ending: state.workout.flatMap { outbox.ending(of: $0.id) },
+                        isRunning: recorder.isCollecting, canSave: canSave, failed: failed, pending: outbox.pending)
+                    else { break }
                     if await !perform(step, in: state) { failed.append(step) }
                 }
                 refresh()

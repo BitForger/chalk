@@ -27,7 +27,8 @@ final class HealthService: WorkoutObserver {
     /// Automatic attempts per change. After that only a new change or the user starts another one.
     static let maximumFailures = 5
 
-    private(set) var access: HealthAccess = .notDetermined
+    /// `nil` until Health has answered for the first time.
+    private(set) var access: HealthAccess?
     /// Finished workouts Health does not have. They are only written when the user asks.
     private(set) var unsavedCount = 0
     private(set) var backfill: Backfill?
@@ -76,22 +77,22 @@ final class HealthService: WorkoutObserver {
     func turnOnSaving() async throws -> Bool {
         guard isAvailable else { return false }
         try await store.requestAccess()
-        refresh()
+        await refresh()
         guard access == .authorized else { return false }
         settings.savesToHealth = true
         retryWaiting()
         return true
     }
 
-    /// Reads the current permission and the number of unsaved workouts.
-    func refresh() {
+    /// Reads the number of unsaved workouts at once, then the current permission.
+    func refresh() async {
         guard isAvailable else { return }
-        access = store.writeAccess
         do {
             unsavedCount = try session.context.fetchCount(Self.unsavedWorkouts)
         } catch {
             report(error)
         }
+        access = await store.checkWriteAccess()
     }
 
     // MARK: Workout events
@@ -115,8 +116,14 @@ final class HealthService: WorkoutObserver {
     /// Also runs when saving is off, so no sample outlives its workout. With permission it looks for a sample
     /// even without an ID, in case the ID was lost.
     func finishedWorkoutDidDelete(id: UUID, healthKitID: UUID?) {
-        guard isAvailable, healthKitID != nil || queue[id] != nil || store.writeAccess == .authorized else { return }
-        enqueue(.delete, id, healthKitID: healthKitID)
+        guard isAvailable else { return }
+        if healthKitID != nil || queue[id] != nil || access == .authorized {
+            enqueue(.delete, id, healthKitID: healthKitID)
+        } else if access == nil {
+            Task {
+                if await store.checkWriteAccess() == .authorized { enqueue(.delete, id) }
+            }
+        }
     }
 
     private func belongsToPhone(_ workout: Workout) -> Bool {
@@ -126,7 +133,7 @@ final class HealthService: WorkoutObserver {
     // MARK: Retrying
 
     @objc private func appDidBecomeActive() {
-        refresh()
+        Task { await refresh() }
         retryWaiting()
     }
 
@@ -165,7 +172,7 @@ final class HealthService: WorkoutObserver {
         var progress = Backfill(total: ids.count)
         backfill = progress
         for id in ids {
-            guard settings.savesToHealth, store.writeAccess == .authorized else { break }
+            guard settings.savesToHealth, await store.checkWriteAccess() == .authorized else { break }
             do {
                 if let workout = try workout(id) { export(workout) }
                 await finishWork()
@@ -184,7 +191,7 @@ final class HealthService: WorkoutObserver {
         progress.failed = progress.total - progress.saved
         progress.isRunning = false
         backfill = progress
-        refresh()
+        await refresh()
     }
 
     private static var unsavedWorkouts: FetchDescriptor<Workout> {
@@ -242,13 +249,14 @@ final class HealthService: WorkoutObserver {
             worker = nil
             // The failed workouts of the last run have been saved since.
             if let backfill, !backfill.isRunning, backfill.failed > 0, queue.entries.isEmpty { self.backfill = nil }
-            refresh()
+            await refresh()
         }
     }
 
     private func process(_ id: UUID) async {
         // Without permission the change keeps waiting. That is not a failure.
-        guard let entry = queue[id], isAvailable, store.writeAccess == .authorized,
+        // The entry is read after the answer, because it may have changed meanwhile.
+        guard isAvailable, await store.checkWriteAccess() == .authorized, let entry = queue[id],
             entry.action == .delete || settings.savesToHealth
         else { return }
         do {

@@ -15,6 +15,8 @@ final class WorkoutRecorder {
     @ObservationIgnored var onInterruption: () -> Void = {}
 
     @ObservationIgnored private let store = HKHealthStore()
+    /// One queue, so only one thread waits while Health does not answer.
+    private static let accessQueue = DispatchQueue(label: "dev.bitforger.chalk.health-access", qos: .userInitiated)
     @ObservationIgnored private var session: HKWorkoutSession?
     @ObservationIgnored private var builder: HKLiveWorkoutBuilder?
     @ObservationIgnored private var events: RecorderEvents?
@@ -23,7 +25,14 @@ final class WorkoutRecorder {
 
     enum Failure: Error { case unavailable, notCollecting, locked }
 
-    var canSave: Bool { store.authorizationStatus(for: .workoutType()) == .sharingAuthorized }
+    /// `authorizationStatus(for:)` blocks its thread until Health answers, so it must stay off the main thread.
+    func canSave() async -> Bool {
+        await withCheckedContinuation { continuation in
+            Self.accessQueue.async { [store] in
+                continuation.resume(returning: store.authorizationStatus(for: .workoutType()) == .sharingAuthorized)
+            }
+        }
+    }
 
     /// Starts the session without collecting yet. Asks for permission the first time.
     func prepare() async throws {

@@ -51,8 +51,8 @@ struct HealthSettingsContent: View {
             cycleSection
             explanation
         }
+        .task { await health.refresh() }
         .onAppear {
-            health.refresh()
             savesWorkouts = settings.savesToHealth
             usesCycleData = cycle.isOn
         }
