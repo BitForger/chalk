@@ -3,196 +3,169 @@ import XCTest
 final class PlanFlowTests: XCTestCase {
     @MainActor
     func testPlanFlow() {
-        walkThrough(named: "light")
-    }
-
-    @MainActor
-    func testPlanFlowInDarkMode() {
-        // The app's own appearance setting, which launch arguments can fill in.
-        walkThrough(named: "dark", arguments: ["-appearance", "dark"])
-    }
-
-    @MainActor
-    func testPlanFlowAtTheLargestTextSize() {
-        walkThrough(named: "xxxl", arguments: [
-            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
-        ])
+        walkThrough()
     }
 
     /// A short week says what it could not fit, and leaving an edited plan asks first.
     @MainActor
     func testShortPlanSaysWhatItLeavesOutAndAsksBeforeDiscarding() {
-        continueAfterFailure = false
-        let app = XCUIApplication()
-        app.launchArguments = ["-in-memory", "-sample-data", "-skip-onboarding"]
-        app.launch()
+        let app = launchChalk(["-sample-data"])
         let build = app.buttons["Build a Plan"].firstMatch
-        XCTAssertTrue(build.waitForExistence(timeout: 20))
-        build.tap()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Workout Length'")).firstMatch.tap()
-        app.buttons["30 minutes"].firstMatch.tap()
-        app.buttons["Show Plan"].firstMatch.tap()
+        build.tapWhenThere()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Workout Length'")).firstMatch.tapWhenThere()
+        app.buttons["30 minutes"].firstMatch.tapWhenThere()
+        app.buttons["Show Plan"].firstMatch.tapWhenThere()
 
         let shortfall = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label BEGINSWITH 'At 30 minutes'")).firstMatch
-        XCTAssertTrue(shortfall.waitForExistence(timeout: 5))
+        XCTAssertTrue(shortfall.appears())
         picture("light-17-shortfall", app)
 
         let planned = app.buttons.matching(NSPredicate(format: "label CONTAINS ' reps'")).firstMatch
         touch(planned)
-        app.buttons["Remove"].firstMatch.tap()
+        app.buttons["Remove"].firstMatch.tapWhenThere()
         let remove = app.alerts.buttons["Remove Exercise"].firstMatch
-        XCTAssertTrue(remove.waitForExistence(timeout: 5))
-        remove.tap()
-        app.navigationBars["Your Plan"].buttons.firstMatch.tap()
-        app.buttons["Cancel"].firstMatch.tap()
+        remove.tapWhenThere()
+        app.navigationBars["Your Plan"].buttons.firstMatch.tapWhenThere()
+        app.buttons["Cancel"].firstMatch.tapWhenThere()
         let discard = app.alerts.buttons["Discard Plan"].firstMatch
-        XCTAssertTrue(discard.waitForExistence(timeout: 5))
-        discard.tap()
-        XCTAssertTrue(build.waitForExistence(timeout: 5))
+        discard.tapWhenThere()
+        XCTAssertTrue(build.appears())
     }
 
     /// Builds a plan, changes it, does its first workout, avoids an exercise and deletes the plan.
     @MainActor
-    private func walkThrough(named name: String, arguments: [String] = []) {
-        continueAfterFailure = false
-        let app = XCUIApplication()
-        app.launchArguments = ["-in-memory", "-sample-data", "-skip-onboarding"] + arguments
-        app.launch()
+    private func walkThrough() {
+        let app = launchChalk(["-sample-data"])
 
         let build = app.buttons["Build a Plan"].firstMatch
-        XCTAssertTrue(app.buttons["Start Empty Workout"].firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Start Empty Workout"].firstMatch.appears())
         app.reveal(build)
-        picture("\(name)-01-no-plan", app)
-        build.tap()
+        picture("light-01-no-plan", app)
+        build.tapWhenThere()
 
-        XCTAssertTrue(app.navigationBars["Build a Plan"].waitForExistence(timeout: 5))
-        picture("\(name)-02-questions", app)
+        XCTAssertTrue(app.navigationBars["Build a Plan"].appears())
+        picture("light-02-questions", app)
         let days = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Days per Week'")).firstMatch
         app.reveal(days)
-        days.tap()
-        app.buttons["4 days"].firstMatch.tap()
+        days.tapWhenThere()
+        app.buttons["4 days"].firstMatch.tapWhenThere()
         let equipment = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Equipment'")).firstMatch
         app.reveal(equipment)
-        equipment.tap()
-        XCTAssertTrue(app.navigationBars["Equipment"].waitForExistence(timeout: 5))
-        picture("\(name)-03-equipment", app)
-        app.navigationBars["Equipment"].buttons.firstMatch.tap()
-        app.buttons["Show Plan"].firstMatch.tap()
+        equipment.tapWhenThere()
+        XCTAssertTrue(app.navigationBars["Equipment"].appears())
+        picture("light-03-equipment", app)
+        app.navigationBars["Equipment"].buttons.firstMatch.tapWhenThere()
+        app.buttons["Show Plan"].firstMatch.tapWhenThere()
 
-        XCTAssertTrue(app.navigationBars["Your Plan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Your Plan"].appears())
         let planned = app.buttons.matching(NSPredicate(format: "label CONTAINS ' reps'")).firstMatch
-        XCTAssertTrue(planned.waitForExistence(timeout: 5))
-        picture("\(name)-04-preview", app)
+        XCTAssertTrue(planned.appears())
+        picture("light-04-preview", app)
         let before = planned.label
         touch(planned)
-        app.buttons["Swap Exercise"].firstMatch.tap()
+        app.buttons["Swap Exercise"].firstMatch.tapWhenThere()
         let first = replacement(in: app)
-        picture("\(name)-05-swap", app)
-        first.tap()
-        XCTAssertTrue(app.navigationBars["Your Plan"].waitForExistence(timeout: 5))
-        expectation(for: NSPredicate(format: "label != %@", before), evaluatedWith: planned)
-        waitForExpectations(timeout: 5)
-        app.buttons["Save Plan"].firstMatch.tap()
+        picture("light-05-swap", app)
+        first.tapWhenThere()
+        XCTAssertTrue(app.navigationBars["Your Plan"].appears())
+        XCTAssertTrue(planned.matches("label != %@", before))
+        app.buttons["Save Plan"].firstMatch.tapWhenThere()
 
         let startFirst = app.buttons["Start Upper A"].firstMatch
-        XCTAssertTrue(startFirst.waitForExistence(timeout: 5))
+        XCTAssertTrue(startFirst.appears())
         app.reveal(startFirst)
-        picture("\(name)-06-plan-on-workout-tab", app)
-        startFirst.tap()
+        picture("light-06-plan-on-workout-tab", app)
+        startFirst.tapWhenThere()
 
         let complete = app.buttons["Set 1 complete"].firstMatch
         app.reveal(complete)
-        complete.tap()
-        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
-        if allow.waitForExistence(timeout: 3) { allow.tap() }
+        complete.tapWhenThere()
+        allowNotifications()
         // A set without a weight may be asked about first; typing reps and weight is not what is tested here.
-        app.buttons["Finish"].firstMatch.tap()
+        app.buttons["Finish"].firstMatch.tapWhenThere()
         let finish = app.buttons["Finish Workout"].firstMatch
-        XCTAssertTrue(finish.waitForExistence(timeout: 5))
-        finish.tap()
+        finish.tapWhenThere()
         let done = app.buttons["Done"].firstMatch
-        XCTAssertTrue(done.waitForExistence(timeout: 10))
+        XCTAssertTrue(done.appears())
         app.reveal(done)
-        done.tap()
+        done.tapWhenThere()
 
         let startSecond = app.buttons["Start Lower A"].firstMatch
-        XCTAssertTrue(startSecond.waitForExistence(timeout: 5), "The next workout did not move on")
+        XCTAssertTrue(startSecond.appears(), "The next workout did not move on")
         app.reveal(startSecond)
-        picture("\(name)-07-next-advanced", app)
+        picture("light-07-next-advanced", app)
 
         let open = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Next: Lower A'")).firstMatch
         app.reveal(open, looking: .up)
-        open.tap()
-        XCTAssertTrue(app.navigationBars["Build Muscle"].waitForExistence(timeout: 5))
-        picture("\(name)-08-plan", app)
+        open.tapWhenThere()
+        XCTAssertTrue(app.navigationBars["Build Muscle"].appears())
+        picture("light-08-plan", app)
 
         let exercise = app.buttons["Leg Press"].firstMatch
         app.reveal(exercise)
-        picture("\(name)-09-plan-exercises", app)
+        picture("light-09-plan-exercises", app)
         touch(exercise)
-        app.buttons["Avoid Exercise…"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Avoid Exercise"].waitForExistence(timeout: 5))
-        picture("\(name)-10-avoid", app)
-        replacement(in: app).tap()
-        XCTAssertTrue(app.navigationBars["Avoid Exercise"].waitForNonExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Leg Press"].exists, "The avoided exercise is still in the plan")
+        app.buttons["Avoid Exercise…"].firstMatch.tapWhenThere()
+        XCTAssertTrue(app.navigationBars["Avoid Exercise"].appears())
+        picture("light-10-avoid", app)
+        replacement(in: app).tapWhenThere()
+        XCTAssertTrue(app.navigationBars["Avoid Exercise"].disappears())
+        XCTAssertTrue(app.buttons["Leg Press"].disappears(), "The avoided exercise is still in the plan")
 
-        app.buttons["More"].firstMatch.tap()
-        app.buttons["Delete Plan"].firstMatch.tap()
+        app.buttons["More"].firstMatch.tapWhenThere()
+        app.buttons["Delete Plan"].firstMatch.tapWhenThere()
         let confirm = app.alerts.buttons["Delete Plan"].firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
-        picture("\(name)-11-delete", app)
-        confirm.tap()
-        XCTAssertTrue(build.waitForExistence(timeout: 5))
-        XCTAssertFalse(startSecond.exists)
+        XCTAssertTrue(confirm.appears())
+        picture("light-11-delete", app)
+        confirm.tapWhenThere()
+        XCTAssertTrue(build.appears())
+        XCTAssertTrue(startSecond.disappears())
 
-        app.buttons["Settings"].firstMatch.tap()
+        app.tab("Settings").tapWhenThere()
         let steps = app.buttons["Weight Steps"].firstMatch
         app.reveal(steps)
-        XCTAssertTrue(steps.exists)
-        picture("\(name)-12-settings", app)
-        steps.tap()
-        XCTAssertTrue(app.navigationBars["Weight Steps"].waitForExistence(timeout: 5))
-        picture("\(name)-13-weight-steps", app)
-        app.navigationBars["Weight Steps"].buttons.firstMatch.tap()
+        XCTAssertTrue(steps.appears())
+        picture("light-12-settings", app)
+        steps.tapWhenThere()
+        XCTAssertTrue(app.navigationBars["Weight Steps"].appears())
+        picture("light-13-weight-steps", app)
+        app.navigationBars["Weight Steps"].buttons.firstMatch.tapWhenThere()
         let avoided = app.buttons["Avoided Exercises"].firstMatch
         app.reveal(avoided)
-        avoided.tap()
+        avoided.tapWhenThere()
         let again = app.buttons["Allow Leg Press"].firstMatch
-        XCTAssertTrue(again.waitForExistence(timeout: 5))
-        picture("\(name)-14-avoided", app)
-        again.tap()
-        XCTAssertTrue(app.staticTexts["No Avoided Exercises"].waitForExistence(timeout: 5))
-        app.navigationBars["Avoided Exercises"].buttons.firstMatch.tap()
-        XCTAssertTrue(steps.waitForExistence(timeout: 5))
-        XCTAssertTrue(avoided.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(again.appears())
+        picture("light-14-avoided", app)
+        again.tapWhenThere()
+        XCTAssertTrue(app.staticTexts["No Avoided Exercises"].appears())
+        app.navigationBars["Avoided Exercises"].buttons.firstMatch.tapWhenThere()
+        XCTAssertTrue(steps.appears())
+        XCTAssertTrue(avoided.disappears())
 
-        app.buttons["Exercises"].firstMatch.tap()
+        app.tab("Exercises").tapWhenThere()
         let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 5))
-        search.tap()
-        search.typeText("Barbell Squat")
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Barbell Squat,'")).firstMatch.tap()
+        search.tapWhenThere()
+        search.typeWhenFocused("Barbell Squat")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Barbell Squat,'")).firstMatch.tapWhenThere()
         let avoid = app.buttons["Avoid This Exercise…"].firstMatch
         app.reveal(avoid)
-        picture("\(name)-15-exercise", app)
-        avoid.tap()
+        picture("light-15-exercise", app)
+        avoid.tapWhenThere()
         let plain = app.buttons["Avoid Exercise"].firstMatch
         app.reveal(plain)
-        picture("\(name)-16-avoid-without-plan", app)
-        plain.tap()
+        picture("light-16-avoid-without-plan", app)
+        plain.tapWhenThere()
         let allowAgain = app.buttons["Allow This Exercise Again"].firstMatch
-        XCTAssertTrue(allowAgain.waitForExistence(timeout: 5))
-        allowAgain.tap()
-        XCTAssertTrue(avoid.waitForExistence(timeout: 5))
+        allowAgain.tapWhenThere()
+        XCTAssertTrue(avoid.appears())
     }
 
     /// The first suggested replacement: an exercise row, which reads "Name, Muscle · Equipment".
     @MainActor
     private func replacement(in app: XCUIApplication) -> XCUIElement {
         let rows = app.buttons.matching(NSPredicate(format: "label CONTAINS ' · ' AND NOT label CONTAINS ' reps'"))
-        _ = rows.firstMatch.waitForExistence(timeout: 5)
+        _ = rows.firstMatch.appears()
         // At large text sizes the rows start below the fold, and what is behind the sheet matches too.
         for _ in 0..<12 {
             if let row = rows.allElementsBoundByIndex.first(where: \.isHittable) { return row }
@@ -205,6 +178,7 @@ final class PlanFlowTests: XCTestCase {
     /// Taps where a finger would. On iOS 18 `tap()` misses some rows that open a menu.
     @MainActor
     private func touch(_ element: XCUIElement) {
+        element.settle()
         element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 

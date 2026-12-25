@@ -109,5 +109,7 @@ struct AdjustTodaySection: View {
         .frame(minWidth: 44, minHeight: 44)
         .padding(.horizontal, isPlain ? 4 : 14)
         .background(.fill.tertiary.opacity(isPlain ? 0 : 1), in: .capsule)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
     }
 }

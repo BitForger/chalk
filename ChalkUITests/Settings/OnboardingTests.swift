@@ -3,25 +3,20 @@ import XCTest
 final class OnboardingTests: XCTestCase {
     @MainActor
     func testFirstLaunchLeadsToTheApp() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-in-memory"]
-        app.launch()
+        let app = launchChalk([], onboarded: false)
 
-        XCTAssertTrue(app.staticTexts["Welcome to Chalk"].waitForExistence(timeout: 10))
-        app.buttons["Continue"].tap()
+        XCTAssertTrue(app.staticTexts["Welcome to Chalk"].appears())
+        app.buttons["Continue"].tapWhenThere()
         let pounds = app.buttons["Pounds"]
-        XCTAssertTrue(pounds.waitForExistence(timeout: 5))
-        pounds.tap()
-        XCTAssertTrue(pounds.isSelected)
-        app.buttons["Continue"].firstMatch.tap()
+        pounds.tapWhenThere()
+        XCTAssertTrue(pounds.becomesSelected())
+        app.buttons["Continue"].firstMatch.tapWhenThere()
         let start = app.buttons["Start Using Chalk"]
-        XCTAssertTrue(start.waitForExistence(timeout: 5))
-        start.tap()
+        start.tapWhenThere()
 
-        XCTAssertTrue(start.waitForNonExistence(timeout: 5))
-        let settings = app.buttons["Settings"].firstMatch
-        XCTAssertTrue(settings.waitForExistence(timeout: 5))
-        settings.tap()
-        XCTAssertTrue(app.staticTexts["Pounds"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(start.disappears())
+        let settings = app.tab("Settings")
+        settings.tapWhenThere()
+        XCTAssertTrue(app.staticTexts["Pounds"].firstMatch.appears())
     }
 }

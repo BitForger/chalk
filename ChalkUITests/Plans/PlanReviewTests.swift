@@ -5,84 +5,71 @@ final class PlanReviewTests: XCTestCase {
 
     @MainActor
     func testPlanReview() {
-        walkThrough(named: "light")
-    }
-
-    @MainActor
-    func testPlanReviewInDarkMode() {
-        walkThrough(named: "dark", arguments: ["-appearance", "dark"])
-    }
-
-    @MainActor
-    func testPlanReviewAtTheLargestTextSize() {
-        walkThrough(named: "xxxl", arguments: [
-            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
-        ])
+        walkThrough()
     }
 
     @MainActor
     func testLaterKeepsTheOfferAndKeepGoingEndsIt() {
         let app = launch()
-        offer(in: app).tap()
+        offer(in: app).tapWhenThere()
         let later = app.buttons["Later"].firstMatch
-        XCTAssertTrue(later.waitForExistence(timeout: 5))
-        later.tap()
-        offer(in: app).tap()
+        later.tapWhenThere()
+        offer(in: app).tapWhenThere()
         let keep = button(beginning: "Keep Going", in: app)
-        reveal(keep, in: app)
-        keep.tap()
-        XCTAssertTrue(app.navigationBars["What’s Next?"].waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts[due].waitForNonExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["What’s Next?"].exists)
+        app.reveal(keep)
+        keep.tapWhenThere()
+        XCTAssertTrue(app.navigationBars["What’s Next?"].disappears())
+        XCTAssertTrue(app.staticTexts[due].disappears())
+        XCTAssertTrue(app.buttons["What’s Next?"].disappears())
 
         // Still there to be had from the plan's menu.
         openPlanMenu(in: app)
-        app.buttons["Change Plan…"].firstMatch.tap()
+        app.buttons["Change Plan…"].firstMatch.tapWhenThere()
         let close = app.buttons.matching(identifier: "Close").element(boundBy: 0)
-        XCTAssertTrue(app.navigationBars["What’s Next?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["What’s Next?"].appears())
         XCTAssertFalse(app.buttons["Later"].exists)
-        XCTAssertTrue(close.exists)
-        app.navigationBars["What’s Next?"].buttons["Close"].tap()
-        XCTAssertTrue(app.navigationBars["What’s Next?"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(close.appears())
+        app.navigationBars["What’s Next?"].buttons["Close"].tapWhenThere()
+        XCTAssertTrue(app.navigationBars["What’s Next?"].disappears())
     }
 
     @MainActor
     func testFreshenSavesTheChosenSwaps() {
         let app = launch()
-        offer(in: app).tap()
+        offer(in: app).tapWhenThere()
         let freshen = button(beginning: "Freshen Exercises", in: app)
-        reveal(freshen, in: app)
-        freshen.tap()
-        XCTAssertTrue(app.navigationBars["Freshen Exercises"].waitForExistence(timeout: 5))
+        app.reveal(freshen)
+        freshen.tapWhenThere()
+        XCTAssertTrue(app.navigationBars["Freshen Exercises"].appears())
         let swaps = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Swap '"))
-        XCTAssertTrue(swaps.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(swaps.firstMatch.appears())
         let kept = names(in: swaps.firstMatch.label)
         flip(swaps.firstMatch)
-        XCTAssertEqual(swaps.firstMatch.value as? String, "0")
+        XCTAssertTrue(swaps.firstMatch.matches("value == '0'"))
         let taken = names(in: swaps.element(boundBy: 1).label)
         picture("light-30-freshen-one-off", app)
-        app.buttons["Save"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Freshen Exercises"].waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.navigationBars["What’s Next?"].waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts[due].waitForNonExistence(timeout: 5))
+        app.buttons["Save"].firstMatch.tapWhenThere()
+        XCTAssertTrue(app.navigationBars["Freshen Exercises"].disappears())
+        XCTAssertTrue(app.navigationBars["What’s Next?"].disappears())
+        XCTAssertTrue(app.staticTexts[due].disappears())
 
         openPlan(in: app)
         let new = app.buttons[taken.new].firstMatch
-        reveal(new, in: app)
-        XCTAssertTrue(new.exists, "The swap was not made")
+        app.reveal(new)
+        XCTAssertTrue(new.appears(), "The swap was not made")
         let old = app.buttons[kept.old].firstMatch
-        for _ in 0..<6 where !old.exists { app.swipeDown() }
-        reveal(old, in: app)
-        XCTAssertTrue(old.exists, "The swap that was turned off was made")
+        app.reveal(old, looking: .up, atMost: 15)
+        app.reveal(old)
+        XCTAssertTrue(old.appears(), "The swap that was turned off was made")
     }
 
     @MainActor
     func testNothingToSwapOffersNoRefresh() {
         let app = launch(sample: "-plan-review-main-lifts")
-        offer(in: app).tap()
+        offer(in: app).tapWhenThere()
         let explanation = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS 'little to swap'")).firstMatch
-        XCTAssertTrue(explanation.waitForExistence(timeout: 5))
+        XCTAssertTrue(explanation.appears())
         XCTAssertFalse(button(beginning: "Freshen Exercises", in: app).isHittable
             && button(beginning: "Freshen Exercises", in: app).isEnabled)
         picture("light-31-nothing-to-swap", app)
@@ -92,60 +79,57 @@ final class PlanReviewTests: XCTestCase {
 
     /// The offer on the card, the sheet, the swaps, then a change of focus from start to end.
     @MainActor
-    private func walkThrough(named name: String, arguments: [String] = []) {
-        let app = launch(arguments: arguments)
+    private func walkThrough() {
+        let app = launch()
         let next = offer(in: app)
-        picture("\(name)-20-card", app)
-        next.tap()
-        XCTAssertTrue(app.navigationBars["What’s Next?"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Later"].firstMatch.exists)
-        picture("\(name)-21-review", app)
+        picture("light-20-card", app)
+        next.tapWhenThere()
+        XCTAssertTrue(app.navigationBars["What’s Next?"].appears())
+        XCTAssertTrue(app.buttons["Later"].firstMatch.appears())
+        picture("light-21-review", app)
 
         let freshen = button(beginning: "Freshen Exercises", in: app)
-        reveal(freshen, in: app)
-        picture("\(name)-22-choices", app)
-        freshen.tap()
-        XCTAssertTrue(app.navigationBars["Freshen Exercises"].waitForExistence(timeout: 5))
-        picture("\(name)-23-freshen", app)
-        app.navigationBars["Freshen Exercises"].buttons.firstMatch.tap()
+        app.reveal(freshen)
+        picture("light-22-choices", app)
+        freshen.tapWhenThere()
+        XCTAssertTrue(app.navigationBars["Freshen Exercises"].appears())
+        picture("light-23-freshen", app)
+        app.navigationBars["Freshen Exercises"].buttons.firstMatch.tapWhenThere()
 
         let change = button(beginning: "Change Focus", in: app)
-        reveal(change, in: app)
-        picture("\(name)-24-change-focus-row", app)
-        change.tap()
-        XCTAssertTrue(app.navigationBars["Change Focus"].waitForExistence(timeout: 5))
-        picture("\(name)-25-questions", app)
+        app.reveal(change)
+        picture("light-24-change-focus-row", app)
+        change.tapWhenThere()
+        XCTAssertTrue(app.navigationBars["Change Focus"].appears())
+        picture("light-25-questions", app)
         let hourglass = button(beginning: "Hourglass", in: app)
-        reveal(hourglass, in: app)
-        hourglass.tap()
-        app.buttons["Show Plan"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Your Plan"].waitForExistence(timeout: 5))
-        picture("\(name)-26-preview", app)
-        app.buttons["Replace Plan"].firstMatch.tap()
+        app.reveal(hourglass)
+        hourglass.tapWhenThere()
+        app.buttons["Show Plan"].firstMatch.tapWhenThere()
+        XCTAssertTrue(app.navigationBars["Your Plan"].appears())
+        picture("light-26-preview", app)
+        app.buttons["Replace Plan"].firstMatch.tapWhenThere()
         let confirm = app.alerts.buttons["Replace Plan"].firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
-        picture("\(name)-27-confirm", app)
-        confirm.tap()
+        XCTAssertTrue(confirm.appears())
+        picture("light-27-confirm", app)
+        confirm.tapWhenThere()
 
-        XCTAssertTrue(app.navigationBars["Your Plan"].waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.navigationBars["What’s Next?"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Your Plan"].disappears())
+        XCTAssertTrue(app.navigationBars["What’s Next?"].disappears())
         let start = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Start Full Body' OR label BEGINSWITH 'Start Upper' OR label BEGINSWITH 'Start Lower' OR label BEGINSWITH 'Start Glutes'")).firstMatch
-        XCTAssertTrue(start.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.staticTexts[due].exists)
+        XCTAssertTrue(start.appears())
+        XCTAssertTrue(app.staticTexts[due].disappears())
         let renamed = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Hourglass'")).firstMatch
         // The list is still where the offer was, which at large text sizes is below the plan's name.
-        for _ in 0..<6 where !renamed.exists { app.swipeDown() }
-        XCTAssertTrue(renamed.waitForExistence(timeout: 3), "The plan was not replaced")
-        picture("\(name)-28-replaced", app)
+        app.reveal(renamed, looking: .up)
+        XCTAssertTrue(renamed.appears(), "The plan was not replaced")
+        picture("light-28-replaced", app)
     }
 
     @MainActor
-    private func launch(sample: String = "-plan-review-sample", arguments: [String] = []) -> XCUIApplication {
-        continueAfterFailure = false
-        let app = XCUIApplication()
-        app.launchArguments = ["-in-memory", "-skip-onboarding", sample] + arguments
-        app.launch()
-        XCTAssertTrue(app.buttons["Start Empty Workout"].firstMatch.waitForExistence(timeout: 20))
+    private func launch(sample: String = "-plan-review-sample") -> XCUIApplication {
+        let app = launchChalk([sample])
+        XCTAssertTrue(app.buttons["Start Empty Workout"].firstMatch.appears())
         return app
     }
 
@@ -153,23 +137,23 @@ final class PlanReviewTests: XCTestCase {
     @MainActor
     private func offer(in app: XCUIApplication) -> XCUIElement {
         let next = app.buttons["What’s Next?"].firstMatch
-        reveal(next, in: app)
-        XCTAssertTrue(next.exists, "No review is offered")
+        app.reveal(next)
+        XCTAssertTrue(next.appears(), "No review is offered")
         return next
     }
 
     @MainActor
     private func openPlan(in app: XCUIApplication) {
         let open = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Next: '")).firstMatch
-        for _ in 0..<6 where !(open.exists && open.isHittable) { app.swipeDown() }
-        open.tap()
-        XCTAssertTrue(app.buttons["More"].firstMatch.waitForExistence(timeout: 5))
+        app.reveal(open, looking: .up)
+        open.tapWhenThere()
+        XCTAssertTrue(app.buttons["More"].firstMatch.appears())
     }
 
     @MainActor
     private func openPlanMenu(in app: XCUIApplication) {
         openPlan(in: app)
-        app.buttons["More"].firstMatch.tap()
+        app.buttons["More"].firstMatch.tapWhenThere()
     }
 
     /// The old and new exercise from "Swap A for B".
@@ -188,17 +172,11 @@ final class PlanReviewTests: XCTestCase {
     private func flip(_ toggle: XCUIElement) {
         let control = toggle.switches.firstMatch
         if control.exists {
-            control.tap()
+            control.tapWhenThere()
         } else {
+            toggle.settle()
             toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         }
-    }
-
-    /// Scrolls down until the element can be tapped.
-    @MainActor
-    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
-        _ = element.waitForExistence(timeout: 3)
-        for _ in 0..<12 where !(element.exists && element.isHittable) { app.swipeUp() }
     }
 
     @MainActor

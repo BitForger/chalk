@@ -14,7 +14,7 @@ import Testing
     init() throws {
         let settings = AppSettings(defaults: UserDefaults(suiteName: "chalk.tests.\(UUID())"))
         settings.weightUnit = .pounds
-        app = try AppModel(container: ChalkStore.inMemory(), settings: settings)
+        app = try AppModel(container: ChalkStore.inMemory(), settings: settings, showsLiveActivity: false)
         workout = try app.session.startEmpty(title: "Test")
         editor = WorkoutEditor(
             workout: workout, session: app.session, library: app.library, settings: settings, restTimer: restTimer)

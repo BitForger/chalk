@@ -3,14 +3,12 @@ import XCTest
 final class LaunchTests: XCTestCase {
     @MainActor
     func testEveryTabOpens() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-in-memory", "-sample-data", "-skip-onboarding"]
-        app.launch()
+        let app = launchChalk(["-sample-data"])
         for name in ["Home", "History", "Exercises", "Settings", "Workout"] {
-            let button = app.buttons[name].firstMatch
-            XCTAssertTrue(button.waitForExistence(timeout: 10), "\(name) tab is missing")
-            button.tap()
-            XCTAssertTrue(button.isSelected, "\(name) tab did not open")
+            let button = app.tab(name)
+            XCTAssertTrue(button.appears(), "\(name) tab is missing")
+            button.tapWhenThere()
+            XCTAssertTrue(button.becomesSelected(), "\(name) tab did not open")
         }
     }
 }
