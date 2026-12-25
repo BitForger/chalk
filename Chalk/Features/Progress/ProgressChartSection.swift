@@ -9,6 +9,7 @@ struct ProgressChartSection: View {
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.calendar) private var calendar
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var chosenRange: ProgressRange?
     @State private var selectedDate: Date?
     @ScaledMetric private var chartHeight = 220
@@ -19,6 +20,7 @@ struct ProgressChartSection: View {
         let quantity = Quantity(kind: metric.quantity, weightUnit: settings.weightUnit)
         let points = history.points(for: metric, range: range, now: now, calendar: calendar)
         let shown = points.nearest(to: selectedDate) ?? points.last
+        let key = ChartKey(metric: metric, range: range)
 
         VStack(alignment: .leading, spacing: 12) {
             if metrics.count > 1 {
@@ -37,17 +39,25 @@ struct ProgressChartSection: View {
                     Text(quantity.string(shown.value))
                         .font(.title.bold())
                         .contentTransition(.numericText())
+                        // Rolls only for a new metric or range. While dragging, it has to keep up with the finger.
+                        .animation(reduceMotion ? nil : Motion.number, value: key)
                     Text(shown.date, format: .dateTime.day().month().year())
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
                 .accessibilityElement(children: .combine)
 
-                ProgressChart(
-                    name: metric.name, points: points, quantity: quantity,
-                    rangeStart: range.start(now: now, calendar: calendar), now: now, selectedDate: $selectedDate)
-                    .frame(height: min(chartHeight, 340))
-                    .sensoryFeedback(.selection, trigger: points.nearest(to: selectedDate)?.id)
+                // A new range or metric gets a new chart that fades in. The stack is what makes the fade work.
+                ZStack {
+                    ProgressChart(
+                        name: metric.name, points: points, quantity: quantity,
+                        rangeStart: range.start(now: now, calendar: calendar), now: now, selectedDate: $selectedDate)
+                        .id(key)
+                        .transition(.opacity)
+                }
+                .animation(Motion.fade, value: key)
+                .frame(height: min(chartHeight, 340))
+                .sensoryFeedback(.selection, trigger: points.nearest(to: selectedDate)?.id)
 
                 if history.sessions.count == 1 {
                     Text("One session so far. The line starts with your next one.")
@@ -71,4 +81,9 @@ struct ProgressChartSection: View {
         .onChange(of: metric) { selectedDate = nil }
         .onChange(of: chosenRange) { selectedDate = nil }
     }
+}
+
+private struct ChartKey: Hashable {
+    let metric: ExerciseMetric
+    let range: ProgressRange
 }

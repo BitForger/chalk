@@ -5,8 +5,11 @@ import SwiftUI
 struct ActivityCalendarCard: View {
     let overview: TrainingOverview
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var monthsAgo = 0
     @State private var visibleCount = 1
+    /// Which way the months last moved.
+    @State private var isGoingBack = true
 
     var body: some View {
         let months = MonthGrid.months(
@@ -26,8 +29,11 @@ struct ActivityCalendarCard: View {
             HStack(alignment: .top, spacing: 32) {
                 ForEach(months) { month in
                     ActivityMonthView(month: month, overview: overview)
+                        .transition(reduceMotion ? .opacity : .push(from: isGoingBack ? .leading : .trailing))
                 }
             }
+            // Keeps the moving months inside the card.
+            .clipped()
         }
         .onGeometryChange(for: Int.self) { proxy in
             max(1, min(3, Int(proxy.size.width / 280)))
@@ -40,6 +46,11 @@ struct ActivityCalendarCard: View {
         return first < month.start
     }
 
-    private func showEarlier() { monthsAgo += 1 }
-    private func showLater() { monthsAgo -= 1 }
+    private func showEarlier() { show(monthsAgo + 1) }
+    private func showLater() { show(monthsAgo - 1) }
+
+    private func show(_ new: Int) {
+        isGoingBack = new > monthsAgo
+        withAnimation(reduceMotion ? Motion.fade : Motion.row) { monthsAgo = new }
+    }
 }

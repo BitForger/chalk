@@ -6,6 +6,7 @@ struct HistoryList: View {
     @Environment(AppRouter.self) private var router
     @Bindable var model: HistoryModel
     @Binding var selection: WorkoutSummary.ID?
+    var searchPlacement = SearchFieldPlacement.automatic
     let onDelete: (WorkoutSummary.ID) -> Void
 
     var body: some View {
@@ -20,7 +21,7 @@ struct HistoryList: View {
                 }
             }
         }
-        .searchable(text: $model.query, prompt: "Titles, notes and exercises")
+        .searchable(text: $model.query, placement: searchPlacement, prompt: "Titles, notes and exercises")
         .overlay {
             if model.workouts == nil, model.didFail {
                 ContentUnavailableView {
