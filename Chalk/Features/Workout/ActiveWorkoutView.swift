@@ -12,6 +12,7 @@ struct ActiveWorkoutView: View {
     @State private var avoiding: AvoidTarget?
     @State private var contentWidth: CGFloat = 0
     @State private var hasScrolled = false
+    @State private var ending: Ending?
     @FocusState private var focus: WorkoutEntryField?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.confirm) private var confirm
@@ -42,45 +43,51 @@ struct ActiveWorkoutView: View {
         // A bottom safe area inset would make the list scroll the focused field out of view.
         ScrollViewReader { proxy in
             VStack(spacing: 0) {
-                List {
-                    WorkoutHeaderSection(editor: editor, focus: $focus)
-                    if editor.isFromPlan || editor.adjustment != nil {
-                        AdjustTodaySection(adjust: adjustToday, isCycleOn: cycle.isOn)
-                    }
-                    ForEach(exercises) { exercise in
-                        ActiveExerciseSection(
-                            exercise: exercise, superset: supersets[exercise.id],
-                            canJoinNext: canJoinNext(exercise, in: exercises, supersets),
-                            editor: editor, focus: $focus,
-                            onShowDetails: { detailExerciseID = exercise.exerciseID },
-                            onReorder: { isReordering = true }, onShowPlates: { plateWeight = $0 },
-                            onAvoid: { avoid(exercise) })
-                    }
-                    Section {
-                        Button("Add Exercises", systemImage: "plus") { isAddingExercises = true }
-                            .bold()
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    } footer: {
-                        if exercises.isEmpty {
-                            Text("Add your first exercise to start logging sets.")
-                                .frame(maxWidth: .infinity)
+                // Gone before the workout ends. Otherwise the list starts to animate its rows away while the screen
+                // is replaced, and UIKit never reports the end of those animations.
+                if ending == nil {
+                    List {
+                        WorkoutHeaderSection(editor: editor, focus: $focus)
+                        if editor.isFromPlan || editor.adjustment != nil {
+                            AdjustTodaySection(adjust: adjustToday, isCycleOn: cycle.isOn)
+                        }
+                        ForEach(exercises) { exercise in
+                            ActiveExerciseSection(
+                                exercise: exercise, superset: supersets[exercise.id],
+                                canJoinNext: canJoinNext(exercise, in: exercises, supersets),
+                                editor: editor, focus: $focus,
+                                onShowDetails: { detailExerciseID = exercise.exerciseID },
+                                onReorder: { isReordering = true }, onShowPlates: { plateWeight = $0 },
+                                onAvoid: { avoid(exercise) })
+                        }
+                        Section {
+                            Button("Add Exercises", systemImage: "plus") { isAddingExercises = true }
+                                .bold()
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        } footer: {
+                            if exercises.isEmpty {
+                                Text("Add your first exercise to start logging sets.")
+                                    .frame(maxWidth: .infinity)
+                            }
                         }
                     }
-                }
-                .listSectionSpacing(.compact)
-                .contentMargins(.horizontal, sideMargin, for: .scrollContent)
-                .scrollDismissesKeyboard(.interactively)
-                .onScrollPhaseChange { _, phase in if phase == .interacting { hasScrolled = true } }
-                if focus == nil {
-                    RestTimerBar()
-                        .padding(.horizontal, listMargin)
+                    .listSectionSpacing(.compact)
+                    .contentMargins(.horizontal, sideMargin, for: .scrollContent)
+                    .scrollDismissesKeyboard(.interactively)
+                    .onScrollPhaseChange { _, phase in if phase == .interacting { hasScrolled = true } }
+                    if focus == nil {
+                        RestTimerBar()
+                            .padding(.horizontal, listMargin)
+                    } else {
+                        // Not a keyboard toolbar: that one floats over the list from iOS 26 and covers the focused field.
+                        WorkoutKeyboardBar(
+                            editor: editor,
+                            onNext: { moveFocus(to: editor.nextField, proxy) },
+                            onShowPlates: { plateWeight = $0 },
+                            onDone: { focus = nil })
+                    }
                 } else {
-                    // Not a keyboard toolbar: that one floats over the list from iOS 26 and covers the focused field.
-                    WorkoutKeyboardBar(
-                        editor: editor,
-                        onNext: { moveFocus(to: editor.nextField, proxy) },
-                        onShowPlates: { plateWeight = $0 },
-                        onDone: { focus = nil })
+                    Spacer(minLength: 0)
                 }
             }
             .background(Color(.systemGroupedBackground), ignoresSafeAreaEdges: .all)
@@ -91,6 +98,7 @@ struct ActiveWorkoutView: View {
                 revealFocusedRow(proxy)
             }
         }
+        .onChange(of: ending) { end() }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
         .overlay(alignment: .top) { RecordBanner(announcement: $editor.announcement) }
         .navigationTitle(editor.workout.title.isEmpty ? String(localized: "Workout") : editor.workout.title)
@@ -141,6 +149,8 @@ struct ActiveWorkoutView: View {
             selectNumber(in: $0.object as? UITextField)
         }
     }
+
+    private enum Ending { case finish, discard }
 
     /// The exercise the user asked to avoid, by its place in the workout.
     private struct AvoidTarget: Identifiable {
@@ -200,24 +210,34 @@ struct ActiveWorkoutView: View {
 
     private func requestFinish() {
         focus = nil
-        guard editor.canFinish, editor.unfinishedSetCount > 0 else { return finish() }
+        guard editor.canFinish else {
+            // Says why not, and leaves the list where it is.
+            if let summary = editor.finish() { onFinish(summary) }
+            return
+        }
+        guard editor.unfinishedSetCount > 0 else { return ending = .finish }
         confirm(
             Text("Finish workout?"),
             message: Text("^[\(editor.unfinishedSetCount) unfinished set](inflect: true) will be removed."),
-            button: "Finish Workout", role: nil, action: finish)
+            button: "Finish Workout", role: nil) { ending = .finish }
     }
 
     private func requestDiscard() {
         confirm(
             Text("Discard this workout?"), message: Text("Everything you logged in it will be deleted."),
-            button: "Discard Workout", action: discard)
+            button: "Discard Workout") { ending = .discard }
     }
 
-    private func discard() {
-        if let error = editor.discard() { onDiscardError(error) }
-    }
-
-    private func finish() {
-        if let summary = editor.finish() { onFinish(summary) }
+    /// Runs once the list is gone.
+    private func end() {
+        switch ending {
+        case .finish:
+            if let summary = editor.finish() { onFinish(summary) } else { ending = nil }
+        case .discard:
+            guard let error = editor.discard() else { return }
+            onDiscardError(error)
+            ending = nil // the workout may still be there
+        case nil: break
+        }
     }
 }

@@ -15,11 +15,16 @@ final class AppModel {
     let health: HealthService
     let cycle: CycleService
     let cyclePrompt: CyclePrompt
-    let liveActivity: LiveActivityService
+    let liveActivity: LiveActivityService?
     let watch: WatchService
 
     /// Without a `cycleReader`, cycle data is read from Apple Health.
-    init(container: ModelContainer, settings: AppSettings, cycleReader: (any CycleReading)? = nil) throws {
+    /// Unit tests turn the Live Activity off. One that outlives them makes iOS start the app at the next install,
+    /// and a test run that starts at that moment gets the wrong copy of the app and hangs.
+    init(
+        container: ModelContainer, settings: AppSettings, cycleReader: (any CycleReading)? = nil,
+        showsLiveActivity: Bool = true
+    ) throws {
         self.container = container
         self.settings = settings
         session = try WorkoutSessionStore(context: container.mainContext)
@@ -35,12 +40,13 @@ final class AppModel {
             settings: settings, reader: cycleReader ?? HealthKitCycleReader(),
             defaults: isTemporary ? nil : .standard)
         cyclePrompt = CyclePrompt(cycle: cycle)
-        liveActivity = LiveActivityService(session: session, restTimer: restTimer, settings: settings)
+        liveActivity = showsLiveActivity
+            ? LiveActivityService(session: session, restTimer: restTimer, settings: settings) : nil
         watch = WatchService(session: session, library: library, restTimer: restTimer, settings: settings, health: health)
         session.add(observer: restTimer)
         session.add(observer: watch)
         session.add(observer: health)
-        session.add(observer: liveActivity)
+        if let liveActivity { session.add(observer: liveActivity) }
         session.add(observer: cyclePrompt)
     }
 

@@ -4,191 +4,174 @@ final class LiveWorkoutTests: XCTestCase {
     /// The main journey: pick exercises, log a set, finish, find it in History.
     @MainActor
     func testStartPickLogAndFinish() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-in-memory", "-sample-data", "-skip-onboarding"]
-        app.launch()
+        let app = launchChalk(["-sample-data"])
 
         let start = app.buttons["Start Empty Workout"].firstMatch
-        XCTAssertTrue(start.waitForExistence(timeout: 20))
-        start.tap()
-        app.buttons["Add Exercises"].firstMatch.tap()
-        exercise("Barbell Deadlift", in: app).tap()
-        exercise("Barbell Squat", in: app).tap()
-        app.buttons["Add 2 Exercises"].firstMatch.tap()
+        start.tapWhenThere()
+        app.buttons["Add Exercises"].firstMatch.tapWhenThere()
+        exercise("Barbell Deadlift", in: app).tapWhenThere()
+        exercise("Barbell Squat", in: app).tapWhenThere()
+        app.buttons["Add 2 Exercises"].firstMatch.tapWhenThere()
 
         // The deadlift was picked first, so its set comes first.
         let weight = app.textFields.matching(NSPredicate(format: "label BEGINSWITH 'Set 1, Weight'")).firstMatch
-        XCTAssertTrue(weight.waitForExistence(timeout: 10))
+        XCTAssertTrue(weight.appears())
         let deadlift = app.buttons["Barbell Deadlift"].firstMatch
         let squat = app.buttons["Barbell Squat"].firstMatch
         XCTAssertLessThan(deadlift.frame.minY, squat.frame.minY)
 
-        weight.tap()
-        weight.typeText("102.5")
-        app.buttons["Next"].firstMatch.tap()
-        app.textFields["Set 1, Reps"].firstMatch.typeText("5")
-        app.buttons["Set 1 complete"].firstMatch.tap()
+        weight.tapWhenThere()
+        weight.typeWhenFocused("102.5")
+        app.buttons["Next"].firstMatch.tapWhenThere()
+        app.textFields["Set 1, Reps"].firstMatch.typeWhenFocused("5")
+        app.buttons["Set 1 complete"].firstMatch.tapWhenThere()
 
         // Completing a set starts the rest timer, which asks about notifications the first time.
-        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
-        if allow.waitForExistence(timeout: 5) { allow.tap() }
-        XCTAssertTrue(app.buttons["Skip rest"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Set 1 complete"].firstMatch.isSelected)
+        allowNotifications()
+        XCTAssertTrue(app.buttons["Skip rest"].appears())
+        XCTAssertTrue(app.buttons["Set 1 complete"].firstMatch.becomesSelected())
         XCTAssertEqual(weight.value as? String, "102.5")
 
-        app.buttons["Finish"].firstMatch.tap()
+        app.buttons["Finish"].firstMatch.tapWhenThere()
         let confirm = app.buttons["Finish Workout"].firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
-        confirm.tap()
-        XCTAssertTrue(app.staticTexts["Workout Saved"].waitForExistence(timeout: 5))
-        app.buttons["Done"].firstMatch.tap()
-        XCTAssertTrue(start.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Skip rest"].exists)
+        confirm.tapWhenThere()
+        XCTAssertTrue(app.staticTexts["Workout Saved"].appears())
+        app.buttons["Done"].firstMatch.tapWhenThere()
+        XCTAssertTrue(start.appears())
+        XCTAssertTrue(app.buttons["Skip rest"].disappears())
 
-        app.buttons["History"].firstMatch.tap()
+        app.tab("History").tapWhenThere()
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Barbell Deadlift'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertTrue(row.appears())
 
         // A question that closes its own screen once left iOS 27 unable to open anything else.
-        row.tap()
+        row.tapWhenThere()
         let edit = app.buttons["Edit"].firstMatch
-        XCTAssertTrue(edit.waitForExistence(timeout: 5))
-        edit.tap()
-        XCTAssertTrue(app.navigationBars["Edit Workout"].waitForExistence(timeout: 5))
+        edit.tapWhenThere()
+        XCTAssertTrue(app.navigationBars["Edit Workout"].appears())
     }
 
     /// Removes a set, an exercise and the whole workout, each with a question, and checks that sheets still open.
     @MainActor
     func testQuestionsLeaveTheAppUsable() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-in-memory", "-sample-data", "-skip-onboarding"]
-        app.launch()
+        let app = launchChalk(["-sample-data"])
         let start = app.buttons["Start Workout A"].firstMatch
-        XCTAssertTrue(start.waitForExistence(timeout: 20))
-        start.tap()
+        start.tapWhenThere()
 
         let options = app.buttons["Options for Barbell Squat"].firstMatch
-        XCTAssertTrue(options.waitForExistence(timeout: 10))
-        app.buttons["Set 1, Working Set"].firstMatch.tap()
-        app.buttons["Delete Set"].firstMatch.tap()
+        XCTAssertTrue(options.appears())
+        app.buttons["Set 1, Working Set"].firstMatch.tapWhenThere()
+        app.buttons["Delete Set"].firstMatch.tapWhenThere()
         confirm("Delete Set", in: app)
-        options.tap()
-        app.buttons["Remove Exercise"].firstMatch.tap()
+        options.tapWhenThere()
+        app.buttons["Remove Exercise"].firstMatch.tapWhenThere()
         confirm("Remove Exercise", in: app)
-        XCTAssertTrue(options.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(options.disappears())
 
         let workoutOptions = app.buttons["Workout Options"].firstMatch
-        workoutOptions.tap()
-        app.buttons["Discard Workout"].firstMatch.tap()
+        workoutOptions.tapWhenThere()
+        app.buttons["Discard Workout"].firstMatch.tapWhenThere()
         confirm("Discard Workout", in: app)
-        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        XCTAssertTrue(start.appears())
 
-        app.buttons["New Routine"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["New Routine"].waitForExistence(timeout: 5))
+        app.buttons["New Routine"].firstMatch.tapWhenThere()
+        XCTAssertTrue(app.navigationBars["New Routine"].appears())
     }
 
     @MainActor
     func testDeletingFromTheSummaryLeadsToTheStartScreen() {
-        let app = XCUIApplication()
-        finishWorkoutA(app)
-        app.buttons["View Workout"].firstMatch.tap()
+        let app = finishWorkoutA()
+        app.buttons["View Workout"].firstMatch.tapWhenThere()
         let delete = app.buttons["Delete Workout"].firstMatch
-        XCTAssertTrue(app.buttons["Repeat Workout"].firstMatch.waitForExistence(timeout: 10))
-        for _ in 0..<6 where !delete.isHittable { app.swipeUp() }
-        delete.tap()
+        XCTAssertTrue(app.buttons["Repeat Workout"].firstMatch.appears())
+        app.reveal(delete)
+        delete.tapWhenThere()
         confirm("Delete Workout", in: app)
 
-        XCTAssertTrue(app.buttons["Start Workout A"].firstMatch.waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["Workout Saved"].exists)
-        app.buttons["New Routine"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["New Routine"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Start Workout A"].firstMatch.appears())
+        XCTAssertTrue(app.staticTexts["Workout Saved"].disappears())
+        app.buttons["New Routine"].firstMatch.tapWhenThere()
+        XCTAssertTrue(app.navigationBars["New Routine"].appears())
     }
 
     @MainActor
     func testRepeatingFromTheSummaryShowsTheNewWorkout() {
-        let app = XCUIApplication()
-        finishWorkoutA(app)
-        app.buttons["View Workout"].firstMatch.tap()
+        let app = finishWorkoutA()
+        app.buttons["View Workout"].firstMatch.tapWhenThere()
         let again = app.buttons["Repeat Workout"].firstMatch
-        XCTAssertTrue(again.waitForExistence(timeout: 10))
-        again.tap()
+        again.tapWhenThere()
 
-        XCTAssertTrue(app.buttons["Workout Options"].firstMatch.waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["BackButton"].exists)
-        XCTAssertFalse(again.exists)
+        XCTAssertTrue(app.buttons["Workout Options"].firstMatch.appears())
+        XCTAssertTrue(app.buttons["BackButton"].disappears())
+        XCTAssertTrue(again.disappears())
     }
 
     /// The bar shows on the other tabs only while a workout runs, and coming and going leaves those tabs as they were.
     @MainActor
     func testRunningWorkoutBarFollowsTheWorkout() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-in-memory", "-sample-data", "-skip-onboarding"]
-        app.launch()
+        let app = launchChalk(["-sample-data"])
         let start = app.buttons["Start Workout A"].firstMatch
-        XCTAssertTrue(start.waitForExistence(timeout: 20))
+        XCTAssertTrue(start.appears())
         let bar = app.buttons["Workout in Progress"].firstMatch
 
-        app.buttons["History"].firstMatch.tap()
+        app.tab("History").tapWhenThere()
         let rows = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Workout '"))
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(rows.firstMatch.appears())
         app.swipeUp()
         app.swipeUp()
         // On iPad the column's title settles higher the first time the tab comes back, with or without a workout.
-        app.buttons["Home"].firstMatch.tap()
-        app.buttons["History"].firstMatch.tap()
+        app.tab("Home").tapWhenThere()
+        app.tab("History").tapWhenThere()
         let row = rows.allElementsBoundByIndex.first { $0.isHittable } ?? rows.firstMatch
         let label = row.label
-        let position = row.frame.minY
+        let position = row.settledTop()
         XCTAssertFalse(bar.exists)
 
-        app.buttons["Workout"].firstMatch.tap()
-        start.tap()
-        XCTAssertTrue(app.buttons["Workout Options"].firstMatch.waitForExistence(timeout: 10))
-        XCTAssertFalse(bar.exists)
+        app.tab("Workout").tapWhenThere()
+        start.tapWhenThere()
+        XCTAssertTrue(app.buttons["Workout Options"].firstMatch.appears())
+        XCTAssertTrue(bar.disappears())
         let title = app.textFields["Workout Title"].firstMatch
-        title.tap()
+        title.tapWhenThere()
         // Return closes the keyboard, which would cover the tab bar.
-        title.typeText(" with a very long title that cannot fit on one line\n")
+        title.typeWhenFocused(" with a very long title that cannot fit on one line\n")
 
         for tab in ["Home", "History", "Exercises", "Settings"] {
-            app.buttons[tab].firstMatch.tap()
-            XCTAssertTrue(bar.waitForExistence(timeout: 5), "No running workout on \(tab)")
+            app.tab(tab).tapWhenThere()
+            XCTAssertTrue(bar.appears(), "No running workout on \(tab)")
             let picture = XCTAttachment(screenshot: app.screenshot())
             picture.name = "Running workout on \(tab)"
             picture.lifetime = .keepAlways
             add(picture)
         }
-        bar.tap()
-        XCTAssertTrue(app.buttons["Workout Options"].firstMatch.waitForExistence(timeout: 5))
+        bar.tapWhenThere()
+        XCTAssertTrue(app.buttons["Workout Options"].firstMatch.appears())
 
-        app.buttons["Workout Options"].firstMatch.tap()
-        app.buttons["Discard Workout"].firstMatch.tap()
+        app.buttons["Workout Options"].firstMatch.tapWhenThere()
+        app.buttons["Discard Workout"].firstMatch.tapWhenThere()
         confirm("Discard Workout", in: app)
-        XCTAssertTrue(start.waitForExistence(timeout: 5))
-        app.buttons["History"].firstMatch.tap()
-        XCTAssertTrue(bar.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(start.appears())
+        app.tab("History").tapWhenThere()
+        XCTAssertTrue(bar.disappears())
         let same = app.buttons[label].firstMatch
-        XCTAssertTrue(same.exists)
-        XCTAssertEqual(same.frame.minY, position, accuracy: 2)
+        XCTAssertTrue(same.appears())
+        XCTAssertEqual(same.settledTop(), position, accuracy: 2)
     }
 
     /// A weight as long as 176.37 once sent the layout into an endless loop at this size.
     @MainActor
     func testLongWeightsAtTheLargestTextSize() {
-        let app = XCUIApplication()
-        app.launchArguments = [
-            "-in-memory", "-sample-data", "-skip-onboarding",
-            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
-        ]
-        app.launch()
+        let app = launchChalk([
+            "-sample-data", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ])
         let start = app.buttons["Start Workout A"].firstMatch
-        XCTAssertTrue(app.buttons["Start Empty Workout"].firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Start Empty Workout"].firstMatch.appears())
         app.reveal(start)
-        start.tap()
+        start.tapWhenThere()
         let weight = app.textFields.matching(NSPredicate(format: "label BEGINSWITH 'Set 1, Weight'")).firstMatch
         app.reveal(weight)
-        weight.tap()
-        XCTAssertTrue(app.buttons["Next"].firstMatch.waitForExistence(timeout: 5))
+        weight.tapWhenThere()
+        XCTAssertTrue(app.buttons["Next"].firstMatch.appears())
         let picture = XCTAttachment(screenshot: app.screenshot())
         picture.lifetime = .keepAlways
         add(picture)
@@ -196,33 +179,30 @@ final class LiveWorkoutTests: XCTestCase {
 
     /// Launches, logs one set of the first routine and finishes, which leaves the summary showing.
     @MainActor
-    private func finishWorkoutA(_ app: XCUIApplication) {
-        app.launchArguments = ["-in-memory", "-sample-data", "-skip-onboarding"]
-        app.launch()
+    private func finishWorkoutA() -> XCUIApplication {
+        let app = launchChalk(["-sample-data"])
         let start = app.buttons["Start Workout A"].firstMatch
-        XCTAssertTrue(start.waitForExistence(timeout: 20))
-        start.tap()
+        start.tapWhenThere()
         let tick = app.buttons["Set 1 complete"].firstMatch
-        XCTAssertTrue(tick.waitForExistence(timeout: 10))
-        tick.tap()
-        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
-        if allow.waitForExistence(timeout: 2) { allow.tap() }
-        app.buttons["Finish"].firstMatch.tap()
+        tick.tapWhenThere()
+        allowNotifications()
+        app.buttons["Finish"].firstMatch.tapWhenThere()
         confirm("Finish Workout", in: app)
-        XCTAssertTrue(app.buttons["View Workout"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["View Workout"].firstMatch.appears())
+        return app
     }
 
     @MainActor
     private func confirm(_ button: String, in app: XCUIApplication) {
         let answer = app.alerts.buttons[button].firstMatch
-        XCTAssertTrue(answer.waitForExistence(timeout: 5), "\(button) was not asked")
-        answer.tap()
+        XCTAssertTrue(answer.appears(), "\(button) was not asked")
+        answer.tapWhenThere()
     }
 
     @MainActor
     private func exercise(_ name: String, in app: XCUIApplication) -> XCUIElement {
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "\(name) is not in the picker")
+        XCTAssertTrue(row.appears(), "\(name) is not in the picker")
         return row
     }
 }

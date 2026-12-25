@@ -17,7 +17,8 @@ import Testing
         let settings = AppSettings(defaults: UserDefaults(suiteName: "chalk.tests.\(UUID())"))
         settings.weightUnit = .kilograms
         settings.usesCycleData = true
-        app = try AppModel(container: ChalkStore.inMemory(), settings: settings, cycleReader: reader)
+        app = try AppModel(
+            container: ChalkStore.inMemory(), settings: settings, cycleReader: reader, showsLiveActivity: false)
         reader.data.flow = [CycleData.Flow(start: .now, end: .now + 60, isCycleStart: true)]
         let plans = PlanStore(context: app.container.mainContext)
         let day = PlanProposal.Day(name: "A", exercises: [
@@ -144,7 +145,8 @@ import Testing
 
     @Test func aRestoredWorkoutIsNotAskedAbout() async throws {
         try app.session.start(routine)
-        let relaunched = try AppModel(container: app.container, settings: app.settings, cycleReader: reader)
+        let relaunched = try AppModel(
+            container: app.container, settings: app.settings, cycleReader: reader, showsLiveActivity: false)
         let workout = try #require(relaunched.session.active)
         await relaunched.cyclePrompt.ask(about: workout.id) { true }
         #expect(!relaunched.cyclePrompt.isAsking)
