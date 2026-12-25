@@ -7,6 +7,7 @@ extension Equipment {
         case .barbell, .ezBar: "figure.strengthtraining.traditional"
         case .dumbbell: "dumbbell.fill"
         case .machine: "gearshape.2.fill"
+        case .plateLoaded: "circle.circle"
         case .cable: "point.bottomleft.forward.to.point.topright.scurvepath"
         case .kettlebell: "figure.cross.training"
         case .bodyweight: "figure.stand"

@@ -1,7 +1,7 @@
 import ChalkCore
 import SwiftUI
 
-/// Buttons above the keyboard: steps for numbers, plates for barbell weights, and Next.
+/// Buttons above the keyboard: steps for numbers, plates for plate-loaded weights, and Next.
 struct WorkoutKeyboardBar: View {
     let editor: WorkoutEditor
     let onNext: () -> Void
@@ -24,8 +24,8 @@ struct WorkoutKeyboardBar: View {
                     }
                     .buttonRepeatBehavior(.enabled)
                     .labelStyle(.iconOnly)
-                    if let kilograms = editor.focusedPlateWeight {
-                        Button { onShowPlates(PlateCalculatorTarget(kilograms: kilograms)) } label: {
+                    if let target = editor.focusedPlateTarget {
+                        Button { onShowPlates(target) } label: {
                             Label("Plates", systemImage: "circle.circle").frame(minWidth: 36, minHeight: 32)
                         }
                         .labelStyle(.iconOnly)

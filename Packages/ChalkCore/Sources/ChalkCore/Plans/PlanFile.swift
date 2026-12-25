@@ -189,11 +189,14 @@ extension PlanFile {
         version = try values.decode(Int.self, forKey: .version)
         sharedID = try values.decode(UUID.self, forKey: .sharedID)
         name = try values.decode(String.self, forKey: .name)
-        request = (try? values.decode(PlanRequest.self, forKey: .request)).flatMap { request in
-            (1...7).contains(request.daysPerWeek) && (1...600).contains(request.minutesPerWorkout) ? request : nil
-        }
+        request = (try? values.decode(PlanRequest.self, forKey: .request)).flatMap(Self.sensible)
         days = try values.decode([Day].self, forKey: .days)
         customExercises = try values.decode([CustomExercise].self, forKey: .customExercises)
+    }
+
+    /// Answers that make no sense cost only the answers.
+    private static func sensible(_ request: PlanRequest) -> PlanRequest? {
+        (1...7).contains(request.daysPerWeek) && (1...600).contains(request.minutesPerWorkout) ? request : nil
     }
 
     private struct Header: Decodable {
@@ -230,6 +233,18 @@ extension PlanFile {
         } catch {
             throw TransferError.damaged
         }
+        try check()
+    }
+
+    /// For a plan read from something other than a plan file's JSON: the same checks as `init(data:)`.
+    public func checked() throws -> PlanFile {
+        var file = self
+        try file.check()
+        return file
+    }
+
+    private mutating func check() throws {
+        request = request.flatMap(Self.sensible)
         guard isWithinLimits else { throw TransferError.planTooLarge }
         guard isComplete else { throw TransferError.damaged }
         var seen: Set<String> = []
@@ -248,6 +263,11 @@ extension PlanFile {
 
     /// A name for the file, made from the plan's. Safe on any file system.
     public static func fileName(for planName: String) -> String {
+        fileName(for: planName, extension: fileExtension)
+    }
+
+    /// The same for another way of writing a plan.
+    public static func fileName(for planName: String, extension fileExtension: String) -> String {
         let unsafe = CharacterSet(charactersIn: "/\\:?%*|\"<>").union(.controlCharacters).union(.newlines)
         var base = planName.components(separatedBy: unsafe).joined(separator: " ")
             .trimmingCharacters(in: CharacterSet.whitespaces.union(CharacterSet(charactersIn: ".")))

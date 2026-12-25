@@ -188,17 +188,14 @@ final class WorkoutEditor {
         return fields[index + 1]
     }
 
-    /// The weight to open the plate calculator with, when the focused field is a weight on a plate-loaded exercise.
-    var focusedPlateWeight: Double? {
+    /// What to open the plate calculator with, when the focused field is a weight on a plate-loaded exercise.
+    var focusedPlateTarget: PlateCalculatorTarget? {
         guard let focused, focused.setValue == .weight, let set = set(for: focused), let exercise = set.exercise,
-              Self.usesPlates(library.definition(for: exercise)) else { return nil }
-        if case .number(let kilograms) = format.parse(draft, for: .weight) { return kilograms }
-        return suggestion(for: .weight, in: set)
-    }
-
-    static func usesPlates(_ definition: ExerciseDefinition) -> Bool {
-        definition.tracking == .weightAndReps
-            && [.barbell, .ezBar, .machine, .other].contains(definition.equipment)
+              let style = library.definition(for: exercise).plateLoading else { return nil }
+        if case .number(let kilograms) = format.parse(draft, for: .weight) {
+            return PlateCalculatorTarget(kilograms: kilograms, style: style)
+        }
+        return suggestion(for: .weight, in: set).map { PlateCalculatorTarget(kilograms: $0, style: style) }
     }
 
     // MARK: History
