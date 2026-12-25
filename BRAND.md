@@ -82,7 +82,8 @@ Cobalt is too dark to read on black, so dark mode uses lighter blues:
 - In the app, use the accent color (`.tint`) and never a brand hex value. The fixed colors in `Brand` are only for screens that show the logo.
 - A completed set is shown in the accent color with a checkmark. Color never carries the meaning alone.
 - Switches use the accent color too, not the system's green. `RootView` sets this for the whole app.
-- Red is only for deleting and for errors, apart from the small symbol tiles in Settings.
+- Red is only for deleting and for errors, apart from the small symbol tiles in Settings and the plates in plate drawings.
+- Plate colors are the exception to using the accent color, because lifters know plates by them. The number is always on the plate, and the colors appear only in plate drawings.
 - No green lead color, cream, tally marks, slashes or bowls. They would make Chalk look like another app.
 
 ## Type
