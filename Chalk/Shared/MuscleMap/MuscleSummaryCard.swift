@@ -9,14 +9,19 @@ struct MuscleSummaryCard: View {
     var lastLine: Text?
     let action: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
                 MuscleSummaryRow(summary: summary, showsProgress: showsProgress, lastLine: lastLine)
-                Image(systemName: "chevron.forward")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
+                // Large text needs the room.
+                if !typeSize.isAccessibilitySize {
+                    Image(systemName: "chevron.forward")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
             }
             .contentShape(.rect)
         }
@@ -47,6 +52,8 @@ struct MuscleSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        // The body's pale gray is lost on the see-through sheet of iOS 26 and later.
+        .presentationBackground(Color(.systemBackground))
     }
 }
 
