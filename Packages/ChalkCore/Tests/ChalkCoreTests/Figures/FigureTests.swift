@@ -142,6 +142,22 @@ struct FigureTests {
         }
     }
 
+    @Test func aTurningLimbSwingsAroundItsJoints() throws {
+        // A straight arm from hanging down to straight ahead: the hand follows an arc, not the line between.
+        let start = #"{"hip":[0,50],"hand":[0,47],"foot":[0,3.5]}"#
+        let end = #"{"hip":[0,50],"hand":[31,78],"foot":[0,3.5]}"#
+        func figure(_ extra: String) throws -> ExerciseFigure {
+            try JSONDecoder().decode(
+                ExerciseFigure.self,
+                from: Data(#"{"frame":[0,0,1,1],"elbow":0,\#(extra)"poses":[\#(start),\#(end)]}"#.utf8))
+        }
+        let turning = FigurePose(try figure(#""turn":["hand"],"#), at: 0.5)
+        let straight = FigurePose(try figure(""), at: 0.5)
+        let reach = FigurePose.Length.upperArm + FigurePose.Length.forearm
+        #expect(abs(hypot(turning.hand.x - turning.shoulder.x, turning.hand.y - turning.shoulder.y) - reach) < 0.1)
+        #expect(hypot(straight.hand.x - straight.shoulder.x, straight.hand.y - straight.shoulder.y) < reach - 5)
+    }
+
     @Test func missingFieldsFallBack() throws {
         let figure = try JSONDecoder().decode(
             ExerciseFigure.self,

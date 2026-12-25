@@ -12,6 +12,11 @@ public struct ExerciseFigure: Codable, Sendable, Equatable {
         case front
     }
 
+    /// A limb, named by its end.
+    public enum Limb: String, Codable, Sendable {
+        case hand, handFar, foot, footFar
+    }
+
     /// The part of the drawing that is visible, the same for both poses.
     public struct Frame: Codable, Sendable, Equatable {
         public var x, y, width, height: Double
@@ -46,12 +51,15 @@ public struct ExerciseFigure: Codable, Sendable, Equatable {
     /// 0 keeps the limb straight.
     public var elbow, knee: Double
     public var elbowFar, kneeFar: Double?
+    /// Limbs whose joints turn evenly from the start pose to the end pose, as in a curl or a raise. The hands
+    /// and feet of the others move in a straight line.
+    public var turn: [Limb]
     public var hasFloor: Bool
     public var start, end: Pose
     public var props: [FigureProp]
 
     private enum CodingKeys: String, CodingKey {
-        case view, frame, elbow, knee, elbowFar, kneeFar, floor, poses, props
+        case view, frame, elbow, knee, elbowFar, kneeFar, turn, floor, poses, props
     }
 
     public init(from decoder: any Decoder) throws {
@@ -62,6 +70,7 @@ public struct ExerciseFigure: Codable, Sendable, Equatable {
         knee = try values.decodeIfPresent(Double.self, forKey: .knee) ?? 1
         elbowFar = try values.decodeIfPresent(Double.self, forKey: .elbowFar)
         kneeFar = try values.decodeIfPresent(Double.self, forKey: .kneeFar)
+        turn = try values.decodeIfPresent([Limb].self, forKey: .turn) ?? []
         hasFloor = try values.decodeIfPresent(Bool.self, forKey: .floor) ?? true
         props = try values.decodeIfPresent([FigureProp].self, forKey: .props) ?? []
         let poses = try values.decode([Pose].self, forKey: .poses)
@@ -80,6 +89,7 @@ public struct ExerciseFigure: Codable, Sendable, Equatable {
         try values.encode(knee, forKey: .knee)
         try values.encodeIfPresent(elbowFar, forKey: .elbowFar)
         try values.encodeIfPresent(kneeFar, forKey: .kneeFar)
+        try values.encode(turn, forKey: .turn)
         try values.encode(hasFloor, forKey: .floor)
         try values.encode([start, end], forKey: .poses)
         try values.encode(props, forKey: .props)
