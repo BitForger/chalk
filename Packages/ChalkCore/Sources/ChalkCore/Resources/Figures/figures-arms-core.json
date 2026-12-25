@@ -117,10 +117,10 @@
     ]
   },
   "Bench_Dips": {
-    "frame": [-38, -4, 88, 84], "elbow": -1, "knee": 1,
+    "frame": [-38, -4, 92, 84], "elbow": -1, "knee": 0,
     "poses": [
       {"hip": [-6, 29.5], "torso": -5, "head": 0, "hand": [-12, 26.8], "foot": [34, 3.5], "toe": 25},
-      {"hip": [-1, 15.5], "torso": -4, "head": 0, "hand": [-12, 26.8], "foot": [40, 3.5], "toe": 25}
+      {"hip": [-1, 15.5], "torso": -4, "head": 0, "hand": [-12, 26.8], "foot": [43.5, 3.5], "toe": 25}
     ],
     "props": [
       {"line": [[-31, 23.5], [-12, 23.5]], "width": 4},
@@ -129,7 +129,7 @@
     ]
   },
   "Push-Ups_-_Close_Triceps_Position": {
-    "frame": [-49, -4, 110, 48], "elbow": -1, "knee": 1,
+    "frame": [-49, -4, 110, 48], "elbow": -1, "knee": 0,
     "poses": [
       {"hip": [4.7, 22.4], "torso": 71, "head": 80, "hand": [31, 1.8], "foot": [-40, 7], "toe": 135},
       {"hip": [7.3, 9.6], "torso": 87, "head": 80, "hand": [31, 1.8], "foot": [-40, 7], "toe": 135}
@@ -165,7 +165,7 @@
     ]
   },
   "Barbell_Ab_Rollout_-_On_Knees": {
-    "frame": [-56, -4, 122, 54], "elbow": -1, "knee": 1,
+    "frame": [-56, -4, 122, 54], "elbow": 0, "knee": 1,
     "poses": [
       {"hip": [-18, 27], "torso": 55, "chest": 68, "head": 90, "hand": [7, 9.5], "foot": [-43.5, 4], "toe": -90},
       {"hip": [-4, 21], "torso": 74, "chest": 76, "head": 90, "hand": [48, 9.5], "foot": [-43.5, 4], "toe": -90}
@@ -210,7 +210,7 @@
     "props": []
   },
   "Hanging_Leg_Raise": {
-    "frame": [-28, -4, 80, 124], "elbow": 1, "knee": 1,
+    "frame": [-28, -4, 80, 124], "elbow": 0, "knee": 0,
     "poses": [
       {"hip": [0, 55], "torso": 0, "head": 0, "hand": [0, 113.5], "foot": [1, 8], "toe": 110},
       {"hip": [-5, 55.5], "torso": -9, "head": 0, "hand": [0, 113.5], "foot": [41.5, 55], "toe": 20}
