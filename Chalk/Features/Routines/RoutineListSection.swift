@@ -8,7 +8,8 @@ struct RoutineListSection: View {
     let onStart: (Routine) -> Void
 
     @Environment(\.modelContext) private var context
-    @Query(sort: RoutineStore.sortOrder) private var routines: [Routine]
+    @Query(sort: RoutineStore.sortOrder) private var allRoutines: [Routine]
+    @Query private var plans: [TrainingPlan]
     @State private var isCreating = false
     @State private var error: (any Error)?
     /// The routine whose row shows `error`: one that is on screen, or `nil` for the "New Routine" row.
@@ -18,7 +19,14 @@ struct RoutineListSection: View {
         self.onStart = onStart
     }
 
+    /// Without the ones that belong to a plan, which are listed with their plan.
+    private var routines: [Routine] {
+        let planned = Set(plans.flatMap(\.routineIDs))
+        return allRoutines.filter { !planned.contains($0.id) }
+    }
+
     var body: some View {
+        let routines = routines
         Section("Routines") {
             if routines.isEmpty {
                 RoutineEmptyRow()
@@ -48,13 +56,20 @@ struct RoutineListSection: View {
         guard routines.indices.contains(target) else { return }
         var order = routines
         order.swapAt(index, target)
-        perform(showingErrorsOn: routine) { try $0.reorder(order) }
+        perform(showingErrorsOn: routine) { try $0.reorder(everyRoutine(showing: order)) }
     }
 
     private func move(from offsets: IndexSet, to destination: Int) {
         var order = routines
         order.move(fromOffsets: offsets, toOffset: destination)
-        perform(showingErrorsOn: offsets.first.map { routines[$0] }) { try $0.reorder(order) }
+        perform(showingErrorsOn: offsets.first.map { routines[$0] }) { try $0.reorder(everyRoutine(showing: order)) }
+    }
+
+    /// Reordering takes every routine, so those of plans keep their places.
+    private func everyRoutine(showing order: [Routine]) -> [Routine] {
+        let shown = Set(order.map(\.id))
+        var next = order.makeIterator()
+        return allRoutines.map { shown.contains($0.id) ? next.next() ?? $0 : $0 }
     }
 
     private func duplicate(_ routine: Routine) {

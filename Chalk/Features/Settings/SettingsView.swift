@@ -5,6 +5,9 @@ import WatchConnectivity
 struct SettingsView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(RestTimer.self) private var restTimer
+    @Environment(ExerciseLibrary.self) private var library
+    /// Keeps the row while its screen is open, even once the last exercise has been allowed.
+    @State private var hadAvoided = false
 
     var body: some View {
         @Bindable var settings = settings
@@ -19,6 +22,21 @@ struct SettingsView: View {
                     }
                 } footer: {
                     Text("This only changes how weights are shown. The weights you have logged stay the same.")
+                }
+
+                Section {
+                    NavigationLink {
+                        WeightStepsView()
+                    } label: {
+                        SettingsLabel("Weight Steps", systemImage: "plusminus", color: .blue)
+                    }
+                    if hadAvoided || !library.avoidedIDs.isEmpty {
+                        NavigationLink {
+                            AvoidedExercisesView()
+                        } label: {
+                            SettingsLabel("Avoided Exercises", systemImage: "hand.raised.fill", color: .orange)
+                        }
+                    }
                 }
 
                 Section {
@@ -95,6 +113,7 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
+            .onAppear { hadAvoided = !library.avoidedIDs.isEmpty }
         }
     }
 }

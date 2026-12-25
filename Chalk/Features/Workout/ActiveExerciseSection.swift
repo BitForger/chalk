@@ -11,6 +11,7 @@ struct ActiveExerciseSection: View {
     let onShowDetails: () -> Void
     let onReorder: () -> Void
     let onShowPlates: (PlateCalculatorTarget) -> Void
+    let onAvoid: () -> Void
 
     @Environment(ExerciseLibrary.self) private var library
     @State private var isAddingNote = false
@@ -22,7 +23,13 @@ struct ActiveExerciseSection: View {
             VStack(alignment: .leading) {
                 ActiveExerciseHeader(
                     exercise: exercise, definition: definition, superset: superset, canJoinNext: canJoinNext,
-                    editor: editor, onShowDetails: onShowDetails, onReorder: onReorder, onAddNote: addNote)
+                    editor: editor, onShowDetails: onShowDetails, onReorder: onReorder, onAddNote: addNote,
+                    onAvoid: onAvoid)
+                if let suggestion = editor.readings[exercise.id]?.suggestion {
+                    Text(suggestion.message(unit: editor.format.weightUnit))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
                 if isAddingNote || !exercise.notes.isEmpty {
                     WorkoutTextField(
                         prompt: "Exercise Notes", field: .exerciseNotes(exercise.id), stored: exercise.notes,
@@ -38,6 +45,10 @@ struct ActiveExerciseSection: View {
                     definition: definition, editor: editor, focus: focus, onShowPlates: onShowPlates)
             }
             .listRowSeparator(.hidden)
+            if editor.asksIfSteady(exercise) {
+                SteadyQuestion(answer: editor.steady[exercise.id]) { editor.setSteady($0, for: exercise) }
+                    .listRowSeparator(.hidden)
+            }
             Button("Add Set", systemImage: "plus") { editor.addSet(to: exercise) }
                 .frame(maxWidth: .infinity, minHeight: 44)
         }

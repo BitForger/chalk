@@ -75,7 +75,15 @@ public struct RoutineStore {
     // MARK: Helpers
 
     private func insert(_ draft: RoutineDraft) throws -> Routine {
-        let routine = Routine(name: "", sortIndex: (try all().last?.sortIndex ?? -1) + 1)
+        insert(draft, at: try nextSortIndex())
+    }
+
+    /// The place at the end of the list.
+    func nextSortIndex() throws -> Int { (try all().last?.sortIndex ?? -1) + 1 }
+
+    /// Adds a routine without saving, for stores that save it together with other things.
+    func insert(_ draft: RoutineDraft, at sortIndex: Int) -> Routine {
+        let routine = Routine(name: "", sortIndex: sortIndex)
         context.insert(routine)
         write(draft, to: routine)
         return routine
@@ -86,7 +94,7 @@ public struct RoutineStore {
     }
 
     /// Updates exercises and sets that already exist, adds new ones and deletes the rest.
-    private func write(_ draft: RoutineDraft, to routine: Routine) {
+    func write(_ draft: RoutineDraft, to routine: Routine) {
         routine.name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
         routine.notes = draft.notes.trimmingCharacters(in: .whitespacesAndNewlines)
 

@@ -24,6 +24,11 @@ final class WorkoutEditor {
     /// Goes up with every completed set. Drives the haptics.
     private(set) var completions = 0
     private var previous: [String: [LoggedSetValues]] = [:]
+    /// Advice for the exercises of a workout from a plan, by workout exercise ID. Read from history only,
+    /// so nothing on screen changes while sets are being logged.
+    private(set) var readings: [UUID: ProgressionReader.Reading] = [:]
+    /// Answers to "Did that feel steady?", by workout exercise ID.
+    private(set) var steady: [UUID: Bool] = [:]
 
     /// The last draft that made sense as a number.
     @ObservationIgnored private var readableDraft = ""
@@ -69,6 +74,7 @@ final class WorkoutEditor {
     func focusChanged(to field: WorkoutEntryField?) {
         guard field != focused else { return }
         flush()
+        removeOutdatedAnswers()
         focused = field
         draft = field.map(storedText) ?? ""
     }
@@ -193,9 +199,20 @@ final class WorkoutEditor {
             earlierRecords = [:]
             for id in Set(workout.orderedExercises.map(\.exerciseID)) { try loadHistory(for: id) }
             refreshRecords()
+            try loadProgression()
         } catch {
             self.error = error
         }
+    }
+
+    private func loadProgression() throws {
+        let reader = ProgressionReader(context: session.context, steps: settings.weightSteps)
+        readings = [:]
+        for exercise in workout.orderedExercises {
+            readings[exercise.id] = try reader.reading(for: exercise, definition: library.definition(for: exercise))
+        }
+        steady = try WorkoutHistory(context: session.context).steadiness(for: workout.orderedExercises.map(\.id))
+        removeOutdatedAnswers()
     }
 
     private func loadHistory(for exerciseID: String) throws {
@@ -222,16 +239,53 @@ final class WorkoutEditor {
         return suggestion(for: value, in: set, previous: set.exercise.flatMap { previousSet(for: set, in: $0) })
     }
 
-    /// An exact target comes first, then the last performance, then the set above in this workout.
+    /// An exact target comes first, then the plan's advice, then the last performance, then the set above
+    /// in this workout.
     func suggestion(for value: SetEntryValue, in set: WorkoutSet, previous: LoggedSetValues?) -> Double? {
         guard !set.wasDeleted else { return nil }
         if value == .reps, let lower = set.targetRepsLower, lower == set.targetRepsUpper { return Double(lower) }
+        if let advised = advised(value, in: set) { return advised }
         if let previous { return previous[value] }
         let above = set.exercise?.orderedSets.last {
             $0.sortIndex < set.sortIndex && $0.kind != .warmUp && value.stored(in: $0) != nil
         }
         if let above { return value.stored(in: above) }
         return value == .reps ? (set.targetRepsLower ?? set.targetRepsUpper).map(Double.init) : nil
+    }
+
+    /// What the plan's advice puts in a working set. A weight already logged above wins, as the user's choice.
+    private func advised(_ value: SetEntryValue, in set: WorkoutSet) -> Double? {
+        guard ProgressionReader.isWorking(set), let exercise = set.exercise,
+              let suggestion = readings[exercise.id]?.suggestion else { return nil }
+        switch value {
+        case .weight:
+            let logged = exercise.orderedSets.last {
+                $0.sortIndex < set.sortIndex && $0.isCompleted && ProgressionReader.isWorking($0)
+                    && $0.weightKilograms != nil
+            }
+            return logged?.weightKilograms ?? suggestion.weightKilograms
+        case .reps: return Double(suggestion.reps)
+        case .duration, .distance: return nil
+        }
+    }
+
+    // MARK: Steadiness
+
+    func asksIfSteady(_ exercise: WorkoutExercise) -> Bool {
+        readings[exercise.id]?.asksIfSteady(exercise) ?? false
+    }
+
+    func setSteady(_ isSteady: Bool, for exercise: WorkoutExercise) {
+        if perform({ try session.setSteady(isSteady, for: exercise) }) { steady[exercise.id] = isSteady }
+    }
+
+    /// Forgets answers that no longer apply, for example after a set was unticked.
+    func removeOutdatedAnswers() {
+        guard !steady.isEmpty, !workout.wasDeleted else { return }
+        for exercise in workout.orderedExercises where steady[exercise.id] != nil {
+            guard let reading = readings[exercise.id], !reading.asksIfSteady(exercise) else { continue }
+            if attempt({ try session.setSteady(nil, for: exercise) }) { steady[exercise.id] = nil }
+        }
     }
 
     private func refreshRecords() {
@@ -263,6 +317,7 @@ final class WorkoutEditor {
             let stored = storedText(for: focused)
             if stored != draft { draft = stored }
         }
+        removeOutdatedAnswers()
         refreshRecords()
         return isDone
     }
@@ -338,6 +393,13 @@ final class WorkoutEditor {
         refreshRecords()
     }
 
+    /// Swaps the exercise of a section for another, after the user chose to avoid it.
+    func replaceExercise(_ id: WorkoutExercise.ID, with definition: ExerciseDefinition) {
+        guard let exercise = workout.orderedExercises.first(where: { $0.id == id }) else { return }
+        perform { try session.replaceExercise(exercise, with: definition) }
+        loadHistory()
+    }
+
     func remove(_ exercise: WorkoutExercise) {
         perform({ try session.remove(exercise) }, then: repairSupersets)
     }
@@ -383,6 +445,7 @@ final class WorkoutEditor {
     /// - Returns: the summary, or `nil` if the workout could not be finished.
     func finish() -> FinishedWorkoutSummary? {
         flush()
+        removeOutdatedAnswers()
         let broken = records
         error = nil // finishing saves anything that failed before
         guard attempt({ try session.finish() }) else { return nil }

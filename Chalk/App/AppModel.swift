@@ -34,6 +34,7 @@ final class AppModel {
 
     /// Debug launch arguments:
     /// `-in-memory` starts empty and saves nothing, `-sample-data` fills an empty store,
+    /// `-sample-plan` adds a plan with a workout already done,
     /// `-skip-onboarding` goes straight to the app.
     static func launch() throws -> AppModel {
         #if DEBUG
@@ -41,6 +42,7 @@ final class AppModel {
         let isTemporary = arguments.contains("-in-memory")
         let container = isTemporary ? try ChalkStore.inMemory() : try ChalkStore.shared()
         if arguments.contains("-sample-data") { try SampleData.fill(container.mainContext) }
+        if arguments.contains("-sample-plan") { try SampleData.fillPlan(container.mainContext) }
         let settings = isTemporary
             ? AppSettings(defaults: UserDefaults(suiteName: "chalk.temporary.\(UUID())"))
             : AppSettings()

@@ -56,5 +56,44 @@ public enum SampleData {
         }
         try context.save()
     }
+
+    /// Adds a plan of one day, done once before, so the live workout has advice to show: the squat reached the
+    /// top without feeling steady, and the bench press is ready for more weight. Does nothing if a plan exists.
+    @MainActor
+    public static func fillPlan(_ context: ModelContext, catalog: ExerciseCatalog = .bundled, now: Date = .now) throws {
+        guard try context.fetchCount(FetchDescriptor<TrainingPlan>()) == 0 else { return }
+        let done: [(id: String, weight: Double, reps: Int, isSteady: Bool?)] = [
+            ("Barbell_Squat", 60, 10, false),
+            ("Barbell_Bench_Press_-_Medium_Grip", 40, 10, true),
+        ]
+        let day = PlanProposal.Day(name: "Plan Day", exercises: done.map {
+            .init(exerciseID: $0.id, sets: 3, repsLower: 6, repsUpper: 10)
+        })
+        let plans = PlanStore(context: context)
+        let plan = try plans.create(PlanProposal(name: "Sample Plan", request: PlanRequest(), days: [day])) {
+            catalog[$0]?.name
+        }
+
+        let start = now.addingTimeInterval(-3 * 86_400)
+        let workout = Workout(title: day.name, startedAt: start, endedAt: start.addingTimeInterval(2_700))
+        workout.routineID = plan.routineIDs.first
+        context.insert(workout)
+        for (position, entry) in done.enumerated() {
+            let exercise = WorkoutExercise(
+                exerciseID: entry.id, exerciseName: catalog[entry.id]?.name ?? entry.id, sortIndex: position)
+            workout.append(exercise)
+            for index in 0..<3 {
+                let set = WorkoutSet(
+                    sortIndex: index, weightKilograms: entry.weight, reps: entry.reps,
+                    completedAt: start.addingTimeInterval(Double(position * 3 + index + 1) * 180))
+                (set.targetRepsLower, set.targetRepsUpper) = (6, 10)
+                exercise.append(set)
+            }
+            if let isSteady = entry.isSteady {
+                context.insert(SteadinessAnswer(workoutExerciseID: exercise.id, isSteady: isSteady))
+            }
+        }
+        try context.save()
+    }
 }
 #endif

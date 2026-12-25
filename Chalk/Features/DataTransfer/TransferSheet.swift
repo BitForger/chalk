@@ -21,7 +21,7 @@ private final class Replacement {
 }
 
 extension View {
-    /// Shows the import preview for files opened here, from Files or from another app. Put it on the tabs.
+    /// Shows the plan or import preview for files opened here, from Files or from another app. Put it on the tabs.
     ///
     /// It also takes the tabs away while a backup replaces all data. A screen that still held a deleted
     /// workout would crash as soon as it read the sets. The tabs come back new, at their first screens.
@@ -30,6 +30,9 @@ extension View {
 
 private struct OpensTransferFiles: ViewModifier {
     @Environment(AppSettings.self) private var settings
+    #if DEBUG
+    @Environment(AppModel.self) private var model
+    #endif
     @State private var presenter = TransferPresenter()
 
     func body(content: Content) -> some View {
@@ -46,8 +49,11 @@ private struct OpensTransferFiles: ViewModifier {
         }
         // A file opened before onboarding is finished waits for it.
         .sheet(item: Binding(get: { settings.hasFinishedOnboarding ? presenter.file : nil }, set: { presenter.file = $0 })) {
-            TransferSheet(file: $0).confirmationHost()
+            OpenedFileSheet(file: $0).confirmationHost()
         }
+        #if DEBUG
+        .task { PlanSample.open(in: model, with: presenter) }
+        #endif
     }
 }
 

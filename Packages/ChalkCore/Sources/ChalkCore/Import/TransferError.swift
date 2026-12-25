@@ -11,6 +11,8 @@ public enum TransferError: LocalizedError, Equatable {
     case newerVersion(app: String)
     case workoutInProgress
     case safetyCopyFailed
+    case planTooLarge
+    case newerPlan
 
     public var errorDescription: String? {
         switch self {
@@ -30,6 +32,10 @@ public enum TransferError: LocalizedError, Equatable {
             String(localized: "Finish or discard your current workout before replacing your data.", bundle: .module)
         case .safetyCopyFailed:
             String(localized: "Chalk couldn’t save a copy of your current data first, so nothing was replaced.", bundle: .module)
+        case .planTooLarge:
+            String(localized: "This plan is too big for a plan file.", bundle: .module)
+        case .newerPlan:
+            String(localized: "This plan comes from a newer version of Chalk. Update Chalk and try again.", bundle: .module)
         }
     }
 }

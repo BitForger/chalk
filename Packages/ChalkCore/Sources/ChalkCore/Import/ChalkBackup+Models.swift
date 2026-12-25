@@ -18,6 +18,12 @@ extension ChalkBackup {
             .map(CustomExerciseRecord.init)
         exercisePreferences = try context.fetch(FetchDescriptor<ExercisePreference>(sortBy: [SortDescriptor(\.exerciseID)]))
             .map(PreferenceRecord.init)
+        plans = try context.fetch(FetchDescriptor<TrainingPlan>(sortBy: [SortDescriptor(\.sortIndex), SortDescriptor(\.createdAt)]))
+            .map(PlanRecord.init)
+        avoidedExercises = try context.fetch(FetchDescriptor<AvoidedExercise>(
+            sortBy: [SortDescriptor(\.exerciseID), SortDescriptor(\.createdAt)])).map(AvoidedRecord.init)
+        steadinessAnswers = try context.fetch(FetchDescriptor<SteadinessAnswer>(sortBy: [SortDescriptor(\.answeredAt)]))
+            .map(SteadinessRecord.init)
     }
 }
 
@@ -205,5 +211,52 @@ extension ChalkBackup.PreferenceRecord {
         preference.note = note
         preference.updatedAt = updatedAt
         context.insert(preference)
+    }
+}
+
+extension ChalkBackup.PlanRecord {
+    init(_ plan: TrainingPlan) {
+        id = plan.id
+        name = plan.name
+        sortIndex = plan.sortIndex
+        createdAt = plan.createdAt
+        routineIDStrings = plan.routineIDStrings
+        requestData = plan.requestData
+        sharedID = plan.sharedID
+    }
+
+    func insert(into context: ModelContext) {
+        let plan = TrainingPlan(name: name, sortIndex: sortIndex)
+        plan.id = id
+        plan.createdAt = createdAt
+        plan.routineIDStrings = routineIDStrings
+        plan.requestData = requestData
+        plan.sharedID = sharedID
+        context.insert(plan)
+    }
+}
+
+extension ChalkBackup.AvoidedRecord {
+    init(_ avoided: AvoidedExercise) {
+        exerciseID = avoided.exerciseID
+        createdAt = avoided.createdAt
+    }
+
+    func insert(into context: ModelContext) {
+        let avoided = AvoidedExercise(exerciseID: exerciseID)
+        avoided.createdAt = createdAt
+        context.insert(avoided)
+    }
+}
+
+extension ChalkBackup.SteadinessRecord {
+    init(_ answer: SteadinessAnswer) {
+        workoutExerciseID = answer.workoutExerciseID
+        isSteady = answer.isSteady
+        answeredAt = answer.answeredAt
+    }
+
+    func insert(into context: ModelContext) {
+        context.insert(SteadinessAnswer(workoutExerciseID: workoutExerciseID, isSteady: isSteady, answeredAt: answeredAt))
     }
 }

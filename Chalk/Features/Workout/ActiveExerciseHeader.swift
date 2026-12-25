@@ -11,6 +11,7 @@ struct ActiveExerciseHeader: View {
     let onShowDetails: () -> Void
     let onReorder: () -> Void
     let onAddNote: () -> Void
+    let onAvoid: () -> Void
 
     @Environment(\.confirm) private var confirm
 
@@ -45,6 +46,7 @@ struct ActiveExerciseHeader: View {
                     }
                     Button("Reorder Exercises", systemImage: "arrow.up.arrow.down", action: onReorder)
                 }
+                Button("Avoid This Exercise…", systemImage: "hand.raised", action: onAvoid)
                 Button("Remove Exercise", systemImage: "trash", role: .destructive, action: requestRemoval)
             } label: {
                 Label("Options for \(definition.name)", systemImage: "ellipsis")

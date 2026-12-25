@@ -23,8 +23,10 @@ public enum ChalkSchemaV1: VersionedSchema {
 }
 
 public enum ChalkMigrationPlan: SchemaMigrationPlan {
-    public static var schemas: [any VersionedSchema.Type] { [ChalkSchemaV1.self] }
-    public static var stages: [MigrationStage] { [] }
+    public static var schemas: [any VersionedSchema.Type] { [ChalkSchemaV1.self, ChalkSchemaV2.self] }
+    public static var stages: [MigrationStage] {
+        [.lightweight(fromVersion: ChalkSchemaV1.self, toVersion: ChalkSchemaV2.self)]
+    }
 }
 
 public typealias Workout = ChalkSchemaV1.Workout

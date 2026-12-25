@@ -26,6 +26,7 @@ private struct ExerciseDetailContent: View {
     @Environment(ExerciseLibrary.self) private var library
     @Environment(\.dismiss) private var dismiss
     @State private var editing: ExerciseDraft?
+    @State private var isAvoiding = false
     @Environment(\.confirm) private var confirm
     @State private var error: (any Error)?
 
@@ -61,6 +62,17 @@ private struct ExerciseDetailContent: View {
             Section {
                 ExerciseRestPicker(exerciseID: exercise.id, error: $error)
             }
+            Section {
+                if library.isAvoided(exercise.id) {
+                    Button("Allow This Exercise Again", systemImage: "arrow.uturn.backward") {
+                        perform { try library.setAvoided(false, for: exercise.id) }
+                    }
+                } else {
+                    Button("Avoid This Exercise…", systemImage: "hand.raised") { isAvoiding = true }
+                }
+            } footer: {
+                if library.isAvoided(exercise.id) { Text("Chalk won’t suggest this exercise.") }
+            }
             if !exercise.steps.isEmpty {
                 Section("Instructions") {
                     ForEach(Array(exercise.steps.enumerated()), id: \.offset) { index, step in
@@ -91,6 +103,8 @@ private struct ExerciseDetailContent: View {
             ToolbarItem(placement: .topBarTrailing) { moreMenu }
         }
         .sheet(item: $editing) { ExerciseEditorView(draft: $0) }
+        // On the list, because the button that opens it is replaced once the exercise is avoided.
+        .sheet(isPresented: $isAvoiding) { AvoidExerciseSheet(exerciseID: exercise.id) }
         .errorAlert($error)
     }
 

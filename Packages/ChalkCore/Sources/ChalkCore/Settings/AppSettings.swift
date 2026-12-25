@@ -29,6 +29,18 @@ public final class AppSettings {
     /// Exercises charted on Home, in display order.
     public var pinnedExerciseIDs: [String] { didSet { defaults.set(pinnedExerciseIDs, forKey: Key.pinned) } }
 
+    /// The weight steps for the current unit.
+    public var weightSteps: WeightSteps {
+        get { weightUnit == .kilograms ? kilogramSteps : poundSteps }
+        set {
+            let steps = newValue.repaired
+            if steps.unit == .kilograms { kilogramSteps = steps } else { poundSteps = steps }
+            defaults.set(try? JSONEncoder().encode(steps), forKey: Key.steps(steps.unit))
+        }
+    }
+    private var kilogramSteps: WeightSteps
+    private var poundSteps: WeightSteps
+
     public init(defaults: UserDefaults? = UserDefaults(suiteName: ChalkStore.appGroup)) {
         let defaults = defaults ?? .standard
         self.defaults = defaults
@@ -42,6 +54,15 @@ public final class AppSettings {
         appearance = defaults.string(forKey: Key.appearance).flatMap(Appearance.init) ?? .system
         hasFinishedOnboarding = defaults.bool(forKey: Key.onboarding)
         pinnedExerciseIDs = defaults.stringArray(forKey: Key.pinned) ?? []
+        kilogramSteps = Self.steps(.kilograms, in: defaults)
+        poundSteps = Self.steps(.pounds, in: defaults)
+    }
+
+    private static func steps(_ unit: WeightUnit, in defaults: UserDefaults) -> WeightSteps {
+        let stored = defaults.data(forKey: Key.steps(unit))
+            .flatMap { try? JSONDecoder().decode(WeightSteps.self, from: $0) }
+        guard let stored, stored.unit == unit else { return WeightSteps(unit: unit) }
+        return stored.repaired
     }
 
     private enum Key {
@@ -55,5 +76,6 @@ public final class AppSettings {
         static let appearance = "appearance"
         static let onboarding = "hasFinishedOnboarding"
         static let pinned = "pinnedExerciseIDs"
+        static func steps(_ unit: WeightUnit) -> String { "weightSteps.\(unit.rawValue)" }
     }
 }

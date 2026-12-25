@@ -9,6 +9,7 @@ struct ActiveWorkoutView: View {
     @State private var isReordering = false
     @State private var plateWeight: PlateCalculatorTarget?
     @State private var detailExerciseID: String?
+    @State private var avoiding: AvoidTarget?
     @State private var contentWidth: CGFloat = 0
     @FocusState private var focus: WorkoutEntryField?
     @Environment(\.scenePhase) private var scenePhase
@@ -42,7 +43,8 @@ struct ActiveWorkoutView: View {
                             canJoinNext: canJoinNext(exercise, in: exercises, supersets),
                             editor: editor, focus: $focus,
                             onShowDetails: { detailExerciseID = exercise.exerciseID },
-                            onReorder: { isReordering = true }, onShowPlates: { plateWeight = $0 })
+                            onReorder: { isReordering = true }, onShowPlates: { plateWeight = $0 },
+                            onAvoid: { avoid(exercise) })
                     }
                     Section {
                         Button("Add Exercises", systemImage: "plus") { isAddingExercises = true }
@@ -96,15 +98,32 @@ struct ActiveWorkoutView: View {
         .sheet(isPresented: $isAddingExercises) { ExercisePicker(onPick: editor.add) }
         .sheet(isPresented: $isReordering) { ReorderExercisesView(editor: editor) }
         .sheet(item: $plateWeight) { PlateCalculatorSheet(target: $0) }
+        // Here and not on the exercise, whose section a swap can replace.
+        .sheet(item: $avoiding) { target in
+            AvoidExerciseSheet(exerciseID: target.exerciseID) { editor.replaceExercise(target.id, with: $0) }
+        }
         .errorAlert($editor.error)
         .sensoryFeedback(.success, trigger: editor.completions)
         .modifier(KeepScreenAwake())
         .onAppear(perform: editor.loadHistory)
+        // Sets can also be unticked on the watch.
+        .onChange(of: editor.workout.completedSets.count) { editor.removeOutdatedAnswers() }
         .onDisappear { editor.flush() }
         .onChange(of: scenePhase) { if scenePhase != .active { editor.flush() } }
         .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) {
             selectNumber(in: $0.object as? UITextField)
         }
+    }
+
+    /// The exercise the user asked to avoid, by its place in the workout.
+    private struct AvoidTarget: Identifiable {
+        let id: UUID
+        let exerciseID: String
+    }
+
+    private func avoid(_ exercise: WorkoutExercise) {
+        focus = nil
+        avoiding = AvoidTarget(id: exercise.id, exerciseID: exercise.exerciseID)
     }
 
     /// Keeps rows at a readable width on iPad.
