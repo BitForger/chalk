@@ -8,7 +8,7 @@ struct OpenedFileSheet: View {
     @State private var kind: Kind?
 
     private enum Kind {
-        case plan(Result<Data, any Error>)
+        case plan(Result<PlanFile, any Error>)
         case transfer
     }
 
@@ -17,10 +17,10 @@ struct OpenedFileSheet: View {
         case nil:
             ProgressView("Reading File…")
                 .task {
-                    kind = await TransferFileLoader.planData(at: file.url).map(Kind.plan) ?? .transfer
+                    kind = await TransferFileLoader.plan(at: file.url).map(Kind.plan) ?? .transfer
                 }
-        case .plan(let data):
-            PlanImportSheet(data: data)
+        case .plan(let plan):
+            PlanImportSheet(file: plan)
         case .transfer:
             TransferSheet(file: file)
         }

@@ -13,6 +13,7 @@
 		5B15B170B9E8C068E8BE1B6C /* ChalkWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = C1806F083DE884F2C3DA931E /* ChalkWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		6BB9970557AD38E9AB566780 /* ChalkCore in Frameworks */ = {isa = PBXBuildFile; productRef = 11F83A72C72DCC24D7A2CED0 /* ChalkCore */; };
 		9D2AF1D8C6D0EDC31BF1394C /* ChalkWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 0D0CFF402B88E59614908D31 /* ChalkWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A7C3E91B4D2F4F6A8B1C0D01 /* ChalkPlanFormat in Frameworks */ = {isa = PBXBuildFile; productRef = A7C3E91B4D2F4F6A8B1C0D02 /* ChalkPlanFormat */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -97,6 +98,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				202FC693E711F34C67347244 /* ChalkCore in Frameworks */,
+				A7C3E91B4D2F4F6A8B1C0D01 /* ChalkPlanFormat in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -235,6 +237,7 @@
 			name = Chalk;
 			packageProductDependencies = (
 				0A1D1BB9431FDD24A0BE9A56 /* ChalkCore */,
+				A7C3E91B4D2F4F6A8B1C0D02 /* ChalkPlanFormat */,
 			);
 			productName = Chalk;
 			productReference = 90D44A5E31F7BC2AC31A6702 /* Chalk.app */;
@@ -868,6 +871,10 @@
 		F2D9B474FF7B7D75309A107B /* ChalkCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = ChalkCore;
+		};
+		A7C3E91B4D2F4F6A8B1C0D02 /* ChalkPlanFormat */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ChalkPlanFormat;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
