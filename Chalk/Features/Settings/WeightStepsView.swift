@@ -4,6 +4,7 @@ import SwiftUI
 /// The smallest weight jump the user's gym allows, which decides how much Chalk suggests adding.
 struct WeightStepsView: View {
     @Environment(AppSettings.self) private var settings
+    @Environment(PlateSettings.self) private var plates
 
     var body: some View {
         @Bindable var settings = settings
@@ -26,10 +27,18 @@ struct WeightStepsView: View {
             }
             Section {
                 picker(
-                    "Barbells", selection: $settings.weightSteps.barbell,
+                    "Barbells & Plate-Loaded", selection: $settings.weightSteps.barbell,
                     choices: isMetric ? [1, 2, 2.5, 5, 10] : [2, 2.5, 5, 10])
             } footer: {
                 Text("The smallest plates on both sides, added together.")
+            }
+            Section {
+                let bar = Binding(get: { plates.usualBar(unit) }, set: { plates.setUsualBar($0, unit: unit) })
+                PlanPicker(title: "Usual Bar", selection: bar) {
+                    BarChoices(selection: bar.wrappedValue, unit: unit)
+                }
+            } footer: {
+                Text("Barbell exercises start with this bar. You can choose another one for an exercise in its plate calculator.")
             }
         }
         .navigationTitle("Weight Steps")

@@ -1,0 +1,105 @@
+{
+  "Barbell_Squat": {
+    "frame": [-40, -4, 80, 104], "elbow": 1, "knee": 1,
+    "poses": [
+      {"hip": [-1, 50], "torso": 5, "hand": [-2, 76], "foot": [0, 3.5]},
+      {"hip": [-17, 25], "torso": 40, "head": 20, "hand": [-1, 47], "foot": [0, 3.5]}
+    ],
+    "props": [
+      {"plate": "hand", "layer": "middle"}
+    ]
+  },
+  "Barbell_Bench_Press_-_Medium_Grip": {
+    "frame": [-52, -4, 90, 77], "elbow": -1, "knee": 1,
+    "poses": [
+      {"hip": [2, 28], "torso": -90, "hand": [-25, 58.4], "foot": [22, 3.5]},
+      {"hip": [2, 28], "torso": -90, "hand": [-17.5, 36], "foot": [22, 3.5], "upper": 0.66}
+    ],
+    "props": [
+      {"line": [[-42, 23.5], [6, 23.5]], "width": 4},
+      {"line": [[-35, 22], [-35, 1]]},
+      {"line": [[1, 22], [1, 1]]},
+      {"plate": "hand", "layer": "middle"}
+    ]
+  },
+  "Side_Lateral_Raise": {
+    "view": "front", "frame": [-48, -4, 96, 104], "elbow": 1, "knee": 1, "turn": ["hand", "handFar"],
+    "poses": [
+      {"hip": [0, 50.5], "hand": [16, 48.4], "foot": [6.5, 3.5]},
+      {"hip": [0, 50.5], "hand": [39.8, 76.9], "foot": [6.5, 3.5]}
+    ],
+    "props": [
+      {"dumbbellEnd": "hand", "layer": "top"},
+      {"dumbbellEnd": "handFar", "layer": "top"}
+    ]
+  },
+  "Pullups": {
+    "view": "front", "frame": [-40, -4, 80, 128], "elbow": -1, "knee": 1,
+    "poses": [
+      {"hip": [0, 49.4], "hand": [16, 107], "foot": [5, 11.4], "toe": 180, "shin": 0.6, "fore": 0.98},
+      {"hip": [0, 74], "hand": [16, 107], "foot": [5, 36], "toe": 180, "shin": 0.6, "upper": 0.9}
+    ],
+    "props": [
+      {"line": [[-32, 107], [32, 107]], "color": "gear"},
+      {"line": [[-32, 107], [-32, 0]]},
+      {"line": [[32, 107], [32, 0]]}
+    ]
+  },
+  "Wide-Grip_Lat_Pulldown": {
+    "frame": [-36, -4, 80, 112], "elbow": -1, "knee": 1,
+    "poses": [
+      {"hip": [-14, 30], "torso": -4, "hand": [-4.2, 86.6], "foot": [12, 3.5]},
+      {"hip": [-14, 30], "torso": -14, "hand": [-7, 61], "foot": [12, 3.5]}
+    ],
+    "props": [
+      {"line": [[-23, 25.5], [-3, 25.5]], "width": 4},
+      {"line": [[-13, 24], [-13, 1]]},
+      {"line": [[30, 0], [30, 102], [-4, 102]]},
+      {"line": [[2, 37], [30, 37]]},
+      {"circle": [2, 37], "radius": 2.6},
+      {"cable": [[-4, 102], "hand"]},
+      {"circle": "hand", "radius": 2, "color": "gear", "layer": "top"}
+    ]
+  },
+  "Dumbbell_Rear_Lunge": {
+    "frame": [-46, -4, 88, 104], "elbow": 1, "knee": 1,
+    "poses": [
+      {"hip": [4, 50.5], "torso": 2, "hand": [5, 48.5], "foot": [5, 3.5], "footFar": [5, 3.5]},
+      {"hip": [-6, 29], "torso": 6, "hand": [-3, 27.5], "foot": [14, 3.5], "footFar": [-28, 8], "toeFar": 135}
+    ],
+    "props": [
+      {"dumbbell": "handFar"},
+      {"dumbbell": "hand", "layer": "top"}
+    ]
+  },
+  "Leg_Press": {
+    "frame": [-54, -4, 106, 74], "elbow": -1, "knee": 1,
+    "poses": [
+      {"hip": [-14, 16], "torso": -50, "hand": [-15, 17], "foot": [19, 49], "toe": -45},
+      {"hip": [-14, 16], "torso": -50, "hand": [-15, 17], "foot": [9.8, 39.8], "toe": -45}
+    ],
+    "props": [
+      {"line": [[-42, 32], [-17, 11], [-6, 11]], "width": 4},
+      {"line": [[-30, 21], [-30, 1]]},
+      {"line": [[-10, 10], [-10, 1]]},
+      {"line": [[2, 2], [44, 44]]},
+      {"line": [[-1, 1], [40, 1], [40, 40]]},
+      {"line": [["foot", -9, 13], ["foot", 13, -9]], "color": "gear", "width": 4},
+      {"line": [["foot", 2, 2], ["foot", 12, 12]], "color": "gear"},
+      {"plate": ["foot", 14, 5], "radius": 9}
+    ]
+  },
+  "One-Arm_Dumbbell_Row": {
+    "frame": [-50, -4, 100, 86], "elbow": -1, "elbowFar": 1, "knee": 1,
+    "poses": [
+      {"hip": [-16, 47], "torso": 78, "head": 70, "hand": [12, 22], "handFar": [17, 24], "foot": [-19, 3.5], "footFar": [-8, 25], "toeFar": -90},
+      {"hip": [-16, 47], "torso": 78, "head": 70, "hand": [-1, 37], "handFar": [17, 24], "foot": [-19, 3.5], "footFar": [-8, 25], "toeFar": -90}
+    ],
+    "props": [
+      {"line": [[-20, 21], [30, 21]], "width": 4},
+      {"line": [[-12, 20], [-12, 1]]},
+      {"line": [[23, 20], [23, 1]]},
+      {"dumbbell": "hand", "layer": "top"}
+    ]
+  }
+}

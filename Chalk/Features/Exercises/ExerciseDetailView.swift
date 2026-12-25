@@ -32,6 +32,11 @@ private struct ExerciseDetailContent: View {
 
     var body: some View {
         List {
+            if let figure = FigureLibrary.figure(for: exercise.id) {
+                Section {
+                    ExerciseFigureView(figure: figure, name: exercise.name)
+                }
+            }
             Section {
                 Text(exercise.name)
                     .font(.title2)

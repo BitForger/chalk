@@ -196,7 +196,7 @@ public struct PlanRefresher: Sendable {
                 if exercise.alternativeEquipment == nil { found.formUnion(exercise.equipment) }
                 else { either.append(exercise) }
             } else if let entry = definition(id) {
-                found.insert(entry.equipment)
+                found.insert(entry.equipment.planKind)
             }
         }
         for exercise in either where !exercise.isPossible(with: found) { found.formUnion(exercise.equipment) }

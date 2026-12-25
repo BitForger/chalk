@@ -1,45 +1,43 @@
 import ChalkCore
 import SwiftUI
 
-/// Which plates to put on each side of the bar.
+/// Which plates to put on the bar or machine.
 struct PlateCalculatorSheet: View {
     let target: PlateCalculatorTarget
 
     @Environment(AppSettings.self) private var settings
+    @Environment(PlateSettings.self) private var plates
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("plates.bar.kilograms") private var kilogramBar = 20.0
-    @AppStorage("plates.bar.pounds") private var poundBar = 45.0
-    /// Plates the user's gym does not have, as numbers separated by spaces.
-    @AppStorage("plates.missing.kilograms") private var missingKilogramPlates = ""
-    @AppStorage("plates.missing.pounds") private var missingPoundPlates = ""
 
     var body: some View {
         let unit = settings.weightUnit
-        let bar = unit == .kilograms ? $kilogramBar : $poundBar
-        let missing = unit == .kilograms ? $missingKilogramPlates : $missingPoundPlates
-        let missingPlates = Set(missing.wrappedValue.split(separator: " ").compactMap { Double($0) })
-        let weight = unit.value(fromKilograms: target.kilograms)
-        let loading = PlateCalculator(
-            barWeight: bar.wrappedValue, plates: unit.commonPlates.filter { !missingPlates.contains($0) }
-        ).loading(for: weight)
+        let load = plates.load(
+            kilograms: target.kilograms, style: target.style, exerciseID: target.exerciseID, unit: unit)
+        // What is there before any plates: the bar, or the empty machine.
+        let base = Binding(
+            get: { load.base },
+            set: { plates.setBase($0, for: target.style, exerciseID: target.exerciseID, unit: unit) })
         NavigationStack {
             List {
-                PlateLoadingSection(loading: loading, target: weight, barWeight: bar.wrappedValue, unit: unit)
+                PlateLoadingSection(load: load)
                 Section {
-                    Picker("Bar", selection: bar) {
-                        ForEach(unit.commonBars, id: \.self) { weight in
-                            Text(weight == 0 ? String(localized: "No Bar") : Self.label(weight, unit)).tag(weight)
+                    if target.style == .bar {
+                        Picker("Bar", selection: base) {
+                            BarChoices(selection: load.base, unit: unit)
+                        }
+                    } else {
+                        Picker(target.style == .sides ? "Machine Starts At" : "Starts At", selection: base) {
+                            ForEach(unit.commonStartWeights, id: \.self) { weight in
+                                Text(Self.label(weight, unit)).tag(weight)
+                            }
                         }
                     }
                 }
                 Section("Available Plates") {
                     ForEach(unit.commonPlates, id: \.self) { plate in
                         Toggle(Self.label(plate, unit), isOn: Binding(
-                            get: { !missingPlates.contains(plate) },
-                            set: { isAvailable in
-                                let new = isAvailable ? missingPlates.subtracting([plate]) : missingPlates.union([plate])
-                                missing.wrappedValue = new.sorted().map { "\($0)" }.joined(separator: " ")
-                            }))
+                            get: { plates.isAvailable(plate, unit: unit) },
+                            set: { plates.setAvailable($0, plate: plate, unit: unit) }))
                     }
                 }
             }
@@ -54,5 +52,18 @@ struct PlateCalculatorSheet: View {
 
     static func label(_ weight: Double, _ unit: WeightUnit) -> String {
         "\(weight.formatted(.number.precision(.fractionLength(0...2)))) \(unit.symbol)"
+    }
+}
+
+/// The bars a picker offers.
+struct BarChoices: View {
+    let selection: Double
+    let unit: WeightUnit
+
+    var body: some View {
+        // A saved value may not be one of the choices.
+        ForEach(Set(unit.commonBars + [selection]).sorted(by: >), id: \.self) { weight in
+            Text(weight == 0 ? String(localized: "No Bar") : PlateCalculatorSheet.label(weight, unit)).tag(weight)
+        }
     }
 }

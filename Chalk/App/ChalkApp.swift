@@ -16,12 +16,17 @@ struct ChalkApp: App {
     var body: some Scene {
         WindowGroup {
             switch launch {
+            #if DEBUG
+            case .success where ProcessInfo.processInfo.arguments.contains("-figure-gallery"):
+                FigureGalleryView()
+            #endif
             case .success(let model):
                 RootView()
                     .environment(model)
                     .environment(model.session)
                     .environment(model.library)
                     .environment(model.settings)
+                    .environment(model.plates)
                     .environment(model.restTimer)
                     .environment(model.router)
                     .modelContainer(model.container)

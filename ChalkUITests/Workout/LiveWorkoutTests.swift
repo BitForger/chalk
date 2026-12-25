@@ -51,6 +51,28 @@ final class LiveWorkoutTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Edit Workout"].appears())
     }
 
+    @MainActor
+    func testMuscleCardCountsSetsAndOpens() {
+        let app = launchChalk(["-sample-data"])
+        app.buttons["Start Workout A"].firstMatch.tapWhenThere()
+
+        let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Muscles'")).firstMatch
+        XCTAssertTrue(card.appears())
+        // Each muscle is spoken with its own count, so the workout's count is the end of the label.
+        let total = card.label.components(separatedBy: ", 0 of ").last ?? ""
+        XCTAssertTrue(total.hasSuffix(" sets"), card.label)
+
+        app.buttons["Set 1 complete"].firstMatch.tapWhenThere()
+        allowNotifications()
+        XCTAssertTrue(card.matches("label ENDSWITH %@", ", 1 of \(total)"), card.label)
+
+        card.tapWhenThere()
+        XCTAssertTrue(app.navigationBars["Muscles"].appears())
+        app.navigationBars["Muscles"].buttons["Close"].tapWhenThere()
+        XCTAssertTrue(app.navigationBars["Muscles"].disappears())
+        XCTAssertTrue(card.appears())
+    }
+
     /// Removes a set, an exercise and the whole workout, each with a question, and checks that sheets still open.
     @MainActor
     func testQuestionsLeaveTheAppUsable() {
@@ -158,6 +180,62 @@ final class LiveWorkoutTests: XCTestCase {
         XCTAssertEqual(same.settledTop(), position, accuracy: 2)
     }
 
+    /// The plates are for the next set, follow what is typed into it, and move on when it is ticked.
+    @MainActor
+    func testPlatesFollowTheNextSet() {
+        let app = launchChalk(["-sample-data"])
+        app.buttons["Start Workout A"].firstMatch.tapWhenThere()
+        let plates = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Plates, '")).firstMatch
+        XCTAssertTrue(plates.appears())
+        let first = plates.label
+
+        // Set 2 is not next yet, so its weight changes nothing.
+        let second = app.textFields.matching(NSPredicate(format: "label BEGINSWITH 'Set 2, Weight'")).firstMatch
+        app.reveal(second)
+        second.tapWhenThere()
+        second.typeWhenFocused("225")
+        app.buttons["Done"].firstMatch.tapWhenThere()
+        XCTAssertEqual(plates.label, first)
+
+        let weight = app.textFields.matching(NSPredicate(format: "label BEGINSWITH 'Set 1, Weight'")).firstMatch
+        weight.tapWhenThere()
+        weight.typeWhenFocused("135")
+        XCTAssertTrue(plates.matches("label BEGINSWITH 'Plates, 135 '"), plates.label)
+        app.buttons["Done"].firstMatch.tapWhenThere()
+
+        let row = plates.frame
+        app.buttons["Set 1 complete"].firstMatch.tapWhenThere()
+        allowNotifications()
+        XCTAssertTrue(plates.matches("label BEGINSWITH 'Plates, 225 '"), plates.label)
+        XCTAssertEqual(plates.settledTop(), row.minY, accuracy: 1)
+        XCTAssertEqual(plates.frame.height, row.height, accuracy: 1)
+
+        plates.tapWhenThere()
+        XCTAssertTrue(app.navigationBars["Plate Calculator"].appears())
+    }
+
+    /// Choosing another bar in one exercise's calculator leaves the other barbell exercises alone.
+    @MainActor
+    func testEveryExerciseKeepsItsOwnBar() {
+        let app = launchChalk(["-sample-data", "-weightUnit", "pounds"])
+        app.buttons["Start Workout A"].firstMatch.tapWhenThere()
+        let rows = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Plates, '"))
+        app.reveal(rows.firstMatch)
+        rows.firstMatch.tapWhenThere()
+        let bar = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Bar'")).firstMatch
+        bar.tapWhenThere()
+        app.buttons["No Bar"].firstMatch.tapWhenThere()
+        app.buttons["Done"].firstMatch.tapWhenThere()
+
+        let bench = app.buttons["Barbell Bench Press - Medium Grip"].firstMatch
+        app.reveal(bench)
+        let below = rows.allElementsBoundByIndex.first { $0.frame.minY > bench.frame.minY }
+        XCTAssertNotNil(below, "The bench press shows no plates")
+        below?.tapWhenThere()
+        XCTAssertTrue(bar.appears())
+        XCTAssertTrue(bar.label.contains("45 lb"), bar.label)
+    }
+
     /// A weight as long as 176.37 once sent the layout into an endless loop at this size.
     @MainActor
     func testLongWeightsAtTheLargestTextSize() {
@@ -168,6 +246,8 @@ final class LiveWorkoutTests: XCTestCase {
         XCTAssertTrue(app.buttons["Start Empty Workout"].firstMatch.appears())
         app.reveal(start)
         start.tapWhenThere()
+        // While the screen comes in, the list briefly has rows far down that it then drops again.
+        app.textFields["Workout Title"].firstMatch.settle()
         let weight = app.textFields.matching(NSPredicate(format: "label BEGINSWITH 'Set 1, Weight'")).firstMatch
         app.reveal(weight)
         weight.tapWhenThere()

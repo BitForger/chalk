@@ -1,0 +1,37 @@
+# Workout plan in OpenSet 1.4, written as YAML. Guide: https://github.com/BitForger/openset-yaml
+openset_version: "1.4"
+type: program
+id: 7b6f0c52-3f0e-4c3a-9d55-0f7a2b1c4d01
+name: First Steps
+x_extensions:
+  - x_exercises
+phases:
+  - name: First Steps
+    workouts:
+      - name: Full Body
+        library:
+          id: free-exercise-db
+        blocks:
+          - series:
+              - execution_mode: SEQUENTIAL
+                exercises:
+                  - exercise_id: Bodyweight_Squat
+                    sets:
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: fixed
+                          value: 10
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: fixed
+                          value: 10
+                      - dimensions:
+                          - reps
+                        reps:
+                          type: fixed
+                          value: 10
+x_exercises:
+  - id: Bodyweight_Squat
+    name: Bodyweight Squat

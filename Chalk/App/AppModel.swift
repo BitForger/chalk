@@ -10,6 +10,7 @@ final class AppModel {
     let session: WorkoutSessionStore
     let library: ExerciseLibrary
     let settings: AppSettings
+    let plates: PlateSettings
     let restTimer: RestTimer
     let router: AppRouter
     let health: HealthService
@@ -34,6 +35,7 @@ final class AppModel {
         restTimer = isTemporary
             ? RestTimer(settings: settings, defaults: UserDefaults(suiteName: "chalk.temporary.\(UUID())"))
             : RestTimer(settings: settings)
+        plates = PlateSettings(defaults: isTemporary ? UserDefaults(suiteName: "chalk.temporary.\(UUID())") : .standard)
         router = AppRouter()
         health = HealthService(session: session, settings: settings)
         cycle = CycleService(
@@ -54,6 +56,7 @@ final class AppModel {
     /// `-in-memory` starts empty and saves nothing, `-sample-data` fills an empty store,
     /// `-sample-plan` adds a plan with a workout already done,
     /// `-skip-onboarding` goes straight to the app,
+    /// `-figure-gallery` shows every exercise figure instead of the app (see `ChalkApp`),
     /// `-cycle-sample period` or `soon`, with `-in-memory`, turns cycle suggestions on with made-up data.
     static func launch() throws -> AppModel {
         #if DEBUG

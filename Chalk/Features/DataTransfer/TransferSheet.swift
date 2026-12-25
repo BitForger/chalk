@@ -108,7 +108,13 @@ struct TransferSheet: View {
             ProgressView("Reading File…")
         case .backup(let backup, let currentWorkouts):
             RestorePreview(backup: backup, currentWorkouts: currentWorkouts) { mode in
-                Task { await run(returningTo: phase, replaces: mode == .replace) { try await $0.restore(backup, mode: mode) } }
+                Task {
+                    await run(returningTo: phase, replaces: mode == .replace) { store in
+                        let result = try await store.restore(backup, mode: mode)
+                        model.plates.restore(backup.plateSettings, mode: mode)
+                        return result
+                    }
+                }
             }
         case .history(let history, let plan, let readUnits):
             ImportPreview(
@@ -189,7 +195,8 @@ struct TransferSheet: View {
             try model.session.saveIfNeeded()
             // Lets SwiftUI take the tabs down before anything they show is deleted.
             if replaces { try await Task.sleep(for: .milliseconds(300)) }
-            let result = try await action(TransferStore(container: model.container))
+            let result = try await action(
+                TransferStore(container: model.container, plateSettings: model.plates.record))
             phase = .done(result, replaced: replaces)
         } catch {
             // Nothing was changed, so the user can try again.

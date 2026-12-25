@@ -37,6 +37,11 @@ struct ActiveExerciseSection: View {
                         editor: editor, focus: focus)
                         .font(.subheadline)
                 }
+                if let style = definition.plateLoading {
+                    PlateRow(
+                        exercise: exercise, exerciseID: definition.id, style: style, editor: editor,
+                        onShowPlates: onShowPlates)
+                }
                 SetColumnTitles(style: definition.tracking, format: editor.format)
             }
             .listRowSeparator(.hidden)

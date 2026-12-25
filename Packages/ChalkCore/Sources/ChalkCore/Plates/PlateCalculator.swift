@@ -1,18 +1,21 @@
 import Foundation
 
-/// Works out which plates go on each side of a bar. All weights are in one unit, chosen by the caller.
+/// Works out which plates go on each side of a bar or machine, or on its one stack. All weights are in one unit, chosen by the caller.
 public struct PlateCalculator: Equatable, Sendable {
     public var barWeight: Double
     /// Plate sizes that can be used, each as often as needed.
     public var plates: [Double]
+    /// 2 when the plates are split between two sides, 1 for a single stack.
+    public var stacks: Int
 
-    public init(barWeight: Double, plates: [Double]) {
+    public init(barWeight: Double, plates: [Double], stacks: Int = 2) {
         self.barWeight = barWeight
         self.plates = plates
+        self.stacks = stacks
     }
 
     public struct Loading: Equatable, Sendable {
-        /// Plates for one side, heaviest first.
+        /// Plates for one side, or for the whole of a single stack, heaviest first.
         public let perSide: [Double]
         /// Bar and plates together.
         public let total: Double
@@ -25,7 +28,7 @@ public struct PlateCalculator: Equatable, Sendable {
     /// The heaviest loading that does not go over `target`, using as few plates as possible.
     public func loading(for target: Double) -> Loading {
         // Hundredths keep the sums exact. Rounding also absorbs noise from pound conversions.
-        let side = Int(((target - barWeight) / 2 * 100).rounded())
+        let side = Int(((target - barWeight) / Double(stacks) * 100).rounded())
         let sizes = Set(plates.map { Int(($0 * 100).rounded()) }.filter { $0 > 0 }).sorted(by: >)
         guard target.isFinite, side > 0, let smallest = sizes.last else {
             return Loading(perSide: [], total: barWeight, missing: target - barWeight)
@@ -53,7 +56,7 @@ public struct PlateCalculator: Equatable, Sendable {
             perSide.append(lastPlate[sum])
             sum -= lastPlate[sum] / step
         }
-        let total = barWeight + Double(perSide.reduce(0, +)) / 50
+        let total = barWeight + Double(perSide.reduce(0, +) * stacks) / 100
         return Loading(perSide: perSide.sorted(by: >).map { Double($0) / 100 }, total: total, missing: target - total)
     }
 
@@ -66,6 +69,11 @@ extension WeightUnit {
     /// Plate sizes found in most gyms, heaviest first.
     public var commonPlates: [Double] {
         self == .kilograms ? [25, 20, 15, 10, 5, 2.5, 1.25] : [45, 35, 25, 10, 5, 2.5]
+    }
+
+    /// What a plate-loaded machine, sled or belt may weigh before any plates go on, lightest first.
+    public var commonStartWeights: [Double] {
+        self == .kilograms ? [0, 10, 20, 35, 50] : [0, 25, 45, 75, 100]
     }
 
     /// Usual bars, heaviest first. Zero is for machines that take plates without a bar.

@@ -49,13 +49,20 @@ public actor TransferStore {
     private let container: ModelContainer
     private let catalog: ExerciseCatalog
     private let safetyCopies: SafetyCopies
+    private let plateSettings: ChalkBackup.PlateRecord?
     /// Lets tests fail at the last moment.
     var beforeSave: @Sendable () throws -> Void = {}
 
-    public init(container: ModelContainer, catalog: ExerciseCatalog = .bundled, safetyCopies: SafetyCopies = SafetyCopies()) {
+    /// - Parameter plateSettings: The current ones, for the backups made here. They are not in the store, so
+    ///   whoever restores a backup also puts back its `plateSettings`.
+    public init(
+        container: ModelContainer, catalog: ExerciseCatalog = .bundled, safetyCopies: SafetyCopies = SafetyCopies(),
+        plateSettings: ChalkBackup.PlateRecord? = nil
+    ) {
         self.container = container
         self.catalog = catalog
         self.safetyCopies = safetyCopies
+        self.plateSettings = plateSettings
     }
 
     func setBeforeSave(_ action: @escaping @Sendable () throws -> Void) { beforeSave = action }
@@ -69,7 +76,13 @@ public actor TransferStore {
     // MARK: Writing files
 
     public func backup(at date: Date = .now) throws -> ChalkBackup {
-        try ChalkBackup(context: makeContext(), createdAt: date)
+        try currentBackup(makeContext(), at: date)
+    }
+
+    private func currentBackup(_ context: ModelContext, at date: Date) throws -> ChalkBackup {
+        var backup = try ChalkBackup(context: context, createdAt: date)
+        backup.plateSettings = plateSettings
+        return backup
     }
 
     public func backupData(at date: Date = .now) throws -> Data {
@@ -98,7 +111,7 @@ public actor TransferStore {
         switch mode {
         case .replace:
             if isActive { throw TransferError.workoutInProgress }
-            let current = try ChalkBackup(context: context, createdAt: now)
+            let current = try currentBackup(context, at: now)
             if !current.isEmpty {
                 try safetyCopies.save(current)
                 result.savedSafetyCopy = true

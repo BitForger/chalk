@@ -17,7 +17,10 @@ final class AdjustTests: XCTestCase {
         picture("lighter", app)
         lighter.tapWhenThere()
         XCTAssertTrue(app.staticTexts["Adjust Today"].appears())
-        XCTAssertTrue(third.appears())
+        // On a small screen the set is below the edge, where the list doesn't have it yet.
+        app.reveal(third)
+        XCTAssertTrue(third.exists)
+        app.reveal(lighter, looking: .up)
 
         chooseTime("20 Minutes", in: app)
         XCTAssertTrue(app.staticTexts["20 minutes"].appears())
@@ -59,7 +62,9 @@ final class AdjustTests: XCTestCase {
         app.buttons["As Planned"].firstMatch.tapWhenThere()
         XCTAssertTrue(question.disappears())
         XCTAssertTrue(app.staticTexts["Adjust Today"].appears())
-        XCTAssertTrue(app.buttons["Set 3 complete"].firstMatch.appears())
+        let third = app.buttons["Set 3 complete"].firstMatch
+        app.reveal(third)
+        XCTAssertTrue(third.exists)
     }
 
     /// Ticking a set takes the question away without moving the set that was ticked.

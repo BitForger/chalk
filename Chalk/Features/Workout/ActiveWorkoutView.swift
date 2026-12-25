@@ -7,6 +7,7 @@ struct ActiveWorkoutView: View {
     @State private var editor: WorkoutEditor
     @State private var isAddingExercises = false
     @State private var isReordering = false
+    @State private var isShowingMuscles = false
     @State private var plateWeight: PlateCalculatorTarget?
     @State private var detailExerciseID: String?
     @State private var avoiding: AvoidTarget?
@@ -48,6 +49,9 @@ struct ActiveWorkoutView: View {
                 if ending == nil {
                     List {
                         WorkoutHeaderSection(editor: editor, focus: $focus)
+                        if !exercises.isEmpty {
+                            WorkoutMusclesSection(workout: editor.workout, onShow: showMuscles)
+                        }
                         if editor.isFromPlan || editor.adjustment != nil {
                             AdjustTodaySection(adjust: adjustToday, isCycleOn: cycle.isOn)
                         }
@@ -123,6 +127,7 @@ struct ActiveWorkoutView: View {
         .sheet(isPresented: $isAddingExercises) { ExercisePicker(onPick: editor.add) }
         .sheet(isPresented: $isReordering) { ReorderExercisesView(editor: editor) }
         .sheet(item: $plateWeight) { PlateCalculatorSheet(target: $0) }
+        .sheet(isPresented: $isShowingMuscles) { WorkoutMusclesSheet(workout: editor.workout) }
         // Here and not on the exercise, whose section a swap can replace.
         .sheet(item: $avoiding) { target in
             AvoidExerciseSheet(exerciseID: target.exerciseID) { editor.replaceExercise(target.id, with: $0) }
@@ -161,6 +166,11 @@ struct ActiveWorkoutView: View {
     private func avoid(_ exercise: WorkoutExercise) {
         focus = nil
         avoiding = AvoidTarget(id: exercise.id, exerciseID: exercise.exerciseID)
+    }
+
+    private func showMuscles() {
+        focus = nil
+        isShowingMuscles = true
     }
 
     private var adjustToday: AdjustToday {

@@ -7,7 +7,7 @@ public struct WeightSteps: Codable, Hashable, Sendable {
     public var dumbbell: Double
     /// Machines and cables.
     public var machine: Double
-    /// A barbell, both sides together.
+    /// A barbell or plate-loaded machine, both sides together.
     public var barbell: Double
 
     /// The usual steps for a unit.
@@ -21,7 +21,7 @@ public struct WeightSteps: Codable, Hashable, Sendable {
     /// The step in `unit`, not in kilograms.
     public func step(for equipment: Equipment) -> Double {
         switch equipment {
-        case .barbell, .ezBar: barbell
+        case .barbell, .ezBar, .plateLoaded: barbell
         case .machine, .cable: machine
         // Kettlebells come in fixed sizes, so there is nothing to choose.
         case .kettlebell: unit == .kilograms ? 4 : 10

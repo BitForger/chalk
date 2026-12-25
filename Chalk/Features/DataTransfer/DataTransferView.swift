@@ -17,6 +17,14 @@ struct DataTransferView: View {
     @State private var hasWorkouts = true
     @State private var error: (any Error)?
 
+    private static let openableTypes: [UTType] = [
+        .chalkBackup, .workoutPlan, .chalkPlan, .ironBackup, .commaSeparatedText, .tabSeparatedText, .plainText, .json,
+        // Plans written by hand or by other apps. What is inside decides.
+        .yaml,
+    ]
+    // Should another app claim the ending, its files can still be picked.
+    + UTType.types(tag: "workoutplan", tagClass: .filenameExtension, conformingTo: nil)
+
     private enum Export: Equatable {
         case backup, csv
 
@@ -28,7 +36,7 @@ struct DataTransferView: View {
             Section {
                 exportButton("Save a Backup", systemImage: "externaldrive.badge.plus", .backup)
             } footer: {
-                Text("One file with all your workouts, routines, custom exercises and exercise settings. Keep it somewhere safe, such as iCloud Drive.")
+                Text("One file with all your workouts, routines, custom exercises, and your exercise and plate settings. Keep it somewhere safe, such as iCloud Drive.")
             }
             Section {
                 Button("Choose a File", systemImage: "square.and.arrow.down") { isChoosingFile = true }
@@ -77,7 +85,7 @@ struct DataTransferView: View {
         }
         .fileImporter(
             isPresented: $isChoosingFile,
-            allowedContentTypes: [.chalkBackup, .chalkPlan, .ironBackup, .commaSeparatedText, .tabSeparatedText, .plainText, .json]
+            allowedContentTypes: Self.openableTypes
         ) { result in
             switch result {
             case .success(let url): presenter.file = ChosenFile(url: url)
@@ -108,7 +116,7 @@ struct DataTransferView: View {
         do {
             // The file is written from what is stored, so a change still waiting to be saved has to go first.
             try model.session.saveIfNeeded()
-            let store = TransferStore(container: model.container)
+            let store = TransferStore(container: model.container, plateSettings: model.plates.record)
             let data = try await kind == .backup ? store.backupData() : store.csvData()
             export = kind
             document = TransferDocument(data: data)

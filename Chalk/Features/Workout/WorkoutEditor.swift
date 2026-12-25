@@ -188,17 +188,31 @@ final class WorkoutEditor {
         return fields[index + 1]
     }
 
-    /// The weight to open the plate calculator with, when the focused field is a weight on a plate-loaded exercise.
-    var focusedPlateWeight: Double? {
+    /// What to open the plate calculator with, when the focused field is a weight on a plate-loaded exercise.
+    var focusedPlateTarget: PlateCalculatorTarget? {
         guard let focused, focused.setValue == .weight, let set = set(for: focused), let exercise = set.exercise,
-              Self.usesPlates(library.definition(for: exercise)) else { return nil }
-        if case .number(let kilograms) = format.parse(draft, for: .weight) { return kilograms }
-        return suggestion(for: .weight, in: set)
+              let style = library.definition(for: exercise).plateLoading else { return nil }
+        if case .number(let kilograms) = format.parse(draft, for: .weight) {
+            return PlateCalculatorTarget(kilograms: kilograms, style: style, exerciseID: exercise.exerciseID)
+        }
+        return suggestion(for: .weight, in: set).map {
+            PlateCalculatorTarget(kilograms: $0, style: style, exerciseID: exercise.exerciseID)
+        }
     }
 
-    static func usesPlates(_ definition: ExerciseDefinition) -> Bool {
-        definition.tracking == .weightAndReps
-            && [.barbell, .ezBar, .machine, .other].contains(definition.equipment)
+    /// The weight the plate row shows: that of the next set to do, or of the last one once all are done.
+    /// Follows what is being typed into that set.
+    func plateKilograms(for exercise: WorkoutExercise) -> Double? {
+        let sets = exercise.orderedSets
+        guard let set = sets.first(where: { !$0.isCompleted }) ?? sets.last else { return nil }
+        if focused == .set(set.id, .weight) {
+            switch format.parse(draft, for: .weight) {
+            case .number(let kilograms): return kilograms
+            case .empty: return suggestion(for: .weight, in: set)
+            case .invalid: break
+            }
+        }
+        return set.weightKilograms ?? suggestion(for: .weight, in: set)
     }
 
     // MARK: History

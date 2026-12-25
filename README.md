@@ -19,3 +19,5 @@ xcodebuild test -project Chalk.xcodeproj -scheme Chalk -destination 'platform=iO
 ## Credits
 
 Exercise names and instructions come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (The Unlicense), which is based on [exercises.json](https://github.com/wrkout/exercises.json). Its photos are not included.
+
+Shared plans follow [OpenSet](https://github.com/getdiby/openset), written as YAML. [openset-yaml](https://github.com/BitForger/openset-yaml) describes the files. They are read and written with [Yams](https://github.com/jpsim/Yams) (MIT).

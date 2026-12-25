@@ -146,6 +146,9 @@
     "Lighter today. This won’t count against your progress." : {
 
     },
+    "Line %lld of this plan can’t be read. Check its spacing, colons and quotation marks. Nothing was changed." : {
+
+    },
     "Lower A" : {
 
     },
@@ -177,6 +180,9 @@
 
     },
     "Pick a weight you could lift about 2 more times after your last rep." : {
+
+    },
+    "Plate-Loaded Machine" : {
 
     },
     "Pull A" : {
