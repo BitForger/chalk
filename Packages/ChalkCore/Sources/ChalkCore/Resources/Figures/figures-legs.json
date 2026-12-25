@@ -20,7 +20,7 @@
     ]
   },
   "Hack_Squat": {
-    "frame": [-48, -4, 88, 92], "elbow": -1, "knee": 1,
+    "frame": [-48, -4, 88, 93], "elbow": -1, "knee": 1,
     "poses": [
       {"hip": [-12, 45], "torso": -35, "head": -15, "hand": [-20.1, 66.9], "foot": [18, 10], "toe": 75},
       {"hip": [-2.2, 31.1], "torso": -35, "head": -15, "hand": [-10.3, 53.0], "foot": [18, 10], "toe": 75}
@@ -85,19 +85,17 @@
     "poses": [
       {"hip": [-1, 50], "torso": 4, "hand": [-2.0, 87.9], "foot": [0, 3.5]},
       {"hip": [-15, 22], "torso": 38, "head": 20, "hand": [2.2, 55.1], "foot": [0, 3.5]}
-    ],
-    "props": []
+    ]
   },
   "Bodyweight_Walking_Lunge": {
     "frame": [-40, -4, 80, 104], "elbow": 1, "knee": 1,
     "poses": [
       {"hip": [-13, 50.5], "torso": 3, "hand": [-12, 56.5], "foot": [-13, 3.5], "footFar": [-13, 3.5], "toeFar": 98},
       {"hip": [4, 28], "torso": 3, "hand": [5, 34], "foot": [22, 3.5], "footFar": [-18, 8], "toeFar": 135}
-    ],
-    "props": []
+    ]
   },
   "Leg_Extensions": {
-    "frame": [-32, -4, 74, 91], "elbow": 1, "knee": 1,
+    "frame": [-32, -4, 74, 91], "elbow": 1, "knee": 1, "turn": ["foot", "footFar"],
     "poses": [
       {"hip": [-14, 36], "torso": -6, "hand": [-12, 34], "foot": [9.5, 13]},
       {"hip": [-14, 36], "torso": -6, "hand": [-12, 34], "foot": [30.5, 27]}
@@ -112,7 +110,7 @@
     ]
   },
   "Lying_Leg_Curls": {
-    "frame": [-52, -4, 100, 66], "elbow": 1, "knee": 1,
+    "frame": [-52, -4, 101, 66], "elbow": 1, "knee": 1, "turn": ["foot", "footFar"],
     "poses": [
       {"hip": [0, 34], "torso": 94, "head": 80, "hand": [25, 21], "foot": [-45, 38]},
       {"hip": [0, 34], "torso": 94, "head": 80, "hand": [25, 21], "foot": [-28, 54]}
@@ -127,7 +125,7 @@
     ]
   },
   "Seated_Leg_Curl": {
-    "frame": [-32, -4, 74, 91], "elbow": 1, "knee": 1,
+    "frame": [-32, -4, 74, 91], "elbow": 1, "knee": 1, "turn": ["foot", "footFar"],
     "poses": [
       {"hip": [-14, 36], "torso": -6, "hand": [-9, 35], "foot": [31, 28]},
       {"hip": [-14, 36], "torso": -6, "hand": [-9, 35], "foot": [9, 13.5]}
@@ -208,7 +206,7 @@
     ]
   },
   "Standing_Dumbbell_Calf_Raise": {
-    "frame": [-32, -4, 64, 111], "elbow": 1, "knee": 1,
+    "frame": [-32, -4, 64, 112], "elbow": 1, "knee": 1,
     "poses": [
       {"hip": [-0.8, 50.5], "torso": 2, "hand": [0.2, 48.4], "foot": [0.2, 3.7], "toe": 76},
       {"hip": [2.5, 59.0], "torso": 2, "hand": [3.5, 57.0], "foot": [3.5, 12.2], "toe": 146}
@@ -230,9 +228,9 @@
     ]
   },
   "Seated_Band_Hamstring_Curl": {
-    "frame": [-34, -4, 82, 84], "elbow": 1, "knee": 1,
+    "frame": [-34, -4, 82, 84], "elbow": 1, "knee": 1, "turn": ["foot", "footFar"],
     "poses": [
-      {"hip": [-14, 30], "torso": -10, "hand": [-19, 28], "foot": [31.5, 15]},
+      {"hip": [-14, 30], "torso": -10, "hand": [-19, 28], "foot": [31.1, 15.1]},
       {"hip": [-14, 30], "torso": -10, "hand": [-19, 28], "foot": [4, 8]}
     ],
     "props": [

@@ -15,7 +15,7 @@
     ]
   },
   "Standing_Military_Press": {
-    "view": "front", "frame": [-42, -4, 84, 124], "elbow": -1, "knee": 1,
+    "view": "front", "frame": [-42, -4, 84, 125], "elbow": -1, "knee": 1,
     "poses": [
       {"hip": [0, 50.5], "hand": [17, 80], "foot": [8, 3.5], "upper": 0.75},
       {"hip": [0, 50.5], "hand": [14, 108], "foot": [8, 3.5]}
@@ -60,7 +60,7 @@
     ]
   },
   "Butterfly": {
-    "view": "front", "frame": [-38, -4, 76, 90], "elbow": -1, "knee": 1,
+    "view": "front", "frame": [-43, -4, 86, 90], "elbow": -1, "knee": 1,
     "poses": [
       {"hip": [0, 30], "hand": [37, 61], "foot": [10, 3.5], "thigh": 0.35},
       {"hip": [0, 30], "hand": [2, 60], "foot": [10, 3.5], "thigh": 0.35, "upper": 0.5, "fore": 0.55}
@@ -79,7 +79,7 @@
     ]
   },
   "Machine_Shoulder_Military_Press": {
-    "view": "front", "frame": [-40, -4, 80, 96], "elbow": -1, "knee": 1,
+    "view": "front", "frame": [-40, -4, 80, 97], "elbow": -1, "knee": 1,
     "poses": [
       {"hip": [0, 30], "hand": [19, 61], "foot": [10, 3.5], "thigh": 0.35, "upper": 0.85},
       {"hip": [0, 30], "hand": [14, 87], "foot": [10, 3.5], "thigh": 0.35}
@@ -99,7 +99,7 @@
     ]
   },
   "One-Arm_Kettlebell_Floor_Press": {
-    "frame": [-42, -4, 80, 50], "elbow": -1, "knee": 1, "elbowFar": 1,
+    "frame": [-43, -5, 82, 51], "elbow": -1, "elbowFar": 1, "knee": 1,
     "poses": [
       {"hip": [6, 4.5], "torso": -90, "hand": [-12, 17], "handFar": [8.8, 3.6], "foot": [28, 3.5]},
       {"hip": [6, 4.5], "torso": -90, "hand": [-21, 35], "handFar": [8.8, 3.6], "foot": [28, 3.5]}
@@ -176,7 +176,7 @@
     ]
   },
   "Cross_Over_-_With_Bands": {
-    "view": "front", "frame": [-44, -4, 88, 104], "elbow": 1, "knee": 1,
+    "view": "front", "frame": [-45, -4, 90, 104], "elbow": 1, "knee": 1,
     "poses": [
       {"hip": [0, 50.5], "hand": [39, 76], "foot": [8, 3.5]},
       {"hip": [0, 50.5], "hand": [2, 64], "foot": [8, 3.5], "upper": 0.7, "fore": 0.75}
@@ -205,15 +205,14 @@
     ]
   },
   "Pushups": {
-    "frame": [-50, -4, 108, 48], "elbow": -1, "knee": 0,
+    "frame": [-50, -4, 108, 51], "elbow": -1, "knee": 0,
     "poses": [
       {"hip": [7.0, 23.6], "torso": 71.2, "head": 65.2, "hand": [34, 1.5], "foot": [-38, 8.3], "toe": 157},
       {"hip": [9.4, 11.2], "torso": 86.5, "head": 80.5, "hand": [34, 1.5], "foot": [-38, 8.3], "toe": 157}
-    ],
-    "props": []
+    ]
   },
   "Incline_Push-Up": {
-    "frame": [-48, -4, 100, 72], "elbow": -1, "knee": 0,
+    "frame": [-48, -4, 102, 74], "elbow": -1, "knee": 0,
     "poses": [
       {"hip": [-1.8, 36.5], "torso": 53.5, "head": 47.5, "hand": [36.6, 26.4], "foot": [-40, 8.3], "toe": 157},
       {"hip": [4.8, 23.9], "torso": 70.8, "head": 64.8, "hand": [36.6, 26.4], "foot": [-40, 8.3], "toe": 157}
@@ -281,7 +280,7 @@
     ]
   },
   "Close-Grip_Barbell_Bench_Press": {
-    "frame": [-52, -4, 90, 74], "elbow": -1, "knee": 1,
+    "frame": [-52, -4, 90, 77], "elbow": -1, "knee": 1,
     "poses": [
       {"hip": [2, 28], "torso": -90, "hand": [-25, 58.5], "foot": [22, 3.5]},
       {"hip": [2, 28], "torso": -90, "hand": [-17, 34.5], "foot": [22, 3.5]}
