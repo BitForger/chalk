@@ -36,7 +36,7 @@ struct DataTransferView: View {
             Section {
                 exportButton("Save a Backup", systemImage: "externaldrive.badge.plus", .backup)
             } footer: {
-                Text("One file with all your workouts, routines, custom exercises and exercise settings. Keep it somewhere safe, such as iCloud Drive.")
+                Text("One file with all your workouts, routines, custom exercises, and your exercise and plate settings. Keep it somewhere safe, such as iCloud Drive.")
             }
             Section {
                 Button("Choose a File", systemImage: "square.and.arrow.down") { isChoosingFile = true }
@@ -116,7 +116,7 @@ struct DataTransferView: View {
         do {
             // The file is written from what is stored, so a change still waiting to be saved has to go first.
             try model.session.saveIfNeeded()
-            let store = TransferStore(container: model.container)
+            let store = TransferStore(container: model.container, plateSettings: model.plates.record)
             let data = try await kind == .backup ? store.backupData() : store.csvData()
             export = kind
             document = TransferDocument(data: data)

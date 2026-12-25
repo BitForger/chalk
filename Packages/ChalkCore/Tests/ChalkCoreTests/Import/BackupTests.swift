@@ -62,6 +62,34 @@ import Testing
         #expect(empty.weightKilograms == nil && empty.reps == nil && empty.rpe == nil && empty.completedAt == nil)
     }
 
+    /// They are not in the store, so nothing else would notice if they were left out.
+    @Test func plateSettingsAreInBackupsAndSafetyCopies() async throws {
+        var plates = ChalkBackup.PlateRecord()
+        plates.usualBars = ["pounds": 35]
+        plates.bars = ["pounds": ["Barbell_Curl": 0], "kilograms": ["Barbell_Squat": 15]]
+        plates.startWeights = ["kilograms": ["Leg_Press": 50]]
+        plates.missingPlates = ["kilograms": [1.25, 25]]
+        let copies = store.safetyCopies
+        let transfer = TransferStore(container: store.container, safetyCopies: copies, plateSettings: plates)
+        #expect(try ChalkBackup(data: try await transfer.backupData()).plateSettings == plates)
+
+        // Kept even when there is nothing else to keep.
+        let result = try await transfer.restore(try await TestStore().transfer.backup(), mode: .replace)
+        #expect(result.savedSafetyCopy)
+        let copy = try #require(try copies.all().first)
+        #expect(try ChalkBackup(data: Data(contentsOf: copy.url)).plateSettings == plates)
+    }
+
+    @Test func aBackupFromBeforePlateSettingsStillOpens() async throws {
+        try store.addWorkout("Old")
+        let text = String(decoding: try await store.transfer.backupData(), as: UTF8.self)
+        #expect(!text.contains("plateSettings"))
+        let older = text.replacingOccurrences(of: "\"version\":4", with: "\"version\":3")
+        let backup = try ChalkBackup(data: Data(older.utf8))
+        #expect(backup.plateSettings == nil)
+        #expect(backup.workouts.count == 1)
+    }
+
     @Test func numbersJSONCannotHoldSurvive() async throws {
         let context = ModelContext(store.container)
         let workout = Workout(endedAt: .now)
@@ -77,7 +105,7 @@ import Testing
     @Test func refusesNewerAndDamagedFiles() async throws {
         try store.fillEveryField()
         let text = String(decoding: try await store.transfer.backupData(), as: UTF8.self)
-        let newer = text.replacingOccurrences(of: "\"version\":3", with: "\"version\":4")
+        let newer = text.replacingOccurrences(of: "\"version\":4", with: "\"version\":5")
         #expect(throws: TransferError.newerVersion(app: "Chalk")) { try TransferFile.read(Data(newer.utf8)) }
         // A newer layout may differ completely. The version must still be noticed.
         let unknown = #"{"format":"dev.bitforger.chalk.backup","version":9,"history":{}}"#

@@ -1,6 +1,6 @@
 import Foundation
 
-/// The contents of a `.chalkbackup` file, version 3.
+/// The contents of a `.chalkbackup` file, version 4.
 ///
 /// The file is one JSON object in UTF-8:
 /// - `format` is always `dev.bitforger.chalk.backup`, and `version` is a whole number.
@@ -11,13 +11,15 @@ import Foundation
 /// - Version 2 added the arrays `plans`, `avoidedExercises` and `steadinessAnswers`, named the same way.
 ///   Version 1 files have none of them and still open. `requestData` is Base64.
 /// - Version 3 added the arrays `workoutAdjustments` and `planReviews`. `removedData` is Base64.
+/// - Version 4 added the object `plateSettings`: the bars, starting weights and plates the user chose. Each is
+///   grouped by `kilograms` and `pounds`, in that unit, because a 45 lb bar is not a converted 20 kg one.
 /// - A workout without `endedAt` was still in progress.
 ///
 /// When the stored models gain a field, add it here as an optional so older files still open.
 /// Raise `currentVersion` only when an older Chalk would lose something by opening the new file.
 public struct ChalkBackup: Codable, Equatable, Sendable {
     public static let format = "dev.bitforger.chalk.backup"
-    public static let currentVersion = 3
+    public static let currentVersion = 4
     public static let fileExtension = "chalkbackup"
 
     public private(set) var format = Self.format
@@ -32,6 +34,8 @@ public struct ChalkBackup: Codable, Equatable, Sendable {
     public var steadinessAnswers: [SteadinessRecord] = []
     public var workoutAdjustments: [AdjustmentRecord] = []
     public var planReviews: [ReviewRecord] = []
+    /// Missing in files made before version 4, which say nothing about them.
+    public var plateSettings: PlateRecord?
 
     public struct WorkoutRecord: Codable, Equatable, Sendable {
         public var id: UUID
@@ -155,6 +159,21 @@ public struct ChalkBackup: Codable, Equatable, Sendable {
         public var reviewedAt: Date
         public var planChangedAt: Date?
     }
+
+    /// What the user chose for the plate calculator. The outer keys are `WeightUnit` raw values.
+    public struct PlateRecord: Codable, Equatable, Sendable {
+        public var usualBars: [String: Double] = [:]
+        /// By exercise ID.
+        public var bars: [String: [String: Double]] = [:]
+        /// What a machine weighs empty, by exercise ID.
+        public var startWeights: [String: [String: Double]] = [:]
+        /// Plates the user's gym does not have.
+        public var missingPlates: [String: [Double]] = [:]
+
+        public init() {}
+
+        public var isEmpty: Bool { self == PlateRecord() }
+    }
 }
 
 // MARK: - Reading and writing
@@ -176,6 +195,7 @@ extension ChalkBackup {
         steadinessAnswers = try values.decodeIfPresent([SteadinessRecord].self, forKey: .steadinessAnswers) ?? []
         workoutAdjustments = try values.decodeIfPresent([AdjustmentRecord].self, forKey: .workoutAdjustments) ?? []
         planReviews = try values.decodeIfPresent([ReviewRecord].self, forKey: .planReviews) ?? []
+        plateSettings = try values.decodeIfPresent(PlateRecord.self, forKey: .plateSettings)
     }
 }
 
@@ -221,6 +241,7 @@ extension ChalkBackup {
         workouts.isEmpty && routines.isEmpty && customExercises.isEmpty && exercisePreferences.isEmpty
             && plans.isEmpty && avoidedExercises.isEmpty && steadinessAnswers.isEmpty
             && workoutAdjustments.isEmpty && planReviews.isEmpty
+            && plateSettings?.isEmpty ?? true
     }
 
     public var hasWorkoutInProgress: Bool { workouts.contains { $0.endedAt == nil } }

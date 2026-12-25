@@ -48,6 +48,70 @@ import Testing
         #expect(again.usualBar(.pounds) == 45)
     }
 
+    // MARK: Backups
+
+    /// Settings with a value of every sort.
+    private func filled() -> PlateSettings {
+        let plates = PlateSettings(defaults: UserDefaults(suiteName: "chalk.tests.\(UUID())"))
+        plates.setUsualBar(15, unit: .kilograms)
+        plates.setBase(0, for: .bar, exerciseID: "Barbell_Curl", unit: .kilograms)
+        plates.setBase(50, for: .sides, exerciseID: "Leg_Press", unit: .kilograms)
+        plates.setAvailable(false, plate: 25, unit: .kilograms)
+        return plates
+    }
+
+    @Test func replacingMatchesTheBackupAndIsSaved() {
+        let backup = filled().record
+        let plates = PlateSettings(defaults: defaults)
+        plates.setUsualBar(35, unit: .pounds)
+        plates.setBase(10, for: .bar, exerciseID: "Barbell_Squat", unit: .kilograms)
+        plates.restore(backup, mode: .replace)
+        for plates in [plates, PlateSettings(defaults: defaults)] {
+            #expect(plates.record == backup)
+            #expect(plates.usualBar(.pounds) == 45)
+            #expect(plates.base(for: .bar, exerciseID: "Barbell_Curl", unit: .kilograms) == 0)
+            #expect(plates.base(for: .bar, exerciseID: "Barbell_Squat", unit: .kilograms) == 15)
+            #expect(!plates.isAvailable(25, unit: .kilograms))
+        }
+    }
+
+    @Test func mergingFillsInOnlyWhatIsNotChosenYet() {
+        let plates = PlateSettings(defaults: defaults)
+        plates.setUsualBar(20, unit: .kilograms)
+        plates.setBase(40, for: .sides, exerciseID: "Leg_Press", unit: .kilograms)
+        plates.restore(filled().record, mode: .merge)
+        for plates in [plates, PlateSettings(defaults: defaults)] {
+            #expect(plates.usualBar(.kilograms) == 20)
+            #expect(plates.base(for: .sides, exerciseID: "Leg_Press", unit: .kilograms) == 40)
+            #expect(plates.base(for: .bar, exerciseID: "Barbell_Curl", unit: .kilograms) == 0)
+            #expect(!plates.isAvailable(25, unit: .kilograms))
+        }
+    }
+
+    @Test func aBackupWithoutPlateSettingsChangesNothing() {
+        let plates = filled()
+        let before = plates.record
+        plates.restore(nil, mode: .replace)
+        plates.restore(nil, mode: .merge)
+        #expect(plates.record == before)
+        #expect(PlateSettings(defaults: defaults).record.isEmpty)
+    }
+
+    @Test func impossibleWeightsInABackupAreLeftOut() {
+        var record = ChalkBackup.PlateRecord()
+        record.usualBars = ["kilograms": .infinity, "pounds": -45]
+        record.bars = ["kilograms": ["a": .nan, "b": 10], "stones": ["a": 3]]
+        record.missingPlates = ["kilograms": [25, 7]]
+        let plates = PlateSettings(defaults: defaults)
+        plates.restore(record, mode: .replace)
+        #expect(plates.usualBar(.kilograms) == 20)
+        #expect(plates.usualBar(.pounds) == 45)
+        #expect(plates.record.bars == ["kilograms": ["b": 10]])
+        #expect(plates.record.missingPlates == ["kilograms": [25]])
+    }
+
+    // MARK: Words
+
     private func load(_ kilograms: Double, _ style: PlateLoading, start: Double = 0) -> PlateLoad {
         let plates = PlateSettings(defaults: defaults)
         if style != .bar { plates.setBase(start, for: style, exerciseID: "machine", unit: .kilograms) }

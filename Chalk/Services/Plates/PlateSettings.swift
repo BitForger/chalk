@@ -13,7 +13,7 @@ final class PlateSettings {
     private var bars: [WeightUnit: [String: Double]] = [:]
     /// By exercise ID. An exercise without a value starts at 0.
     private var startWeights: [WeightUnit: [String: Double]] = [:]
-    /// Plates the user's gym does not have.
+    /// Plates the user's gym does not have. Nil until the user changes one.
     private var missing: [WeightUnit: Set<Double>] = [:]
 
     init(defaults: UserDefaults? = .standard) {
@@ -23,8 +23,8 @@ final class PlateSettings {
             usualBars[unit] = defaults.object(forKey: Key.usualBar(unit)) as? Double
             bars[unit] = defaults.dictionary(forKey: Key.bar(unit)) as? [String: Double]
             startWeights[unit] = defaults.dictionary(forKey: Key.start(unit)) as? [String: Double]
-            let stored = defaults.string(forKey: Key.missing(unit)) ?? ""
-            missing[unit] = Set(stored.split(separator: " ").compactMap { Double($0) })
+            missing[unit] = defaults.string(forKey: Key.missing(unit))
+                .map { Set($0.split(separator: " ").compactMap { Double($0) }) }
         }
     }
 
@@ -60,8 +60,7 @@ final class PlateSettings {
         } else {
             missing[unit, default: []].insert(plate)
         }
-        let stored = (missing[unit] ?? []).sorted().map { "\($0)" }.joined(separator: " ")
-        defaults.set(stored, forKey: Key.missing(unit))
+        defaults.set(Self.text(missing[unit] ?? []), forKey: Key.missing(unit))
     }
 
     /// How to load `kilograms` for an exercise, in the user's unit.
@@ -73,6 +72,54 @@ final class PlateSettings {
             stacks: style == .single ? 1 : 2
         ).loading(for: target)
         return PlateLoad(style: style, unit: unit, target: target, base: base, loading: loading)
+    }
+
+    // MARK: Backups
+
+    var record: ChalkBackup.PlateRecord {
+        var record = ChalkBackup.PlateRecord()
+        for unit in [WeightUnit.kilograms, .pounds] {
+            record.usualBars[unit.rawValue] = usualBars[unit]
+            if let bars = bars[unit], !bars.isEmpty { record.bars[unit.rawValue] = bars }
+            if let weights = startWeights[unit], !weights.isEmpty { record.startWeights[unit.rawValue] = weights }
+            record.missingPlates[unit.rawValue] = missing[unit]?.sorted()
+        }
+        return record
+    }
+
+    /// Puts back what a backup holds. A backup from before Chalk saved these changes nothing.
+    /// Merging only fills in what the user has not chosen here.
+    func restore(_ record: ChalkBackup.PlateRecord?, mode: RestoreMode) {
+        guard let record else { return }
+        let keepsCurrent = mode == .merge
+        // The file may have been edited, and a weight like infinity can't be loaded.
+        func isWeight(_ weight: Double) -> Bool { (0...1000).contains(weight) }
+        for unit in [WeightUnit.kilograms, .pounds] {
+            let name = unit.rawValue
+            if !keepsCurrent || usualBars[unit] == nil {
+                usualBars[unit] = record.usualBars[name].flatMap { isWeight($0) ? $0 : nil }
+            }
+            bars[unit] = (record.bars[name] ?? [:]).filter { isWeight($0.value) }
+                .merging(keepsCurrent ? bars[unit] ?? [:] : [:]) { $1 }
+            startWeights[unit] = (record.startWeights[name] ?? [:]).filter { isWeight($0.value) }
+                .merging(keepsCurrent ? startWeights[unit] ?? [:] : [:]) { $1 }
+            if !keepsCurrent || missing[unit] == nil {
+                missing[unit] = record.missingPlates[name].map { Set($0).intersection(unit.commonPlates) }
+            }
+            save(unit)
+        }
+    }
+
+    private func save(_ unit: WeightUnit) {
+        // Setting nil removes the key, and the default applies again.
+        defaults.set(usualBars[unit], forKey: Key.usualBar(unit))
+        defaults.set(bars[unit], forKey: Key.bar(unit))
+        defaults.set(startWeights[unit], forKey: Key.start(unit))
+        defaults.set(missing[unit].map(Self.text), forKey: Key.missing(unit))
+    }
+
+    private static func text(_ plates: Set<Double>) -> String {
+        plates.sorted().map { "\($0)" }.joined(separator: " ")
     }
 
     private enum Key {
