@@ -13,10 +13,13 @@ final class AppModel {
     let restTimer: RestTimer
     let router: AppRouter
     let health: HealthService
+    let cycle: CycleService
+    let cyclePrompt: CyclePrompt
     let liveActivity: LiveActivityService
     let watch: WatchService
 
-    init(container: ModelContainer, settings: AppSettings) throws {
+    /// Without a `cycleReader`, cycle data is read from Apple Health.
+    init(container: ModelContainer, settings: AppSettings, cycleReader: (any CycleReading)? = nil) throws {
         self.container = container
         self.settings = settings
         session = try WorkoutSessionStore(context: container.mainContext)
@@ -24,18 +27,26 @@ final class AppModel {
         restTimer = RestTimer(settings: settings)
         router = AppRouter()
         health = HealthService(session: session, settings: settings)
+        // A temporary store must not mix its counters with those of the real one.
+        let isTemporary = container.configurations.contains(where: \.isStoredInMemoryOnly)
+        cycle = CycleService(
+            settings: settings, reader: cycleReader ?? HealthKitCycleReader(),
+            defaults: isTemporary ? nil : .standard)
+        cyclePrompt = CyclePrompt(cycle: cycle)
         liveActivity = LiveActivityService(session: session, restTimer: restTimer, settings: settings)
         watch = WatchService(session: session, library: library, restTimer: restTimer, settings: settings, health: health)
         session.add(observer: restTimer)
         session.add(observer: watch)
         session.add(observer: health)
         session.add(observer: liveActivity)
+        session.add(observer: cyclePrompt)
     }
 
     /// Debug launch arguments:
     /// `-in-memory` starts empty and saves nothing, `-sample-data` fills an empty store,
     /// `-sample-plan` adds a plan with a workout already done,
-    /// `-skip-onboarding` goes straight to the app.
+    /// `-skip-onboarding` goes straight to the app,
+    /// `-cycle-sample period` or `soon`, with `-in-memory`, turns cycle suggestions on with made-up data.
     static func launch() throws -> AppModel {
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
@@ -43,11 +54,15 @@ final class AppModel {
         let container = isTemporary ? try ChalkStore.inMemory() : try ChalkStore.shared()
         if arguments.contains("-sample-data") { try SampleData.fill(container.mainContext) }
         if arguments.contains("-sample-plan") { try SampleData.fillPlan(container.mainContext) }
+        try PlanReviewSample.fillIfAsked(container.mainContext)
         let settings = isTemporary
             ? AppSettings(defaults: UserDefaults(suiteName: "chalk.temporary.\(UUID())"))
             : AppSettings()
         if arguments.contains("-skip-onboarding") { settings.hasFinishedOnboarding = true }
-        return try AppModel(container: container, settings: settings)
+        // Never with the real store, whose settings and Health data are the user's.
+        let cycleReader = isTemporary ? CycleSampleReader(arguments: arguments) : nil
+        if cycleReader != nil { settings.usesCycleData = true }
+        return try AppModel(container: container, settings: settings, cycleReader: cycleReader)
         #else
         return try AppModel(container: ChalkStore.shared(), settings: AppSettings())
         #endif

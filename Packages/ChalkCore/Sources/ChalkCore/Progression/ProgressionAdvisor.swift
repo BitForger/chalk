@@ -78,6 +78,8 @@ public struct ProgressionAdvisor: Sendable {
         case welcomeBack(weeks: Int)
         case matchRepRange(lower: Int, upper: Int)
         case tryHarderVariation(reached: Int)
+        /// The user chose an easier day.
+        case lighterDay
     }
 
     private let unit: WeightUnit
@@ -154,6 +156,24 @@ public struct ProgressionAdvisor: Sendable {
             .addRep
         }
         return Suggestion(weightKilograms: weight, reps: aim, reason: reason)
+    }
+
+    /// The advice for a day the user chose to take easier: about 10% less weight, at the bottom of the
+    /// range, or fewer reps without weight. With nothing to go on, the same as any day.
+    public func lighterSuggestion(for target: Target, sessions: [Session], now: Date) -> Suggestion? {
+        guard let usual = suggestion(for: target, sessions: sessions, now: now) else { return nil }
+        if usual.reason == .findStartingWeight || usual.reason == .findStartingReps { return usual }
+        guard var weight = usual.weightKilograms else {
+            let last = sessions.map(cleaned).filter { !$0.isLighter && !$0.sets.isEmpty }.max { $0.date < $1.date }
+            let weakest = last?.sets.map(\.reps).min() ?? target.repsLower
+            return Suggestion(reps: max(1, min(target.repsLower, weakest * 4 / 5)), reason: .lighterDay)
+        }
+        // Taken from what was last lifted, not from the step up that would be due.
+        if case .increaseWeight(_, let added) = usual.reason { weight -= added }
+        let current = snapped(value(weight))
+        let rounded = roundedDown(current * 0.9)
+        let easier = stored(current - rounded >= step - Self.tolerance ? rounded : current - step)
+        return Suggestion(weightKilograms: easier ?? weight, reps: target.repsLower, reason: .lighterDay)
     }
 
     /// Whether "Did that feel steady?" is worth asking: the answer only matters once every set reached the top.
@@ -331,6 +351,8 @@ extension ProgressionAdvisor.Suggestion {
     /// One short sentence or two saying why.
     public func message(unit: WeightUnit) -> String {
         switch reason {
+        case .lighterDay:
+            String(localized: "Lighter today. This won’t count against your progress.", bundle: .module)
         case .findStartingWeight:
             String(localized: "Pick a weight you could lift about 2 more times after your last rep.", bundle: .module)
         case .findStartingReps:

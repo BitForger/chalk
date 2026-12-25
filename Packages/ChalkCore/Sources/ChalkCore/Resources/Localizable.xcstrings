@@ -143,6 +143,9 @@
     "Legs B" : {
 
     },
+    "Lighter today. This won’t count against your progress." : {
+
+    },
     "Lower A" : {
 
     },
@@ -253,6 +256,9 @@
 
     },
     "This file is empty." : {
+
+    },
+    "This plan changed in the meantime, so nothing was saved. Try again." : {
 
     },
     "This plan comes from a newer version of Chalk. Update Chalk and try again." : {

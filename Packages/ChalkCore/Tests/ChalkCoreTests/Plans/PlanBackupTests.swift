@@ -33,7 +33,7 @@ import Testing
         for mode in [RestoreMode.merge, .replace] {
             _ = try await store.transfer.restore(backup, mode: mode)
             let now = try await store.transfer.backup()
-            #expect(now.version == 2)
+            #expect(now.version == 3)
             #expect(now.workouts == backup.workouts)
             #expect(now.routines == backup.routines)
             #expect(now.customExercises == backup.customExercises)

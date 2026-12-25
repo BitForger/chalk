@@ -92,12 +92,15 @@ private func snapshot(
     }
 
     @Test func suggestsLastTimeThenTarget() {
-        var set = WorkoutSnapshot.Set(id: UUID(), previous: .init(weightKilograms: 50), targetRepsLower: 8)
-        #expect(set.suggested == .init(weightKilograms: 50, reps: 8))
+        var set = WorkoutSnapshot.Set(id: UUID(), previous: .init(weightKilograms: 50, reps: 6), targetRepsLower: 8)
+        #expect(set.suggested == .init(weightKilograms: 50, reps: 6))
         set.values.weightKilograms = 55
+        #expect(set.suggested == .init(weightKilograms: 55, reps: 6))
+        set.previous = nil
         #expect(set.suggested == .init(weightKilograms: 55, reps: 8))
+        set.values.reps = 6
         set.isCompleted = true
-        #expect(set.suggested == .init(weightKilograms: 55))
+        #expect(set.suggested == .init(weightKilograms: 55, reps: 6))
     }
 
     @Test func matchesWarmUpsWithWarmUps() {

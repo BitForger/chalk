@@ -64,6 +64,9 @@
     "Finishing" : {
 
     },
+    "Go Lighter" : {
+
+    },
     "Heart rate" : {
 
     },
@@ -122,6 +125,9 @@
         }
       }
     },
+    "Sets and weights change once your iPhone answers." : {
+
+    },
     "Shows all exercises" : {
 
     },
@@ -156,6 +162,9 @@
     "This deletes everything you logged in this workout." : {
 
     },
+    "This workout is lighter." : {
+
+    },
     "time" : {
 
     },
@@ -163,6 +172,9 @@
 
     },
     "Time for your next set." : {
+
+    },
+    "Undo Go Lighter" : {
 
     },
     "Waiting for your iPhone. This is saved and will be sent when it is nearby." : {

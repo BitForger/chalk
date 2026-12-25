@@ -1,6 +1,6 @@
 import Foundation
 
-/// The contents of a `.chalkbackup` file, version 2.
+/// The contents of a `.chalkbackup` file, version 3.
 ///
 /// The file is one JSON object in UTF-8:
 /// - `format` is always `dev.bitforger.chalk.backup`, and `version` is a whole number.
@@ -10,13 +10,14 @@ import Foundation
 ///   of the stored models. A missing key means the value is not set.
 /// - Version 2 added the arrays `plans`, `avoidedExercises` and `steadinessAnswers`, named the same way.
 ///   Version 1 files have none of them and still open. `requestData` is Base64.
+/// - Version 3 added the arrays `workoutAdjustments` and `planReviews`. `removedData` is Base64.
 /// - A workout without `endedAt` was still in progress.
 ///
 /// When the stored models gain a field, add it here as an optional so older files still open.
 /// Raise `currentVersion` only when an older Chalk would lose something by opening the new file.
 public struct ChalkBackup: Codable, Equatable, Sendable {
     public static let format = "dev.bitforger.chalk.backup"
-    public static let currentVersion = 2
+    public static let currentVersion = 3
     public static let fileExtension = "chalkbackup"
 
     public private(set) var format = Self.format
@@ -29,6 +30,8 @@ public struct ChalkBackup: Codable, Equatable, Sendable {
     public var plans: [PlanRecord] = []
     public var avoidedExercises: [AvoidedRecord] = []
     public var steadinessAnswers: [SteadinessRecord] = []
+    public var workoutAdjustments: [AdjustmentRecord] = []
+    public var planReviews: [ReviewRecord] = []
 
     public struct WorkoutRecord: Codable, Equatable, Sendable {
         public var id: UUID
@@ -137,12 +140,27 @@ public struct ChalkBackup: Codable, Equatable, Sendable {
         public var isSteady: Bool
         public var answeredAt: Date
     }
+
+    public struct AdjustmentRecord: Codable, Equatable, Sendable {
+        public var workoutID: UUID
+        public var isLighter: Bool
+        public var minutes: Int?
+        public var wasShortened: Bool
+        public var removedData: Data?
+        public var createdAt: Date
+    }
+
+    public struct ReviewRecord: Codable, Equatable, Sendable {
+        public var planID: UUID
+        public var reviewedAt: Date
+        public var planChangedAt: Date?
+    }
 }
 
 // MARK: - Reading and writing
 
 extension ChalkBackup {
-    /// Written out so that the arrays added in version 2 may be missing. In an extension, to keep the
+    /// Written out so that the arrays added since version 1 may be missing. In an extension, to keep the
     /// memberwise initializer.
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -156,6 +174,8 @@ extension ChalkBackup {
         plans = try values.decodeIfPresent([PlanRecord].self, forKey: .plans) ?? []
         avoidedExercises = try values.decodeIfPresent([AvoidedRecord].self, forKey: .avoidedExercises) ?? []
         steadinessAnswers = try values.decodeIfPresent([SteadinessRecord].self, forKey: .steadinessAnswers) ?? []
+        workoutAdjustments = try values.decodeIfPresent([AdjustmentRecord].self, forKey: .workoutAdjustments) ?? []
+        planReviews = try values.decodeIfPresent([ReviewRecord].self, forKey: .planReviews) ?? []
     }
 }
 
@@ -200,6 +220,7 @@ extension ChalkBackup {
     public var isEmpty: Bool {
         workouts.isEmpty && routines.isEmpty && customExercises.isEmpty && exercisePreferences.isEmpty
             && plans.isEmpty && avoidedExercises.isEmpty && steadinessAnswers.isEmpty
+            && workoutAdjustments.isEmpty && planReviews.isEmpty
     }
 
     public var hasWorkoutInProgress: Bool { workouts.contains { $0.endedAt == nil } }
@@ -231,9 +252,21 @@ extension ChalkBackup {
         var answeredIDs: Set<UUID> = []
         result.steadinessAnswers = newestAnswers.filter { answeredIDs.insert($0.workoutExerciseID).inserted }
 
+        let newestAdjustments = workoutAdjustments.sorted { $0.createdAt > $1.createdAt }
+        var adjustedIDs: Set<UUID> = []
+        result.workoutAdjustments = newestAdjustments.filter { adjustedIDs.insert($0.workoutID).inserted }
+        let newestReviews = planReviews.sorted { $0.reviewedAt > $1.reviewedAt }
+        var reviewedIDs: Set<UUID> = []
+        result.planReviews = newestReviews.filter { reviewedIDs.insert($0.planID).inserted }
+
         let active = result.workouts.indices.filter { result.workouts[$0].endedAt == nil }
         let kept = allowsActive ? active.max { result.workouts[$0].startedAt < result.workouts[$1].startedAt } : nil
         for index in active where index != kept { result.workouts[index].finish() }
+        // Nothing can be put back into a finished workout.
+        let ended = Set(result.workouts.filter { $0.endedAt != nil }.map(\.id))
+        for index in result.workoutAdjustments.indices where ended.contains(result.workoutAdjustments[index].workoutID) {
+            result.workoutAdjustments[index].removedData = nil
+        }
         return result
     }
 

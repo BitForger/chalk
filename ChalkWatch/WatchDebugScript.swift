@@ -5,7 +5,7 @@ import Foundation
 /// Drives the app in the simulator, where the watch cannot be tapped from a script.
 ///
 /// `-demo 1` shows a sample workout without a phone.
-/// `-script "wait 5, complete, weight 2, reps -1, next, rest, skip, finish"` performs actions.
+/// `-script "wait 5, complete, weight 2, reps -1, next, rest, skip, lighter, usual, finish"` performs actions.
 /// `-page controls|set|metrics` and `-list 1` choose what is open first.
 enum WatchDebugScript {
     static func runIfAsked(on model: WatchModel) {
@@ -24,6 +24,8 @@ enum WatchDebugScript {
                 case "next": model.moveSelection(by: 1)
                 case "rest": model.startRest()
                 case "skip": model.skipRest()
+                case "lighter": model.setLighter(true)
+                case "usual": model.setLighter(false)
                 case "finish": model.finish()
                 case "discard": model.discard()
                 default: assertionFailure("Unknown step \(step)")
@@ -33,21 +35,24 @@ enum WatchDebugScript {
     }
 
     private static var demoState: WatchState {
-        func sets(_ weight: Double, done: Int) -> [WorkoutSnapshot.Set] {
+        func sets(_ weight: Double, done: Int, advised: Double? = nil) -> [WorkoutSnapshot.Set] {
             (0..<4).map { index in
                 .init(
                     id: UUID(), kind: index == 0 ? .warmUp : .working,
                     values: WatchSetValues(weightKilograms: index == 0 ? 20 : weight, reps: index < done ? 5 : nil),
                     previous: WatchSetValues(weightKilograms: index == 0 ? 20 : weight - 2.5, reps: 5),
+                    advised: index == 0 ? nil : advised.map { WatchSetValues(weightKilograms: $0, reps: 5) },
                     targetRepsLower: 5, targetRepsUpper: 8, isCompleted: index < done)
             }
         }
         return WatchState(revision: Int(Date.now.timeIntervalSince1970 * 1000), workout: WorkoutSnapshot(
             id: UUID(), title: "Workout A", startedAt: .now.addingTimeInterval(-1_500),
-            units: DisplayUnits(weight: .kilograms, usesMiles: false),
+            units: DisplayUnits(weight: .kilograms, usesMiles: false), isLighter: false,
             exercises: [
                 .init(id: UUID(), name: "Barbell Squat", tracking: .weightAndReps, restSeconds: 120, sets: sets(82.5, done: 2)),
-                .init(id: UUID(), name: "Barbell Bench Press - Medium Grip", tracking: .weightAndReps, restSeconds: 120, sets: sets(61.25, done: 0)),
+                .init(id: UUID(), name: "Barbell Bench Press - Medium Grip", tracking: .weightAndReps, restSeconds: 120,
+                    advice: .init(weightKilograms: 62.5, message: "You hit 8 reps on every set. Try 2.5 kg more."),
+                    sets: sets(61.25, done: 0, advised: 62.5)),
                 .init(id: UUID(), name: "Plank", tracking: .duration, restSeconds: 60, sets: [.init(id: UUID(), previous: WatchSetValues(durationSeconds: 60))]),
                 .init(id: UUID(), name: "Running, Treadmill", tracking: .distanceAndDuration, sets: [.init(id: UUID(), previous: WatchSetValues(durationSeconds: 1_500, distanceMeters: 5_000))]),
             ]))

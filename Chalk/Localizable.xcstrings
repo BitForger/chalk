@@ -49,6 +49,16 @@
         }
       }
     },
+    "%@ → %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ → %2$@"
+          }
+        }
+      }
+    },
     "%@ in %@" : {
       "localizations" : {
         "en" : {
@@ -108,6 +118,9 @@
     "%lld minutes" : {
 
     },
+    "%lld Minutes" : {
+
+    },
     "%lld reps" : {
 
     },
@@ -155,13 +168,29 @@
         }
       }
     },
+    "^[%lld set](inflect: true) taken out. You can undo this." : {
+
+    },
     "^[%lld unfinished set](inflect: true) will be removed." : {
 
     },
     "^[%lld week](inflect: true)" : {
 
     },
+    "^[%lld week](inflect: true) in, ^[%lld workout](inflect: true) done." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "^[%1$lld week](inflect: true) in, ^[%2$lld workout](inflect: true) done."
+          }
+        }
+      }
+    },
     "^[%lld workout](inflect: true)" : {
+
+    },
+    "^[%lld workout](inflect: true) done." : {
 
     },
     "^[%lld workout](inflect: true) now in Chalk will be replaced by ^[%lld workout](inflect: true) from this file. A copy of your current data is saved first under Automatic Backups." : {
@@ -173,6 +202,9 @@
           }
         }
       }
+    },
+    "→ %@" : {
+
     },
     "+15" : {
 
@@ -282,6 +314,9 @@
     "Adds what’s missing. Everything already in Chalk stays as it is, and nothing is added twice." : {
 
     },
+    "Adjust Today" : {
+
+    },
     "Afternoon Workout" : {
 
     },
@@ -324,6 +359,9 @@
     "Already in Chalk and unchanged: %@." : {
 
     },
+    "Answer the questions again for a new set of workouts." : {
+
+    },
     "App Icon" : {
 
     },
@@ -340,6 +378,9 @@
 
     },
     "Apple Watch works with Chalk on iPhone." : {
+
+    },
+    "As Planned" : {
 
     },
     "At %lld minutes, most muscles get less work than ideal." : {
@@ -454,6 +495,12 @@
     "Chalk now matches this backup. Your earlier data is under Automatic Backups." : {
 
     },
+    "Chalk reads periods, contraception, pregnancy and lactation from Cycle Tracking in Health." : {
+
+    },
+    "Chalk reads periods, contraception, pregnancy, lactation and menopause from Cycle Tracking in Health." : {
+
+    },
     "Chalk saves one of these before it replaces your data. Tap one to get that data back." : {
 
     },
@@ -464,6 +511,12 @@
 
     },
     "Chalk won’t suggest this exercise." : {
+
+    },
+    "Change Focus" : {
+
+    },
+    "Change Plan…" : {
 
     },
     "Changes the set type and RPE" : {
@@ -552,6 +605,9 @@
 
     },
     "Custom Exercises" : {
+
+    },
+    "Cycle" : {
 
     },
     "D" : {
@@ -806,6 +862,19 @@
     "Free, with no account." : {
 
     },
+    "Freshen Exercises" : {
+
+    },
+    "From %@ to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "From %1$@ to %2$@"
+          }
+        }
+      }
+    },
     "front shoulders" : {
 
     },
@@ -822,6 +891,9 @@
 
     },
     "Glutes & Legs" : {
+
+    },
+    "Go Lighter" : {
 
     },
     "Go to Workout" : {
@@ -861,6 +933,9 @@
 
     },
     "How to do it" : {
+
+    },
+    "If nothing is suggested, check that Chalk may read Cycle Tracking in Settings." : {
 
     },
     "Import" : {
@@ -911,6 +986,9 @@
     "Its sets are removed from your history and records. This can’t be undone." : {
 
     },
+    "Its workouts change to these. Workouts you’ve done stay in your history." : {
+
+    },
     "Just the bar" : {
 
     },
@@ -921,6 +999,9 @@
 
     },
     "Keep Editing" : {
+
+    },
+    "Keep Going" : {
 
     },
     "Keep Screen Awake" : {
@@ -947,13 +1028,25 @@
     "Last week: %@" : {
 
     },
+    "Later" : {
+
+    },
     "Later Month" : {
 
     },
     "lats" : {
 
     },
+    "Less Time" : {
+
+    },
+    "Lifts That Went Up" : {
+
+    },
     "Light" : {
+
+    },
+    "Lighter today" : {
 
     },
     "Line %@" : {
@@ -975,6 +1068,9 @@
 
     },
     "Looking for Your Watch" : {
+
+    },
+    "Looks like you’re on your period. Want to go lighter today?" : {
 
     },
     "Machines & Cables" : {
@@ -1130,7 +1226,13 @@
     "No Routines Yet" : {
 
     },
+    "No sets taken out. You can undo this." : {
+
+    },
     "No sets with a known muscle in the last 4 weeks." : {
+
+    },
+    "No Time Limit" : {
 
     },
     "No values" : {
@@ -1170,6 +1272,9 @@
 
     },
     "Notes" : {
+
+    },
+    "Nothing changes." : {
 
     },
     "Nothing in This Range" : {
@@ -1625,7 +1730,20 @@
     "Swap" : {
 
     },
+    "Swap %@ for %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Swap %1$@ for %2$@"
+          }
+        }
+      }
+    },
     "Swap Exercise" : {
+
+    },
+    "Swap some smaller exercises. Your main lifts stay." : {
 
     },
     "Swapping changes every workout in this plan." : {
@@ -1650,6 +1768,9 @@
 
     },
     "The date can’t be read" : {
+
+    },
+    "The estimate can be wrong. It isn’t medical advice or birth control. Chalk doesn’t store or share this data." : {
 
     },
     "The icon on Apple Watch is always cobalt." : {
@@ -1685,6 +1806,9 @@
     "There is nothing new to import from this file." : {
 
     },
+    "There’s little to swap in this plan, so there’s nothing to freshen." : {
+
+    },
     "This device has no Apple Health data. Your workouts are still saved in Chalk." : {
 
     },
@@ -1718,10 +1842,16 @@
     "This Week" : {
 
     },
+    "This won’t count against your progress." : {
+
+    },
     "Time" : {
 
     },
     "Time for your next set." : {
+
+    },
+    "Time Limit" : {
 
     },
     "Title" : {
@@ -1754,6 +1884,12 @@
     "Type" : {
 
     },
+    "Undo" : {
+
+    },
+    "Undo Adjustments" : {
+
+    },
     "Unhide" : {
 
     },
@@ -1779,6 +1915,9 @@
 
     },
     "Use Apple Watch" : {
+
+    },
+    "Use Cycle Data for Suggestions" : {
 
     },
     "Version %@ (%@)" : {
@@ -1840,6 +1979,12 @@
 
     },
     "What you fill in for each set." : {
+
+    },
+    "What’s Next?" : {
+
+    },
+    "When a period is logged or may be due soon, it may ask whether you’d like a lighter workout." : {
 
     },
     "White" : {
@@ -1911,13 +2056,25 @@
     "You can change this at any time in Settings." : {
 
     },
-    "Your body weight, if you allow it. It stays on this device. Chalk never changes it." : {
+    "You can undo this." : {
+
+    },
+    "Your body weight, if you allow it, and cycle data if you turn that on. It stays on this device. Chalk never changes it." : {
 
     },
     "Your data has not been changed. %@" : {
 
     },
     "Your filters may be hiding it." : {
+
+    },
+    "Your heaviest set in the same rep range, first time and latest." : {
+
+    },
+    "Your main lifts stay, so progress on them carries on. New exercises start without a weight." : {
+
+    },
+    "Your period may be due soon. How are you feeling?" : {
 
     },
     "Your Plan" : {

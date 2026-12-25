@@ -7,7 +7,7 @@ import SwiftData
 /// includes them.
 @MainActor
 public struct PlanStore {
-    private let context: ModelContext
+    let context: ModelContext
     private let save: (ModelContext) throws -> Void
     /// Writes the routines a plan is made of. Its saving calls are not used, so each change here is one save.
     private let routineStore: RoutineStore
@@ -74,13 +74,24 @@ public struct PlanStore {
         return try context.fetch(descriptor).first?.startedAt
     }
 
+    /// When the user last decided to carry on with, change or refresh the plan.
+    public func lastReview(of plan: TrainingPlan) throws -> Date? {
+        guard !plan.wasDeleted else { return nil }
+        return try context.reviews(of: plan.id).last?.reviewedAt
+    }
+
     // MARK: Creating
 
     /// Stores a suggested plan, with a routine for each day. The sets get a rep range and no weight.
     /// - Parameter name: An exercise's display name. The ID is used when it has none.
     @discardableResult
     public func create(_ proposal: PlanProposal, name: (String) -> String?) throws -> TrainingPlan {
-        let days = proposal.days.map { day in
+        try create(name: proposal.name, request: proposal.request, days: Self.drafts(for: proposal, name: name))
+    }
+
+    /// A suggested plan's days as routines: a rep range and no weight.
+    private static func drafts(for proposal: PlanProposal, name: (String) -> String?) -> [RoutineDraft] {
+        proposal.days.map { day in
             var draft = RoutineDraft()
             draft.name = day.name
             for planned in day.exercises {
@@ -97,7 +108,6 @@ public struct PlanStore {
             }
             return draft
         }
-        return try create(name: proposal.name, request: proposal.request, days: days)
     }
 
     /// Stores a new plan and its routines in one save.
@@ -129,9 +139,35 @@ public struct PlanStore {
 
     // MARK: Changing
 
+    public func markReviewed(_ plan: TrainingPlan, at date: Date = .now) throws {
+        guard !plan.wasDeleted else { return }
+        try recordReview(of: plan, at: date)
+        try commit()
+    }
+
+    /// Saves a freshened plan and marks it reviewed, in one save. The routines keep their IDs and names, and
+    /// exercises whose IDs are in the drafts keep their sets and weights.
+    /// - Parameter days: A draft for each of the plan's routines, in order.
+    public func refresh(_ plan: TrainingPlan, days: [RoutineDraft], at date: Date = .now) throws {
+        guard !plan.wasDeleted else { return }
+        let existing = try routines(of: plan)
+        // A day was added or removed since the preview, so the drafts no longer line up.
+        guard existing.count == days.count else { throw PlanChangedError() }
+        for (routine, day) in zip(existing, days) {
+            var day = day
+            day.name = routine.name
+            routineStore.write(day, to: routine)
+        }
+        try recordReview(of: plan, at: date)
+        try commit()
+    }
+
     /// Rewrites a plan. Its routines are updated in order and keep their IDs, so workouts done from them
     /// still belong to the plan. Routines are added or deleted at the end when the number of days differs.
-    public func replace(_ plan: TrainingPlan, name: String, request: PlanRequest?, days: [RoutineDraft]) throws {
+    /// A rewritten plan counts as reviewed, in the same save.
+    public func replace(
+        _ plan: TrainingPlan, name: String, request: PlanRequest?, days: [RoutineDraft], at date: Date = .now
+    ) throws {
         guard !plan.wasDeleted else { return }
         let existing = try routines(of: plan)
         var nextIndex = try routineStore.nextSortIndex()
@@ -149,7 +185,17 @@ public struct PlanStore {
         plan.name = Self.trimmed(name)
         plan.request = request
         plan.routineIDs = ids
+        try recordReview(of: plan, at: date, isRewritten: true)
         try commit()
+    }
+
+    /// Puts a suggested plan in this one's place. See `replace(_:name:request:days:at:)`.
+    public func replace(
+        _ plan: TrainingPlan, with proposal: PlanProposal, at date: Date = .now, name: (String) -> String?
+    ) throws {
+        try replace(
+            plan, name: proposal.name, request: proposal.request,
+            days: Self.drafts(for: proposal, name: name), at: date)
     }
 
     public func rename(_ plan: TrainingPlan, to name: String) throws {
@@ -159,7 +205,9 @@ public struct PlanStore {
 
     /// Deletes the plan and its routines for good. Workouts are kept. Ask the user first.
     public func delete(_ plan: TrainingPlan) throws {
+        let reviews = try context.reviews(of: plan.id)
         try deleteUnshared(try routines(of: plan), of: plan)
+        reviews.forEach(context.delete)
         context.delete(plan)
         try commit()
     }
@@ -187,6 +235,22 @@ public struct PlanStore {
     // MARK: Helpers
 
     private static func trimmed(_ name: String) -> String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// Keeps one review per plan, without saving.
+    /// - Parameter isRewritten: Whether the plan's workouts were written anew just now.
+    private func recordReview(of plan: TrainingPlan, at date: Date, isRewritten: Bool = false) throws {
+        let reviews = try context.reviews(of: plan.id)
+        let review: PlanReview
+        if let newest = reviews.last {
+            review = newest
+            review.reviewedAt = date
+            reviews.dropLast().forEach(context.delete)
+        } else {
+            review = PlanReview(planID: plan.id, reviewedAt: date)
+            context.insert(review)
+        }
+        if isRewritten { review.planChangedAt = date }
+    }
 
     /// Deletes routines, except those another plan also lists.
     private func deleteUnshared(_ routines: [Routine], of plan: TrainingPlan) throws {

@@ -6,17 +6,20 @@ struct HealthSettingsView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        HealthSettingsContent(health: model.health)
+        HealthSettingsContent(health: model.health, cycle: model.cycle)
     }
 }
 
 /// Separate from `HealthSettingsView` so previews and the debug screen can pass their own service.
 struct HealthSettingsContent: View {
     let health: HealthService
+    let cycle: CycleService
     @Environment(AppSettings.self) private var settings
     @Environment(\.openURL) private var openURL
     @State private var savesWorkouts = false
     @State private var isAsking = false
+    @State private var usesCycleData = false
+    @State private var isAskingForCycle = false
     @State private var error: (any Error)?
 
     var body: some View {
@@ -45,11 +48,17 @@ struct HealthSettingsContent: View {
             permission
             if settings.savesToHealth && health.access == .authorized { pastWorkouts }
             problems
+            cycleSection
             explanation
         }
         .onAppear {
             health.refresh()
             savesWorkouts = settings.savesToHealth
+            usesCycleData = cycle.isOn
+        }
+        .onChange(of: usesCycleData) { _, isOn in
+            guard isOn != cycle.isOn else { return }
+            if isOn { askForCycle() } else { cycle.turnOff() }
         }
         .onChange(of: savesWorkouts) { _, isOn in
             guard isOn != settings.savesToHealth else { return }
@@ -63,6 +72,36 @@ struct HealthSettingsContent: View {
             do { try await health.turnOnSaving() } catch { self.error = error }
             savesWorkouts = settings.savesToHealth
             isAsking = false
+        }
+    }
+
+    private func askForCycle() {
+        isAskingForCycle = true
+        Task {
+            do { try await cycle.turnOn() } catch { self.error = error }
+            usesCycleData = cycle.isOn
+            isAskingForCycle = false
+        }
+    }
+
+    private var cycleSection: some View {
+        Section {
+            Toggle("Use Cycle Data for Suggestions", isOn: $usesCycleData)
+                .disabled(isAskingForCycle)
+        } header: {
+            Text("Cycle")
+        } footer: {
+            VStack(alignment: .leading) {
+                // Health has menopause entries from iOS 27.
+                if #available(iOS 27, *) {
+                    Text("Chalk reads periods, contraception, pregnancy, lactation and menopause from Cycle Tracking in Health.")
+                } else {
+                    Text("Chalk reads periods, contraception, pregnancy and lactation from Cycle Tracking in Health.")
+                }
+                Text("When a period is logged or may be due soon, it may ask whether you’d like a lighter workout.")
+                Text("The estimate can be wrong. It isn’t medical advice or birth control. Chalk doesn’t store or share this data.")
+                Text("If nothing is suggested, check that Chalk may read Cycle Tracking in Settings.")
+            }
         }
     }
 
@@ -152,7 +191,7 @@ struct HealthSettingsContent: View {
             .accessibilityElement(children: .combine)
             VStack(alignment: .leading) {
                 Text("Reads").font(.headline)
-                Text("Your body weight, if you allow it. It stays on this device. Chalk never changes it.")
+                Text("Your body weight, if you allow it, and cycle data if you turn that on. It stays on this device. Chalk never changes it.")
                     .foregroundStyle(.secondary)
             }
             .accessibilityElement(children: .combine)

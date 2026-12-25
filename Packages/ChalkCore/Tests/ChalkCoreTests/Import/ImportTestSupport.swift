@@ -30,6 +30,16 @@ struct TestStore {
         context.insert(AvoidedExercise(exerciseID: "Pullups"))
         context.insert(SteadinessAnswer(workoutExerciseID: UUID(), isSteady: true))
         context.insert(SteadinessAnswer(workoutExerciseID: UUID(), isSteady: false))
+        let adjustment = WorkoutAdjustment(
+            workoutID: UUID(), isLighter: true, minutes: 30, createdAt: Date(timeIntervalSinceReferenceDate: 3.5))
+        adjustment.wasShortened = true
+        adjustment.removedData = Data("removed".utf8)
+        context.insert(adjustment)
+        context.insert(WorkoutAdjustment(workoutID: UUID()))
+        let review = PlanReview(planID: plan.id, reviewedAt: Date(timeIntervalSinceReferenceDate: 4.5))
+        review.planChangedAt = Date(timeIntervalSinceReferenceDate: 3.5)
+        context.insert(review)
+        context.insert(PlanReview(planID: UUID()))
         try context.save()
     }
 

@@ -29,8 +29,10 @@ import Testing
             "TrainingPlan": fields(objects(root["plans"])),
             "AvoidedExercise": fields(objects(root["avoidedExercises"])),
             "SteadinessAnswer": fields(objects(root["steadinessAnswers"])),
+            "WorkoutAdjustment": fields(objects(root["workoutAdjustments"])),
+            "PlanReview": fields(objects(root["planReviews"])),
         ]
-        let entities = Schema(versionedSchema: ChalkSchemaV2.self).entities
+        let entities = Schema(versionedSchema: ChalkSchemaV3.self).entities
         #expect(Set(entities.map(\.name)) == Set(written.keys))
         for entity in entities {
             let stored = Set(entity.attributes.map(\.name)) .union(entity.relationships.map(\.name).filter { ["exercises", "sets"].contains($0) })
@@ -75,7 +77,7 @@ import Testing
     @Test func refusesNewerAndDamagedFiles() async throws {
         try store.fillEveryField()
         let text = String(decoding: try await store.transfer.backupData(), as: UTF8.self)
-        let newer = text.replacingOccurrences(of: "\"version\":2", with: "\"version\":3")
+        let newer = text.replacingOccurrences(of: "\"version\":3", with: "\"version\":4")
         #expect(throws: TransferError.newerVersion(app: "Chalk")) { try TransferFile.read(Data(newer.utf8)) }
         // A newer layout may differ completely. The version must still be noticed.
         let unknown = #"{"format":"dev.bitforger.chalk.backup","version":9,"history":{}}"#

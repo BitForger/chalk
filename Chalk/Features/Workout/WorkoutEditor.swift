@@ -27,11 +27,20 @@ final class WorkoutEditor {
     /// Advice for the exercises of a workout from a plan, by workout exercise ID. Read from history only,
     /// so nothing on screen changes while sets are being logged.
     private(set) var readings: [UUID: ProgressionReader.Reading] = [:]
+    /// Only a workout from a plan has advice, so only it can be made lighter or shorter.
+    private(set) var isFromPlan = false
+    /// How today's workout was adjusted, or `nil` when it is as planned.
+    private(set) var adjustment: SessionAdjustment?
+    /// Sets the adjustment took out. `nil` when that is not known, as after a relaunch.
+    private(set) var setsTakenOut: Int?
     /// Answers to "Did that feel steady?", by workout exercise ID.
     private(set) var steady: [UUID: Bool] = [:]
 
     /// The last draft that made sense as a number.
     @ObservationIgnored private var readableDraft = ""
+    @ObservationIgnored private var hasChangedAnything = false
+    /// `WorkoutSessionStore.planChanges` when the adjustment and the answers were last read.
+    @ObservationIgnored private var seenPlanChanges: Int
     @ObservationIgnored private var pending: [WorkoutEntryField: Change] = [:]
     @ObservationIgnored private var earlierRecords: [String: ExerciseRecords] = [:]
     @ObservationIgnored private var saveTask: Task<Void, Never>?
@@ -57,6 +66,7 @@ final class WorkoutEditor {
     ) {
         self.workout = workout
         self.session = session
+        seenPlanChanges = session.planChanges
         self.library = library
         self.settings = settings
         self.restTimer = restTimer
@@ -111,6 +121,7 @@ final class WorkoutEditor {
     }
 
     private func schedule(_ change: Change, for field: WorkoutEntryField) {
+        hasChangedAnything = true
         pending[field] = change
         saveTask?.cancel()
         saveTask = Task { [weak self] in
@@ -205,13 +216,27 @@ final class WorkoutEditor {
         }
     }
 
+    /// Goes up when `showPlanChanges` may have something to do.
+    var planChanges: Int { session.planChanges }
+
+    /// Shows an adjustment or a removed answer that did not come from this screen, but from the watch.
+    func showPlanChanges() {
+        guard session.planChanges != seenPlanChanges, !workout.wasDeleted else { return }
+        flush()
+        loadHistory()
+        setsTakenOut = nil // not known, as this screen did not do it
+    }
+
     private func loadProgression() throws {
+        seenPlanChanges = session.planChanges
         let reader = ProgressionReader(context: session.context, steps: settings.weightSteps)
         readings = [:]
         for exercise in workout.orderedExercises {
             readings[exercise.id] = try reader.reading(for: exercise, definition: library.definition(for: exercise))
         }
         steady = try WorkoutHistory(context: session.context).steadiness(for: workout.orderedExercises.map(\.id))
+        adjustment = try session.adjustment(of: workout)
+        isFromPlan = try workout.routineID.flatMap { try PlanStore(context: session.context).plan(containing: $0) } != nil
         removeOutdatedAnswers()
     }
 
@@ -243,8 +268,12 @@ final class WorkoutEditor {
     /// in this workout.
     func suggestion(for value: SetEntryValue, in set: WorkoutSet, previous: LoggedSetValues?) -> Double? {
         guard !set.wasDeleted else { return nil }
-        if value == .reps, let lower = set.targetRepsLower, lower == set.targetRepsUpper { return Double(lower) }
-        if let advised = advised(value, in: set) { return advised }
+        let advised = advised(value, in: set)
+        // On a lighter day the advice asks for fewer reps than an exact target does.
+        let isLighter = set.exercise.flatMap { readings[$0.id] }?.isLighter == true
+        if value == .reps, !(isLighter && advised != nil),
+           let lower = set.targetRepsLower, lower == set.targetRepsUpper { return Double(lower) }
+        if let advised { return advised }
         if let previous { return previous[value] }
         let above = set.exercise?.orderedSets.last {
             $0.sortIndex < set.sortIndex && $0.kind != .warmUp && value.stored(in: $0) != nil
@@ -253,21 +282,38 @@ final class WorkoutEditor {
         return value == .reps ? (set.targetRepsLower ?? set.targetRepsUpper).map(Double.init) : nil
     }
 
-    /// What the plan's advice puts in a working set. A weight already logged above wins, as the user's choice.
+    /// What the plan's advice puts in a set.
     private func advised(_ value: SetEntryValue, in set: WorkoutSet) -> Double? {
-        guard ProgressionReader.isWorking(set), let exercise = set.exercise,
-              let suggestion = readings[exercise.id]?.suggestion else { return nil }
+        guard let exercise = set.exercise,
+              let advice = readings[exercise.id]?.values(for: set, in: exercise) else { return nil }
         switch value {
-        case .weight:
-            let logged = exercise.orderedSets.last {
-                $0.sortIndex < set.sortIndex && $0.isCompleted && ProgressionReader.isWorking($0)
-                    && $0.weightKilograms != nil
-            }
-            return logged?.weightKilograms ?? suggestion.weightKilograms
-        case .reps: return Double(suggestion.reps)
+        case .weight: return advice.weightKilograms
+        case .reps: return advice.reps.map(Double.init)
         case .duration, .distance: return nil
         }
     }
+
+    // MARK: Adjusting
+
+    /// Makes today's workout lighter, shorter or both. `false` and `nil` put everything back.
+    func adjust(isLighter: Bool, minutes: Int?) {
+        guard session.active === workout else { return }
+        flush()
+        let before = setCount
+        let takenBefore = adjustment == nil ? 0 : setsTakenOut
+        guard perform({ try session.adjust(isLighter: isLighter, minutes: minutes) }) else { return }
+        // Sets and whole exercises may have come or gone.
+        loadHistory()
+        setsTakenOut = adjustment == nil ? nil : takenBefore.map { max(0, $0 + before - setCount) }
+    }
+
+    /// Nothing has been ticked, typed or changed, and no field is in use.
+    var isUntouched: Bool {
+        !hasChangedAnything && focused == nil && adjustment == nil && !workout.wasDeleted
+            && workout.completedSets.isEmpty
+    }
+
+    private var setCount: Int { workout.orderedExercises.reduce(0) { $0 + $1.orderedSets.count } }
 
     // MARK: Steadiness
 
@@ -299,6 +345,9 @@ final class WorkoutEditor {
     /// - Returns: whether the change was made. A failed save counts, because the store keeps the change and tries again.
     @discardableResult
     private func attempt(_ change: () throws -> Void) -> Bool {
+        hasChangedAnything = true
+        let hadSeenAll = seenPlanChanges == session.planChanges
+        defer { if hadSeenAll { seenPlanChanges = session.planChanges } }
         do {
             try change()
             return true

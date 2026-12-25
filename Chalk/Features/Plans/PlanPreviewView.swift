@@ -5,14 +5,18 @@ import SwiftUI
 /// The suggested plan day by day, to adjust before saving.
 struct PlanPreviewView: View {
     @Binding var proposal: PlanProposal
+    /// The plan this one takes the place of, if any.
+    var replacing: TrainingPlan?
     /// Closes the whole sheet.
     let onSaved: () -> Void
 
     @Environment(\.modelContext) private var context
     @Environment(ExerciseLibrary.self) private var library
+    @Environment(\.confirm) private var confirm
     @State private var swapping: PlanProposal.Exercise?
     @State private var isSaved = false
     @State private var error: (any Error)?
+    @State private var replacement = ErrorThenAction()
 
     var body: some View {
         List {
@@ -53,7 +57,7 @@ struct PlanPreviewView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Save Plan", action: save)
+                Button(saveTitle, action: saveOrAsk)
                     .disabled(proposal.name.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
@@ -64,6 +68,31 @@ struct PlanPreviewView: View {
             ) { swap(exercise, for: $0) }
         }
         .errorAlert($error)
+        .errorAlert($replacement)
+    }
+
+    private var saveTitle: LocalizedStringKey { replacing == nil ? "Save Plan" : "Replace Plan" }
+
+    private func saveOrAsk() {
+        guard let replacing else { return save() }
+        askToReplace(replacing)
+    }
+
+    private func askToReplace(_ replacing: TrainingPlan) {
+        guard !replacing.wasDeleted else { return }
+        confirm(
+            Text("Replace “\(replacing.name)”?"),
+            message: Text("Its workouts change to these. Workouts you’ve done stay in your history."),
+            button: "Replace Plan", role: nil
+        ) { replace(replacing) }
+    }
+
+    private func replace(_ plan: TrainingPlan) {
+        replacement.attempt {
+            try PlanStore(context: context).replace(plan, with: proposal) { library.definition(for: $0)?.name }
+        } then: {
+            onSaved()
+        }
     }
 
     /// What the day already has.

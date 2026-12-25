@@ -11,12 +11,15 @@ struct ActiveWorkoutView: View {
     @State private var detailExerciseID: String?
     @State private var avoiding: AvoidTarget?
     @State private var contentWidth: CGFloat = 0
+    @State private var hasScrolled = false
     @FocusState private var focus: WorkoutEntryField?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.confirm) private var confirm
     @Environment(RestTimer.self) private var restTimer
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private let cycle: CycleService
+    private let cyclePrompt: CyclePrompt
     private let onFinish: (FinishedWorkoutSummary) -> Void
     private let onDiscardError: (any Error) -> Void
 
@@ -27,6 +30,8 @@ struct ActiveWorkoutView: View {
         _editor = State(initialValue: WorkoutEditor(
             workout: workout, session: app.session, library: app.library,
             settings: app.settings, restTimer: app.restTimer))
+        cycle = app.cycle
+        cyclePrompt = app.cyclePrompt
         self.onFinish = onFinish
         self.onDiscardError = onDiscardError
     }
@@ -39,6 +44,9 @@ struct ActiveWorkoutView: View {
             VStack(spacing: 0) {
                 List {
                     WorkoutHeaderSection(editor: editor, focus: $focus)
+                    if editor.isFromPlan || editor.adjustment != nil {
+                        AdjustTodaySection(adjust: adjustToday, isCycleOn: cycle.isOn)
+                    }
                     ForEach(exercises) { exercise in
                         ActiveExerciseSection(
                             exercise: exercise, superset: supersets[exercise.id],
@@ -62,6 +70,7 @@ struct ActiveWorkoutView: View {
                 .listSectionSpacing(.compact)
                 .contentMargins(.horizontal, sideMargin, for: .scrollContent)
                 .scrollDismissesKeyboard(.interactively)
+                .onScrollPhaseChange { _, phase in if phase == .interacting { hasScrolled = true } }
                 if focus == nil {
                     RestTimerBar()
                         .padding(.horizontal, listMargin)
@@ -91,6 +100,9 @@ struct ActiveWorkoutView: View {
                 Menu("Workout Options", systemImage: "ellipsis.circle") {
                     Button("Reorder Exercises", systemImage: "arrow.up.arrow.down") { isReordering = true }
                         .disabled(exercises.count < 2)
+                    if editor.isFromPlan || editor.adjustment != nil {
+                        AdjustTodayMenu(adjust: adjustToday)
+                    }
                     Button("Discard Workout", systemImage: "trash", role: .destructive, action: requestDiscard)
                 }
             }
@@ -111,8 +123,18 @@ struct ActiveWorkoutView: View {
         .sensoryFeedback(.success, trigger: editor.completions)
         .modifier(KeepScreenAwake())
         .onAppear(perform: editor.loadHistory)
+        // Only ever comes in on a screen nobody has used yet, so nothing moves under a finger.
+        .task {
+            await cyclePrompt.ask(about: editor.workout.id) {
+                editor.isFromPlan && editor.isUntouched && !hasScrolled
+            }
+        }
         // Sets can also be unticked on the watch.
         .onChange(of: editor.workout.completedSets.count) { editor.removeOutdatedAnswers() }
+        .onChange(of: editor.planChanges) {
+            editor.showPlanChanges()
+            if editor.adjustment?.isLighter == true { cyclePrompt.answer(.lighter) }
+        }
         .onDisappear { editor.flush() }
         .onChange(of: scenePhase) { if scenePhase != .active { editor.flush() } }
         .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) {
@@ -129,6 +151,10 @@ struct ActiveWorkoutView: View {
     private func avoid(_ exercise: WorkoutExercise) {
         focus = nil
         avoiding = AvoidTarget(id: exercise.id, exerciseID: exercise.exerciseID)
+    }
+
+    private var adjustToday: AdjustToday {
+        AdjustToday(editor: editor, prompt: cyclePrompt, unfocus: { focus = nil })
     }
 
     /// Keeps rows at a readable width on iPad.

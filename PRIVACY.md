@@ -15,8 +15,19 @@ Apple Health access is optional and you can turn it off at any time in the Healt
 - saves your finished workouts to Apple Health
 - reads your body weight to show it next to your workouts
 - reads your heart rate and energy burned during a workout on Apple Watch
+- reads cycle data, only if you turn that on (see below)
 
 Health data is used only for these features. It is never sent to the developer, sold, shared or used for advertising.
+
+## Cycle data
+
+Chalk can use Cycle Tracking data from Apple Health to ask whether you would like a lighter workout. This is off until you turn on Use Cycle Data for Suggestions, and you can turn it off at any time.
+
+While it is on, Chalk reads up to about 12 months of periods and period starts, contraception, pregnancy, bleeding during or after pregnancy, lactation and, on iOS 27 or later, menopausal state. It never writes any of it.
+
+It is read only on your iPhone or iPad, when a workout starts, and is used right then. Chalk never stores it, or anything estimated from it. It is not in Chalk's backups or exports, not shared, not sent to your watch, not shown in widgets, Live Activities or notifications, and not included in plans you share. If you take a lighter workout, Chalk records only that the workout was lighter, not why.
+
+To ask less often when you keep choosing your plan as it is, Chalk keeps two counts: how many times in a row you did, and how many of the next chances to ask it will skip. They hold no dates. They and your on or off choice are part of Chalk's settings, so a device backup may include them. Turning the feature off erases the counts.
 
 ## Files you export
 

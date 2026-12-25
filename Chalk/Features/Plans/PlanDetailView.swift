@@ -42,6 +42,7 @@ private struct PlanDetailContent: View {
     @State private var swapping: ExerciseReference?
     @State private var avoiding: ExerciseReference?
     @State private var isRenaming = false
+    @State private var isReviewing = false
     @State private var newName = ""
     @State private var error: (any Error)?
 
@@ -78,6 +79,7 @@ private struct PlanDetailContent: View {
             ToolbarItem(placement: .primaryAction) { SharePlanButton(plan: plan) }
             ToolbarItem(placement: .primaryAction) {
                 Menu("More", systemImage: "ellipsis.circle") {
+                    Button("Change Plan…", systemImage: "arrow.triangle.2.circlepath") { isReviewing = true }
                     Button("Rename", systemImage: "pencil") {
                         newName = plan.name
                         isRenaming = true
@@ -96,6 +98,7 @@ private struct PlanDetailContent: View {
             ) { replace(exercise.id, with: $0) }
         }
         .sheet(item: $avoiding) { AvoidExerciseSheet(exerciseID: $0.id) }
+        .sheet(isPresented: $isReviewing) { PlanReviewSheet(plan: plan) }
         .alert("Rename Plan", isPresented: $isRenaming) {
             TextField("Plan Name", text: $newName)
                 .textInputAutocapitalization(.words)
