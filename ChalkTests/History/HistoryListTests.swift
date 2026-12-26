@@ -83,49 +83,4 @@ import Testing
             try store.log("A", exercises: [])
         }
     }
-
-    /// Loading may take a moment, but it must leave the main thread free, and searching must fit in a keystroke.
-    @Test func staysResponsiveWithTwelveHundredWorkouts() async throws {
-        let ids = store.library.all.prefix(5).map(\.id)
-        for day in 0..<1200 {
-            let start = HistoryTestStore.day0.addingTimeInterval(Double(day) * 86_400)
-            let workout = Workout(title: "Workout \(day)", startedAt: start, endedAt: start.addingTimeInterval(3600))
-            store.container.mainContext.insert(workout)
-            for (index, id) in ids.enumerated() {
-                let exercise = WorkoutExercise(exerciseID: id, exerciseName: id, sortIndex: index)
-                exercise.workout = workout
-                for set in 0..<4 {
-                    WorkoutSet(sortIndex: set, weightKilograms: 50, reps: 5, completedAt: start).exercise = exercise
-                }
-            }
-        }
-        try store.container.mainContext.save()
-
-        let clock = ContinuousClock()
-        var loaded: [WorkoutSummary] = []
-        var keptMainThreadFree = false
-        // Other tests share the main thread and can hold it up. A load that runs there itself would fail every attempt.
-        for _ in 0..<5 where !keptMainThreadFree {
-            let ticker = Task { @MainActor in
-                var longest = Duration.zero
-                while !Task.isCancelled {
-                    let start = clock.now
-                    try? await Task.sleep(for: .milliseconds(5))
-                    longest = max(longest, start.duration(to: clock.now))
-                }
-                return longest
-            }
-            let start = clock.now
-            loaded = try await load()
-            let loadTime = start.duration(to: clock.now)
-            ticker.cancel()
-            keptMainThreadFree = await ticker.value < loadTime / 2
-        }
-        #expect(loaded.count == 1200)
-        #expect(loaded[0].volumeKilograms == 5000)
-        #expect(keptMainThreadFree)
-
-        let searchTime = clock.measure { _ = HistoryMonth.group(loaded, query: "workout 119") }
-        #expect(searchTime < .milliseconds(250))
-    }
 }

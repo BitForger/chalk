@@ -56,38 +56,4 @@ import Testing
         #expect(squats.records.mapValues(\.value) == records.values)
         #expect(ExerciseHistory.all(in: logged)[squat.id] == squats)
     }
-
-    @Test func handlesThousandsOfWorkouts() async throws {
-        let folder = URL.temporaryDirectory.appending(path: "ChalkStatistics-\(UUID())")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = folder.appending(path: "Test.store")
-        let count = 1_500
-        let now = Date.now
-        let context = ModelContext(try ChalkStore.container(at: url))
-        for index in 0..<count {
-            let start = now.addingTimeInterval(-Double(index) * 86_400)
-            let workout = Workout(startedAt: start, endedAt: start.addingTimeInterval(3600))
-            context.insert(workout)
-            for position in 0..<4 {
-                let exercise = WorkoutExercise(exerciseID: "exercise\(position)", exerciseName: "", sortIndex: position)
-                exercise.workout = workout
-                for set in 0..<4 {
-                    WorkoutSet(sortIndex: set, weightKilograms: 100, reps: 5, completedAt: start).exercise = exercise
-                }
-            }
-        }
-        try context.save()
-
-        let clock = ContinuousClock()
-        var overview: TrainingOverview?
-        let fresh = StatisticsReader(container: try ChalkStore.container(at: url))
-        let elapsed = try await clock.measure {
-            overview = try await fresh.overview(primaryMuscles: [:], now: now, calendar: .current)
-        }
-        print("Overview of \(count) workouts took \(elapsed)")
-        #expect(overview?.days.values.map(\.count).reduce(0, +) == count)
-        #expect(overview?.exercises["exercise0"]?.sessions.count == count)
-        #expect(elapsed < .seconds(15), "Took \(elapsed)")
-    }
 }

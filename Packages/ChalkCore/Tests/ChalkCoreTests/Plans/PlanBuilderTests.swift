@@ -27,6 +27,17 @@ private func request(
     return request
 }
 
+/// Whether to try this one of many combinations of answers. All of them on a Mac, where that takes seconds.
+/// Only every seventh on the simulator, which is what Xcode Cloud pays for by the minute. Seven shares no factor
+/// with the number of answers to any question, so each of them still comes up.
+func isTried(_ index: Int) -> Bool {
+    #if os(macOS)
+    true
+    #else
+    index.isMultiple(of: 7)
+    #endif
+}
+
 /// Everything about a plan except the identifiers, which are new each time.
 private func content(of proposal: PlanProposal) -> [String] {
     [proposal.name, "\(proposal.reducedMuscles)"] + proposal.days.map { day in
@@ -96,10 +107,14 @@ struct PlanBuilderTests {
     /// Every answer to every question, for one set of equipment and number of days per case.
     @Test(arguments: kits, 2...6)
     func everyPlanHoldsUp(equipment: Set<Equipment>, days: Int) {
+        // Starts somewhere else for each number of days.
+        var index = days
         for goal in PlanGoal.allCases {
             for focus in PlanFocus.allCases {
                 for minutes in [30, 45, 60] {
                     for experience in PlanExperience.allCases {
+                        index += 1
+                        guard isTried(index) else { continue }
                         check(request(
                             goal: goal, focus: focus, days: days, minutes: minutes,
                             experience: experience, equipment: equipment

@@ -60,13 +60,6 @@ extension XCUIElement {
         let expectation = XCTNSPredicateExpectation(predicate: predicate, object: self)
         return XCTWaiter.wait(for: [expectation], timeout: patience) == .completed
     }
-
-    /// Where the top of the element is once it has stopped moving.
-    @MainActor
-    func settledTop() -> CGFloat {
-        settle()
-        return frame.minY
-    }
 }
 
 extension XCUIApplication {
@@ -85,16 +78,6 @@ extension XCUIApplication {
             if tab.waitForExistence(timeout: 5) { tab.settle() }
         }
         return tab
-    }
-
-    /// Taps the back button of the screen with this title.
-    @MainActor
-    func goBack(from title: String) {
-        let bar = navigationBars[title]
-        XCTAssertTrue(bar.appears(), "\(title) did not open")
-        // iPhone Duo has it at the side of the screen, and only the other buttons in the bar.
-        let back = buttons["BackButton"].firstMatch
-        (back.exists ? back : bar.buttons.firstMatch).tapWhenThere()
     }
 }
 
