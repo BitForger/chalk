@@ -81,6 +81,8 @@ struct PlanFileOpeningTests {
         exercise.sets[0].repsUpper = 5
         day.update(exercise)
         let plan = try PlanStore(context: app.container.mainContext).create(name: "Heavy Week", request: nil, days: [day])
+        // The file holds this ID. A random one contains "137" or "142" now and then.
+        plan.sharedID = try #require(UUID(uuidString: "00000000-0000-0000-0000-000000000001"))
 
         let workout = Workout(title: "Finished Before", startedAt: .now - 3600, endedAt: .now)
         app.container.mainContext.insert(workout)
