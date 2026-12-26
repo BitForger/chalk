@@ -1,0 +1,117 @@
+name: CI
+
+# Stands in for Xcode Cloud when its minutes run out. Off unless the repository variable USE_GITHUB_ACTIONS is true:
+#   gh variable set USE_GITHUB_ACTIONS --body true     (or false, to go back to Xcode Cloud)
+# While on, pull requests are tested, and every push to main is tested and then sent to TestFlight.
+# "Run workflow" on the Actions page works either way.
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore: ["**/*.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # A new push replaces a pull request's old run. Runs on main finish, so an upload is never cut off.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Not the runner's default. Pick a version whose simulators are on the image too:
+  # https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+jobs:
+  core:
+    name: Core tests
+    if: vars.USE_GITHUB_ACTIONS == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift test --package-path Packages/ChalkCore
+
+  app:
+    name: ${{ matrix.name }}
+    if: vars.USE_GITHUB_ACTIONS == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: xcode-27
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: App tests
+            only: -only-testing:ChalkTests -only-testing:ChalkCoreTests
+          - name: UI tests
+            only: -only-testing:ChalkUITests
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test
+        run: |
+          xcodebuild test -project Chalk.xcodeproj -scheme Chalk \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2' \
+            -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" \
+            -retry-tests-on-failure -test-iterations 2 \
+            ${{ matrix.only }}
+      - name: Keep the test report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ runner.temp }}/Tests.xcresult
+          retention-days: 7
+
+  testflight:
+    name: TestFlight
+    needs: [core, app]
+    # Skipped along with the tests when the switch is off.
+    # Never for pull requests: the key below must not be reachable from code that is not on main.
+    if: github.repository == 'BitForger/chalk' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    environment: testflight
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Choose the build number
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          latest=$(ruby .github/scripts/latest_build.rb)
+          echo "BUILD_NUMBER=$latest.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" | tee -a "$GITHUB_ENV"
+
+      # Unsigned: signing here would make a new development certificate on every run, until Apple's limit is reached.
+      - name: Archive
+        run: |
+          xcodebuild archive -project Chalk.xcodeproj -scheme Chalk \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Chalk.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
+
+      # The upload step reads each bundle's entitlements from its signature. Without this, HealthKit, iCloud
+      # and the app group would be missing from the uploaded app. Inner bundles come first.
+      - name: Add entitlements
+        run: |
+          app="$RUNNER_TEMP/Chalk.xcarchive/Products/Applications/Chalk.app"
+          codesign --force --sign - --entitlements Config/ChalkWidgets.entitlements "$app/PlugIns/ChalkWidgets.appex"
+          codesign --force --sign - --entitlements Config/ChalkWatch.entitlements "$app/Watch/ChalkWatch.app"
+          codesign --force --sign - --entitlements Config/Chalk.entitlements "$app"
+
+      - name: Sign and upload
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          key="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$key"' EXIT
+          (umask 077 && printf '%s\n' "$ASC_KEY_P8" > "$key")
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Chalk.xcarchive" \
+            -exportOptionsPlist .github/ExportOptions.plist -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates -authenticationKeyPath "$key" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
