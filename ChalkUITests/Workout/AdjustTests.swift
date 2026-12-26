@@ -71,11 +71,13 @@ final class AdjustTests: XCTestCase {
     @MainActor
     func testTickingASetQuietlyDropsTheQuestion() {
         let app = start(["-cycle-sample", "period"])
-        XCTAssertTrue(app.buttons["As Planned"].firstMatch.appears())
+        let asPlanned = app.buttons["As Planned"].firstMatch
+        XCTAssertTrue(asPlanned.appears())
         let tick = app.buttons["Set 1 complete"].firstMatch
+        // A tap on a set at the edge of the screen would scroll the list, which looks like the set moved.
+        app.reveal(tick)
         let before = tick.settledTop()
         tick.tapWhenThere()
-        XCTAssertTrue(app.buttons["As Planned"].disappears())
         picture("ignored", app)
         allowNotifications()
         // On a small screen the rest bar covers the set.
@@ -83,6 +85,10 @@ final class AdjustTests: XCTestCase {
         if skip.exists { skip.tapWhenThere() }
         XCTAssertTrue(tick.appears())
         XCTAssertEqual(tick.settledTop(), before, accuracy: 1)
+        // Last, because on a small screen the question has scrolled away, and the list only has rows near the screen.
+        app.reveal(app.buttons["Go Lighter"].firstMatch, looking: .up)
+        XCTAssertTrue(app.staticTexts["Adjust Today"].appears())
+        XCTAssertTrue(asPlanned.disappears())
     }
 
     /// Starts the sample plan's day.

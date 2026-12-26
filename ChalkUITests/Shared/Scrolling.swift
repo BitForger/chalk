@@ -16,7 +16,7 @@ extension XCUIApplication {
                 continue
             }
             let before = element.frame
-            if element.isHittable && before.maxY < height * 0.75 { return }
+            if element.isHittable && before.maxY < height * 0.75 && !isUnderNavigationBar(element) { return }
             // Nothing covers this part of the screen, but iOS 18 calls a menu in plain sight not hittable.
             // It is as tall as one scroll, so the element cannot jump over it.
             if (height * 0.25...height * 0.5).contains(before.midY) { return }
@@ -24,6 +24,15 @@ extension XCUIApplication {
             // The end of the list: it will not get any clearer than this.
             if element.exists && element.frame == before { return }
         }
+    }
+
+    /// Such a row counts as hittable, but the bar can take the tap. The bar's own buttons are not under it.
+    @MainActor
+    private func isUnderNavigationBar(_ element: XCUIElement) -> Bool {
+        let bar = navigationBars.firstMatch
+        guard bar.exists, bar.frame.intersects(element.frame) else { return false }
+        let same = NSPredicate(format: "label == %@", element.label)
+        return !bar.descendants(matching: .any).matching(same).firstMatch.exists
     }
 
     /// Scrolls without the momentum of a swipe, which can carry past a row, and a tap on a moving list only stops it.
