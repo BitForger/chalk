@@ -2,6 +2,7 @@ import ChalkCore
 import Foundation
 import Observation
 import SwiftData
+import UIKit
 
 /// Creates the long-lived objects and connects them. Views read these from the environment.
 @Observable
@@ -24,11 +25,12 @@ final class AppModel {
 
     /// Without a `cycleReader`, cycle data is read from Apple Health.
     /// Without `unsavedRoutines`, a temporary store gets a folder of its own for them.
-    /// Unit tests turn the Live Activity off. One that outlives them makes iOS start the app at the next install,
-    /// and a test run that starts at that moment gets the wrong copy of the app and hangs.
+    /// The Live Activity is off unless asked for, and tests must not ask. On a new simulator iOS starts an app that
+    /// uses them once more, to hand it a push token. A test that launches the app at that moment gets that copy
+    /// of it, without its arguments, or hangs.
     init(
         container: ModelContainer, settings: AppSettings, cycleReader: (any CycleReading)? = nil,
-        showsLiveActivity: Bool = true, unsavedRoutines: UnsavedRoutineStore? = nil
+        showsLiveActivity: Bool = false, unsavedRoutines: UnsavedRoutineStore? = nil
     ) throws {
         self.container = container
         self.settings = settings
@@ -65,12 +67,17 @@ final class AppModel {
     /// `-in-memory` starts empty and saves nothing, `-sample-data` fills an empty store,
     /// `-sample-plan` adds a plan with a workout already done,
     /// `-skip-onboarding` goes straight to the app,
+    /// `-ui-testing` turns off UIKit's animations and the Live Activity,
     /// `-figure-gallery` shows every exercise figure instead of the app (see `ChalkApp`),
     /// `-unsaved-routines <name>`, with `-in-memory`, keeps routines being edited for the next launch with that name,
     /// `-cycle-sample period` or `soon`, with `-in-memory`, turns cycle suggestions on with made-up data.
     static func launch() throws -> AppModel {
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
+        let isUITesting = arguments.contains("-ui-testing")
+        if isUITesting { UIView.setAnimationsEnabled(false) }
+        // Unit tests run inside the app, which has no arguments then.
+        let isUnitTesting = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
         let isTemporary = arguments.contains("-in-memory")
         let container = isTemporary ? try ChalkStore.inMemory() : try ChalkStore.shared()
         if arguments.contains("-sample-data") { try SampleData.fill(container.mainContext) }
@@ -89,9 +96,10 @@ final class AppModel {
                 folder: .temporaryDirectory.appending(path: "Unsaved Routines \(arguments[index + 1])"))
         }
         return try AppModel(
-            container: container, settings: settings, cycleReader: cycleReader, unsavedRoutines: unsavedRoutines)
+            container: container, settings: settings, cycleReader: cycleReader,
+            showsLiveActivity: !isUITesting && !isUnitTesting, unsavedRoutines: unsavedRoutines)
         #else
-        return try AppModel(container: ChalkStore.shared(), settings: AppSettings())
+        return try AppModel(container: ChalkStore.shared(), settings: AppSettings(), showsLiveActivity: true)
         #endif
     }
 }

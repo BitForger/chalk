@@ -1,6 +1,6 @@
 import XCTest
 
-final class LiveWorkoutTests: XCTestCase {
+final class LiveWorkoutTests: ChalkUITestCase {
     /// The main journey: pick exercises, log a set, finish, find it in History.
     @MainActor
     func testStartPickLogAndFinish() {

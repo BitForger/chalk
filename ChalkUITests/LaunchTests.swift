@@ -1,6 +1,6 @@
 import XCTest
 
-final class LaunchTests: XCTestCase {
+final class LaunchTests: ChalkUITestCase {
     @MainActor
     func testEveryTabOpens() {
         let app = launchChalk(["-sample-data"])

@@ -1,6 +1,6 @@
 import XCTest
 
-final class PlanSharingTests: XCTestCase {
+final class PlanSharingTests: ChalkUITestCase {
     @MainActor
     private func launch(_ extra: [String] = [], onboarded: Bool = true) -> XCUIApplication {
         launchChalk(["-open-plan-sample"] + extra, onboarded: onboarded)

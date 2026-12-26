@@ -1,6 +1,6 @@
 import XCTest
 
-final class AdjustTests: XCTestCase {
+final class AdjustTests: ChalkUITestCase {
     @MainActor
     func testGoLighterShortenAndUndo() {
         let app = start()

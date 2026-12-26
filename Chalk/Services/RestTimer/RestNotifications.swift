@@ -21,8 +21,9 @@ final class RestNotifications: NSObject, RestAlerts, UNUserNotificationCenterDel
 
     var onAction: ((Action) -> Void)?
 
-    private static let identifier = "rest"
+    private nonisolated static let identifier = "rest"
     private static let logger = Logger(subsystem: "dev.bitforger.chalk", category: "RestTimer")
+    private static let removalQueue = DispatchQueue(label: "dev.bitforger.chalk.rest-removal", qos: .userInitiated)
 
     private let center = UNUserNotificationCenter.current()
     /// When the alert should fire. Only the latest value counts, however slowly the system answers.
@@ -65,8 +66,6 @@ final class RestNotifications: NSObject, RestAlerts, UNUserNotificationCenterDel
 
     func cancel() {
         wanted = nil
-        center.removePendingNotificationRequests(withIdentifiers: [Self.identifier])
-        center.removeDeliveredNotifications(withIdentifiers: [Self.identifier])
         update()
     }
 
@@ -103,15 +102,14 @@ final class RestNotifications: NSObject, RestAlerts, UNUserNotificationCenterDel
     }
 
     private func apply() async {
-        guard wanted != nil else {
-            center.removePendingNotificationRequests(withIdentifiers: [Self.identifier])
-            return
-        }
+        guard wanted != nil else { return await remove(includingPending: true) }
         switch await center.notificationSettings().authorizationStatus {
         case .notDetermined: return askForPermission()
         case .denied: return
         default: break
         }
+        // First, because it can take a while, and the time that is left is counted after it.
+        await remove(includingPending: false)
         guard let end = wanted, end > .now else { return }
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Rest Over")
@@ -121,11 +119,22 @@ final class RestNotifications: NSObject, RestAlerts, UNUserNotificationCenterDel
         content.interruptionLevel = .timeSensitive // people often train with a Focus on
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(end.timeIntervalSinceNow, 0.1), repeats: false)
         // The same identifier replaces the earlier request.
-        center.removeDeliveredNotifications(withIdentifiers: [Self.identifier])
         do {
             try await center.add(UNNotificationRequest(identifier: Self.identifier, content: content, trigger: trigger))
         } catch {
             Self.logger.error("Could not schedule the rest notification: \(error)")
+        }
+    }
+
+    /// Removing blocks its thread until the system answers. On the main thread that froze the app when a workout ended.
+    private func remove(includingPending: Bool) async {
+        await withCheckedContinuation { continuation in
+            Self.removalQueue.async {
+                let center = UNUserNotificationCenter.current()
+                if includingPending { center.removePendingNotificationRequests(withIdentifiers: [Self.identifier]) }
+                center.removeDeliveredNotifications(withIdentifiers: [Self.identifier])
+                continuation.resume()
+            }
         }
     }
 
@@ -143,7 +152,7 @@ final class RestNotifications: NSObject, RestAlerts, UNUserNotificationCenterDel
 
     @objc private func appDidBecomeActive() {
         // An alert the user has answered by opening the app is only clutter.
-        center.removeDeliveredNotifications(withIdentifiers: [Self.identifier])
+        Task { await remove(includingPending: false) }
     }
 
     // MARK: UNUserNotificationCenterDelegate

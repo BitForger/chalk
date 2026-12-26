@@ -1,6 +1,6 @@
 import XCTest
 
-final class PlanReviewTests: XCTestCase {
+final class PlanReviewTests: ChalkUITestCase {
     private let due = "8 weeks in, 26 workouts done."
 
     @MainActor

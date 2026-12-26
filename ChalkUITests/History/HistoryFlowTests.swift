@@ -1,6 +1,6 @@
 import XCTest
 
-final class HistoryFlowTests: XCTestCase {
+final class HistoryFlowTests: ChalkUITestCase {
     @MainActor
     func testEditRepeatAndDelete() {
         let app = launchChalk(["-sample-data"])
