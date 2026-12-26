@@ -3,34 +3,52 @@ import SwiftData
 import SwiftUI
 
 /// Creates or edits a routine. Present it as a sheet; it brings its own navigation stack.
+///
+/// Everything entered is also kept in `UnsavedRoutineStore` until it is saved or discarded, because iOS may close
+/// the app at any time while another one is in front. The editor picks up what is there when it opens.
 struct RoutineEditorView: View {
     /// `nil` creates a new routine.
     private let routine: Routine?
+    private let source: UnsavedRoutine.Source
 
+    @Environment(AppModel.self) private var app
+    @Environment(ExerciseLibrary.self) private var library
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     /// State, because a failed save changes the routine and would otherwise change this too.
     @State private var original: RoutineDraft
     @State private var draft: RoutineDraft
+    /// Chosen in the picker, but not added yet.
+    @State private var pickedIDs: [String] = []
+    @State private var hasOpened = false
     @State private var isPicking = false
     @State private var isReordering = false
     @State private var isConfirmingCancel = false
-    @State private var isSaved = false
+    /// Saved or discarded, so nothing may be kept any more.
+    @State private var isDone = false
     @State private var hasFailedToSave = false
     @State private var error: (any Error)?
     @FocusState private var focus: RoutineField?
 
     init(routine: Routine? = nil) {
-        self.init(routine: routine, draft: routine.map { RoutineDraft($0) } ?? RoutineDraft())
+        self.init(
+            routine: routine, source: routine.map { .routine($0.id) } ?? .new,
+            draft: routine.map { RoutineDraft($0) } ?? RoutineDraft())
     }
 
     /// A new routine that starts out with what was done in a finished workout.
     init(workout: Workout) {
-        self.init(routine: nil, draft: RoutineDraft(workout))
+        self.init(routine: nil, source: .workout(workout.id), draft: RoutineDraft(workout))
     }
 
-    private init(routine: Routine?, draft: RoutineDraft) {
+    /// Continues with an unsaved routine whose original is gone or not at hand. Saving makes a new routine.
+    init(unsaved source: UnsavedRoutine.Source) {
+        self.init(routine: nil, source: source, draft: RoutineDraft())
+    }
+
+    private init(routine: Routine?, source: UnsavedRoutine.Source, draft: RoutineDraft) {
         self.routine = routine
+        self.source = source
         _original = State(initialValue: draft)
         _draft = State(initialValue: draft)
     }
@@ -80,19 +98,49 @@ struct RoutineEditorView: View {
                         .disabled(!draft.canSave)
                 }
             }
-            .sheet(isPresented: $isPicking) { ExercisePicker(onPick: add) }
+            .sheet(isPresented: $isPicking, onDismiss: { pickedIDs = [] }) {
+                ExercisePicker(picked: pickedIDs, onPicksChange: { pickedIDs = $0 }, onPick: add)
+            }
             .sheet(isPresented: $isReordering) { RoutineReorderView(draft: $draft) }
             .errorAlert($error)
         }
         .confirmationHost()
         .interactiveDismissDisabled(draft != original || hasFailedToSave)
-        .onAppear {
-            if routine == nil, draft.name.isEmpty { focus = .name }
+        .onAppear(perform: open)
+        .onChange(of: draft, keep)
+        .onChange(of: pickedIDs, keep)
+    }
+
+    private func open() {
+        guard !hasOpened else { return }
+        hasOpened = true
+        if let unsaved = app.unsavedRoutines.load(source) {
+            draft = unsaved.draft
+            pickedIDs = unsaved.pickedIDs.filter { library.definition(for: $0) != nil }
+            isPicking = !pickedIDs.isEmpty
         }
+        if routine == nil, draft.name.isEmpty, !isPicking { focus = .name }
+    }
+
+    private func keep() {
+        guard !isDone else { return }
+        if draft == original, pickedIDs.isEmpty {
+            app.unsavedRoutines.remove(source)
+        } else {
+            // The draft is still on screen if this fails, and an alert for every letter typed would help nobody.
+            try? app.unsavedRoutines.save(UnsavedRoutine(source: source, draft: draft, pickedIDs: pickedIDs))
+        }
+    }
+
+    private func close() {
+        isDone = true
+        app.unsavedRoutines.remove(source)
+        dismiss()
     }
 
     private func add(_ exercises: [ExerciseDefinition]) {
         for exercise in exercises { draft.add(exercise) }
+        pickedIDs = []
     }
 
     private func cancel() {
@@ -101,11 +149,10 @@ struct RoutineEditorView: View {
 
     private func save() {
         // A second tap while the sheet closes would create the routine twice.
-        guard !isSaved else { return }
+        guard !isDone else { return }
         do {
             try RoutineStore(context: context).save(draft, to: routine)
-            isSaved = true
-            dismiss()
+            close()
         } catch {
             // Stays open with the draft, so the user can try again.
             hasFailedToSave = true
@@ -125,7 +172,7 @@ struct RoutineEditorView: View {
                 return
             }
         }
-        dismiss()
+        close()
     }
 }
 

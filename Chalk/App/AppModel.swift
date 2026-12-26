@@ -18,13 +18,17 @@ final class AppModel {
     let cyclePrompt: CyclePrompt
     let liveActivity: LiveActivityService?
     let watch: WatchService
+    let unsavedRoutines: UnsavedRoutineStore
+    /// What was being edited when the app was closed. The Workout tab opens it once.
+    var routineToResume: UnsavedRoutine.Source?
 
     /// Without a `cycleReader`, cycle data is read from Apple Health.
+    /// Without `unsavedRoutines`, a temporary store gets a folder of its own for them.
     /// Unit tests turn the Live Activity off. One that outlives them makes iOS start the app at the next install,
     /// and a test run that starts at that moment gets the wrong copy of the app and hangs.
     init(
         container: ModelContainer, settings: AppSettings, cycleReader: (any CycleReading)? = nil,
-        showsLiveActivity: Bool = true
+        showsLiveActivity: Bool = true, unsavedRoutines: UnsavedRoutineStore? = nil
     ) throws {
         self.container = container
         self.settings = settings
@@ -37,6 +41,11 @@ final class AppModel {
             : RestTimer(settings: settings)
         plates = PlateSettings(defaults: isTemporary ? UserDefaults(suiteName: "chalk.temporary.\(UUID())") : .standard)
         router = AppRouter()
+        self.unsavedRoutines = unsavedRoutines ?? (isTemporary
+            ? UnsavedRoutineStore(folder: .temporaryDirectory.appending(path: "Unsaved Routines \(UUID())"))
+            : UnsavedRoutineStore())
+        // During a workout the tab shows that instead. The draft stays, and opens where it was started.
+        routineToResume = session.active == nil ? self.unsavedRoutines.newest()?.source : nil
         health = HealthService(session: session, settings: settings)
         cycle = CycleService(
             settings: settings, reader: cycleReader ?? HealthKitCycleReader(),
@@ -57,6 +66,7 @@ final class AppModel {
     /// `-sample-plan` adds a plan with a workout already done,
     /// `-skip-onboarding` goes straight to the app,
     /// `-figure-gallery` shows every exercise figure instead of the app (see `ChalkApp`),
+    /// `-unsaved-routines <name>`, with `-in-memory`, keeps routines being edited for the next launch with that name,
     /// `-cycle-sample period` or `soon`, with `-in-memory`, turns cycle suggestions on with made-up data.
     static func launch() throws -> AppModel {
         #if DEBUG
@@ -73,7 +83,13 @@ final class AppModel {
         // Never with the real store, whose settings and Health data are the user's.
         let cycleReader = isTemporary ? CycleSampleReader(arguments: arguments) : nil
         if cycleReader != nil { settings.usesCycleData = true }
-        return try AppModel(container: container, settings: settings, cycleReader: cycleReader)
+        var unsavedRoutines: UnsavedRoutineStore?
+        if isTemporary, let index = arguments.firstIndex(of: "-unsaved-routines"), index + 1 < arguments.count {
+            unsavedRoutines = UnsavedRoutineStore(
+                folder: .temporaryDirectory.appending(path: "Unsaved Routines \(arguments[index + 1])"))
+        }
+        return try AppModel(
+            container: container, settings: settings, cycleReader: cycleReader, unsavedRoutines: unsavedRoutines)
         #else
         return try AppModel(container: ChalkStore.shared(), settings: AppSettings())
         #endif

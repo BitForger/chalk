@@ -4,6 +4,7 @@ import SwiftUI
 
 /// The user's plans as a `Section`, for the list on the Workout tab.
 struct PlanListSection: View {
+    @Binding var sheet: WorkoutStartSheet?
     /// Called when the user starts a workout from a plan.
     let onStart: (Routine) -> Void
 
@@ -14,14 +15,9 @@ struct PlanListSection: View {
     @Query private var newestFinished: [Workout]
     /// Watched so that the offer of a review goes once it is answered.
     @Query private var reviews: [PlanReview]
-    @State private var reviewing: TrainingPlan?
-    @State private var isBuilding = false
-    @State private var openPlan: TrainingPlan?
-    /// What the plan screen asked for, done once it has closed.
-    @State private var exit: (plan: TrainingPlan, action: PlanExit)?
-    @State private var error: (any Error)?
 
-    init(onStart: @escaping (Routine) -> Void) {
+    init(sheet: Binding<WorkoutStartSheet?>, onStart: @escaping (Routine) -> Void) {
+        _sheet = sheet
         self.onStart = onStart
         var descriptor = FetchDescriptor<Workout>(
             predicate: #Predicate { $0.endedAt != nil }, sortBy: [SortDescriptor(\.startedAt, order: .reverse)])
@@ -34,18 +30,11 @@ struct PlanListSection: View {
             ForEach(plans) { plan in
                 PlanRow(
                     plan: plan, next: next(in: plan), due: due(plan),
-                    onOpen: { openPlan = plan }, onStart: onStart, onReview: { reviewing = plan })
+                    onOpen: { sheet = .plan(plan) }, onStart: onStart, onReview: { sheet = .reviewPlan(plan) })
             }
-            // Presentation is attached to this row, which stays when a plan is deleted.
             Button(plans.isEmpty ? "Build a Plan" : "New Plan", systemImage: plans.isEmpty ? "wand.and.stars" : "plus") {
-                isBuilding = true
+                sheet = .newPlan
             }
-            .sheet(isPresented: $isBuilding) { PlanBuilderSheet() }
-            .sheet(item: $openPlan, onDismiss: finishExit) { plan in
-                PlanDetailView(plan: plan) { exit = (plan, $0) }
-            }
-            .sheet(item: $reviewing) { PlanReviewSheet(plan: $0) }
-            .errorAlert($error)
         }
     }
 
@@ -62,21 +51,6 @@ struct PlanListSection: View {
         _ = newestFinished.first?.endedAt
         let milestone = try? PlanStore(context: context).milestone(of: plan)
         return milestone?.isDue == true ? milestone : nil
-    }
-
-    private func finishExit() {
-        guard let exit else { return }
-        self.exit = nil
-        switch exit.action {
-        case .start(let routine):
-            onStart(routine)
-        case .delete:
-            do {
-                try withAnimation { try PlanStore(context: context).delete(exit.plan) }
-            } catch {
-                self.error = error
-            }
-        }
     }
 }
 
@@ -164,7 +138,7 @@ private struct PlanRow: View {
 
 #Preview(traits: .sampleData) {
     NavigationStack {
-        List { PlanListSection { _ in } }
+        List { PlanListSection(sheet: .constant(nil)) { _ in } }
             .navigationTitle("Workout")
     }
 }

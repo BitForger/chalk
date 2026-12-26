@@ -4,7 +4,9 @@ import Observation
 /// A separate object so that choosing one updates the visible rows without filtering the list again.
 @Observable
 final class ExercisePickOrder {
-    private(set) var ids: [String] = []
+    private(set) var ids: [String]
+
+    init(_ ids: [String] = []) { self.ids = ids }
 
     func toggle(_ id: String) {
         if let index = ids.firstIndex(of: id) { ids.remove(at: index) } else { ids.append(id) }
