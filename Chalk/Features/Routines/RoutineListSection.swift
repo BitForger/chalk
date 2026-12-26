@@ -4,18 +4,19 @@ import SwiftUI
 
 /// The user's routines as a `Section`, for the list on the Workout tab.
 struct RoutineListSection: View {
+    @Binding var sheet: WorkoutStartSheet?
     /// Called when the user starts a routine.
     let onStart: (Routine) -> Void
 
     @Environment(\.modelContext) private var context
     @Query(sort: RoutineStore.sortOrder) private var allRoutines: [Routine]
     @Query private var plans: [TrainingPlan]
-    @State private var isCreating = false
     @State private var error: (any Error)?
     /// The routine whose row shows `error`: one that is on screen, or `nil` for the "New Routine" row.
     @State private var errorRowID: UUID?
 
-    init(onStart: @escaping (Routine) -> Void) {
+    init(sheet: Binding<WorkoutStartSheet?>, onStart: @escaping (Routine) -> Void) {
+        _sheet = sheet
         self.onStart = onStart
     }
 
@@ -36,6 +37,8 @@ struct RoutineListSection: View {
                     routine: routine,
                     moveUp: routine === routines.first ? nil : { move(routine, by: -1) },
                     moveDown: routine === routines.last ? nil : { move(routine, by: 1) },
+                    onOpen: { sheet = .routine(routine) },
+                    onEdit: { sheet = .editRoutine(routine) },
                     onStart: { onStart(routine) },
                     onDuplicate: { duplicate(routine) },
                     onDelete: { delete(routine) }
@@ -43,9 +46,8 @@ struct RoutineListSection: View {
                 .errorAlert(error(for: routine.id))
             }
             .onMove(perform: move)
-            // Presentation is attached to rows because modifiers on a section repeat for each of its rows.
-            Button("New Routine", systemImage: "plus") { isCreating = true }
-                .sheet(isPresented: $isCreating) { RoutineEditorView() }
+            // Alerts are attached to rows because modifiers on a section repeat for each of its rows.
+            Button("New Routine", systemImage: "plus") { sheet = .newRoutine }
                 .errorAlert(error(for: nil))
         }
     }
@@ -102,7 +104,7 @@ struct RoutineListSection: View {
 #if DEBUG
 #Preview("Routines", traits: .sampleData) {
     NavigationStack {
-        List { RoutineListSection { _ in } }
+        List { RoutineListSection(sheet: .constant(nil)) { _ in } }
             .navigationTitle("Workout")
     }
 }

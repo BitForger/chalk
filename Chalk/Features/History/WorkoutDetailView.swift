@@ -20,6 +20,7 @@ struct WorkoutDetailView: View {
     @State private var records: [UUID: [RecordKind]] = [:]
     @State private var revision = 0
     @State private var draft: WorkoutDraft?
+    @State private var isSavingAsRoutine = false
     @State private var isShowingMuscles = false
     @State private var isClosed = false
     @State private var failure = ErrorThenAction()
@@ -39,7 +40,7 @@ struct WorkoutDetailView: View {
                 }
                 Section {
                     Button("Repeat Workout", systemImage: "arrow.clockwise", action: startAgain)
-                    SaveAsRoutineButton(workout: workout)
+                    Button("Save as Routine", systemImage: "square.and.arrow.down") { isSavingAsRoutine = true }
                 }
                 ForEach(detail.groups) { group in
                     WorkoutDetailGroup(group: group, records: records, distanceUnit: distanceUnit)
@@ -72,6 +73,8 @@ struct WorkoutDetailView: View {
         .sheet(item: $draft) { draft in
             FinishedWorkoutEditor(workout: workout, draft: draft) { revision += 1 }
         }
+        // Not on the button: a sheet that belongs to a row can lose what is typed in it.
+        .sheet(isPresented: $isSavingAsRoutine) { RoutineEditorView(workout: workout) }
         .sheet(isPresented: $isShowingMuscles) {
             if let detail { MuscleSheet(summary: detail.muscles, showsProgress: false) }
         }

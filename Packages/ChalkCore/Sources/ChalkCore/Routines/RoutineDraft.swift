@@ -2,12 +2,12 @@ import Foundation
 
 /// A routine being edited, as plain values. Nothing reaches the database until `RoutineStore.save`,
 /// so another feature's save can never store a half-finished edit.
-public struct RoutineDraft: Hashable, Sendable {
+public struct RoutineDraft: Hashable, Codable, Sendable {
     public var name = ""
     public var notes = ""
     public private(set) var exercises: [Exercise] = []
 
-    public struct Exercise: Identifiable, Hashable, Sendable {
+    public struct Exercise: Identifiable, Hashable, Codable, Sendable {
         public let id: UUID
         public let exerciseID: String
         public var name: String
@@ -30,7 +30,7 @@ public struct RoutineDraft: Hashable, Sendable {
         }
     }
 
-    public struct ExerciseSet: Identifiable, Hashable, Sendable {
+    public struct ExerciseSet: Identifiable, Hashable, Codable, Sendable {
         public var id = UUID()
         public var kind = SetKind.working
         public var weightKilograms: Double?

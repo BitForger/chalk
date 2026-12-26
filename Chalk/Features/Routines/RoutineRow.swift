@@ -8,30 +8,26 @@ struct RoutineRow: View {
     /// `nil` when the routine is already first or last.
     let moveUp: (() -> Void)?
     let moveDown: (() -> Void)?
+    let onOpen: () -> Void
+    let onEdit: () -> Void
     let onStart: () -> Void
     let onDuplicate: () -> Void
     let onDelete: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.confirm) private var confirm
-    @State private var isShowingDetail = false
-    @State private var isEditing = false
-    @State private var startsAfterDetail = false
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
         layout {
-            Button { isShowingDetail = true } label: {
+            Button(action: onOpen) {
                 RoutineRowLabel(routine: routine)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(.rect)
             }
             .buttonStyle(.plain)
             .accessibilityHint("Shows the exercises")
-            .sheet(isPresented: $isShowingDetail, onDismiss: startIfRequested) {
-                RoutineDetailView(routine: routine) { startsAfterDetail = true }
-            }
 
             Button(action: onStart) {
                 Text("Start").frame(minHeight: 30)
@@ -41,13 +37,12 @@ struct RoutineRow: View {
             .fontWeight(.semibold)
             .accessibilityLabel("Start \(routine.name)")
             .accessibilityInputLabels(["Start \(routine.name)", "Start"])
-            .sheet(isPresented: $isEditing) { RoutineEditorView(routine: routine) }
         }
         .swipeActions(edge: .trailing) {
             // Not a destructive role: that would remove the row before the user confirms.
             Button("Delete", systemImage: "trash", action: requestDelete)
                 .tint(.red)
-            Button("Edit", systemImage: "pencil") { isEditing = true }
+            Button("Edit", systemImage: "pencil", action: onEdit)
                 .tint(.orange)
         }
         .swipeActions(edge: .leading) {
@@ -56,7 +51,7 @@ struct RoutineRow: View {
         }
         .contextMenu {
             Button("Start", systemImage: "play", action: onStart)
-            Button("Edit", systemImage: "pencil") { isEditing = true }
+            Button("Edit", systemImage: "pencil", action: onEdit)
             Button("Duplicate", systemImage: "plus.square.on.square", action: onDuplicate)
             if let moveUp { Button("Move Up", systemImage: "arrow.up", action: moveUp) }
             if let moveDown { Button("Move Down", systemImage: "arrow.down", action: moveDown) }
@@ -69,12 +64,5 @@ struct RoutineRow: View {
         confirm(
             Text("Delete “\(routine.name)”?"), message: Text("Workouts you did with it stay in your history."),
             button: "Delete Routine", action: onDelete)
-    }
-
-    /// Starts only once the sheet is gone, so the workout can present its own screen.
-    private func startIfRequested() {
-        guard startsAfterDetail else { return }
-        startsAfterDetail = false
-        onStart()
     }
 }

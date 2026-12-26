@@ -4,18 +4,32 @@ import SwiftUI
 /// Chooses one or more exercises. Present it as a sheet; it brings its own navigation stack.
 struct ExercisePicker: View {
     /// Picks the first exercise tapped and closes, for example to replace an exercise.
-    var allowsMultipleSelection = true
+    private let allowsMultipleSelection: Bool
+    private let onPicksChange: ([String]) -> Void
     /// Called with the chosen exercises, in the order they were picked, just before the picker closes.
-    let onPick: ([ExerciseDefinition]) -> Void
+    private let onPick: ([ExerciseDefinition]) -> Void
 
     @Environment(ExerciseLibrary.self) private var library
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var filter = ExerciseFilter()
-    @State private var picks = ExercisePickOrder()
+    @State private var picks: ExercisePickOrder
     @State private var newExercise: ExerciseDraft?
     @State private var createdID: String?
     @State private var hasPicked = false
+
+    /// - Parameters:
+    ///   - picked: IDs of exercises that start out chosen.
+    ///   - onPicksChange: Called with the IDs on every choice, for a caller that keeps them.
+    init(
+        allowsMultipleSelection: Bool = true, picked: [String] = [], onPicksChange: @escaping ([String]) -> Void = { _ in },
+        onPick: @escaping ([ExerciseDefinition]) -> Void
+    ) {
+        self.allowsMultipleSelection = allowsMultipleSelection
+        self.onPicksChange = onPicksChange
+        self.onPick = onPick
+        _picks = State(initialValue: ExercisePickOrder(picked))
+    }
 
     var body: some View {
         NavigationStack {
@@ -27,7 +41,7 @@ struct ExercisePicker: View {
                 ) { choose(exercise.id) }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if allowsMultipleSelection { ExercisePickBar(picks: picks, onAdd: finish) }
+                if allowsMultipleSelection { ExercisePickBar(picks: picks, onChange: onPicksChange, onAdd: finish) }
             }
             .navigationTitle(allowsMultipleSelection ? "Add Exercises" : "Choose Exercise")
             .navigationBarTitleDisplayMode(.inline)
@@ -106,6 +120,7 @@ private struct ExercisePickRow: View {
 /// Shows what has been picked, in order, and adds it.
 private struct ExercisePickBar: View {
     let picks: ExercisePickOrder
+    let onChange: ([String]) -> Void
     let onAdd: () -> Void
 
     @Environment(ExerciseLibrary.self) private var library
@@ -134,6 +149,7 @@ private struct ExercisePickBar: View {
             }
         }
         .sensoryFeedback(.selection, trigger: picks.ids)
+        .onChange(of: picks.ids) { onChange(picks.ids) }
     }
 }
 
