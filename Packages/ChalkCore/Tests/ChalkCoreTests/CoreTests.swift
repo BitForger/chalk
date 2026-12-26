@@ -7,8 +7,8 @@ import Testing
     let catalog = ExerciseCatalog.bundled
 
     @Test func loadsEveryExerciseWithUniqueIDs() {
-        #expect(catalog.exercises.count == 897)
-        #expect(Set(catalog.exercises.map(\.id)).count == 897)
+        #expect(catalog.exercises.count == 980)
+        #expect(Set(catalog.exercises.map(\.id)).count == 980)
         #expect(catalog.exercises.allSatisfy { !$0.primaryMuscles.isEmpty })
     }
 
@@ -18,6 +18,16 @@ import Testing
     ])
     func picksTrackingStyle(id: String, expected: TrackingStyle) throws {
         #expect(try #require(catalog[id]).tracking == expected)
+    }
+
+    @Test func alternateNamesAreFilledInAndDiffer() {
+        let named = catalog.exercises.filter { !$0.alternateNames.isEmpty }
+        #expect(!named.isEmpty)
+        for exercise in named {
+            let names = exercise.allNames.map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+            #expect(!names.contains(""), "\(exercise.id)")
+            #expect(Set(names).count == names.count, "\(exercise.id)")
+        }
     }
 }
 
@@ -173,6 +183,11 @@ private final class Recorder: WorkoutObserver {
         #expect(library.search("squat", muscle: .biceps).isEmpty)
     }
 
+    @Test func searchFindsAlternateNamesWithoutMixingNames() {
+        #expect(library.search("curl nordic").contains { $0.id == "Floor_Glute-Ham_Raise" })
+        #expect(!library.search("nordic raise").contains { $0.id == "Floor_Glute-Ham_Raise" })
+    }
+
     @Test func hiddenExercisesLeaveSearchButStayResolvable() throws {
         try library.setHidden(true, for: "Barbell_Squat")
         #expect(!library.search("barbell squat").contains { $0.id == "Barbell_Squat" })
@@ -186,7 +201,7 @@ private final class Recorder: WorkoutObserver {
         #expect(saved.id.hasPrefix("custom."))
         saved.name = "Heavy Sled Push"
         #expect(try library.saveCustom(saved).id == saved.id)
-        #expect(library.all.count == 898)
+        #expect(library.all.count == 981)
         try library.deleteCustom(saved.id)
         #expect(library.definition(for: saved.id) == nil)
     }

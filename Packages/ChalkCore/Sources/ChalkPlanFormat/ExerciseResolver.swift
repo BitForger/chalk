@@ -17,7 +17,7 @@ struct ExerciseResolver {
                 try add(id, name: name, about: about)
                 return (id, name ?? "")
             }
-            if library == nil || library == "openset-default", let ours = Self.openSetLibrary[id] ?? nil,
+            if library == nil || library == "openset-default", let ours = Self.openSetLibrary[id],
                let known = catalog[ours] {
                 return (ours, known.name)
             }
@@ -85,25 +85,22 @@ struct ExerciseResolver {
     private static let byName = Dictionary(
         ExerciseCatalog.bundled.exercises.map { (folded($0.name), $0) }, uniquingKeysWith: { first, _ in first })
 
-    /// OpenSet's own library of 50, and the catalog exercise that means the same. Nil where none does:
-    /// the name is then tried, and failing that the exercise comes in as the user's own.
-    static let openSetLibrary: [String: String?] = [
+    /// OpenSet's own library of 50, and the catalog exercise that means the same.
+    static let openSetLibrary: [String: String] = [
         "back_squat": "Barbell_Squat",
         "front_squat": "Front_Barbell_Squat",
         "goblet_squat": "Goblet_Squat",
         "bodyweight_squat": "Bodyweight_Squat",
         "leg_press": "Leg_Press",
-        "wall_sit": nil,
+        "wall_sit": "Wall_Sit",
         "deadlift": "Barbell_Deadlift",
         "romanian_deadlift": "Romanian_Deadlift",
         "hip_thrust": "Barbell_Hip_Thrust",
-        // The catalog only has the one-arm swing.
-        "kettlebell_swing": nil,
-        // The catalog's lunges walk or carry weights.
-        "lunge": nil,
-        "bulgarian_split_squat": nil,
-        "step_up": nil,
-        "calf_raise": nil,
+        "kettlebell_swing": "Kettlebell_Swing",
+        "lunge": "Bodyweight_Lunge",
+        "bulgarian_split_squat": "Bulgarian_Split_Squat",
+        "step_up": "Step-Up",
+        "calf_raise": "Bodyweight_Calf_Raise",
         "bench_press": "Barbell_Bench_Press_-_Medium_Grip",
         "incline_bench_press": "Barbell_Incline_Bench_Press_-_Medium_Grip",
         "dumbbell_bench_press": "Dumbbell_Bench_Press",
@@ -127,7 +124,7 @@ struct ExerciseResolver {
         "side_plank": "Side_Bridge",
         "crunch": "Crunches",
         "sit_up": "Sit-Up",
-        "leg_raise": nil,
+        "leg_raise": "Lying_Leg_Raise",
         "farmer_carry": "Farmers_Walk",
         "sled_push": "Sled_Push",
         "box_jump": "Front_Box_Jump",
@@ -138,8 +135,7 @@ struct ExerciseResolver {
         "rowing_machine": "Rowing_Stationary",
         "stationary_bike": "Bicycling_Stationary",
         "jump_rope": "Rope_Jumping",
-        // The catalog only has single strokes.
-        "swimming": nil,
+        "swimming": "Swimming",
         "elliptical": "Elliptical_Trainer",
     ]
 }

@@ -231,7 +231,7 @@ import Testing
             """.split(separator: " ").map(String.init)
         #expect(ids.count == 50)
         #expect(Set(ExerciseResolver.openSetLibrary.keys) == Set(ids))
-        for case let target? in ExerciseResolver.openSetLibrary.values {
+        for target in ExerciseResolver.openSetLibrary.values {
             #expect(ExerciseCatalog.bundled[target] != nil, "\(target) is not in the catalog")
         }
     }

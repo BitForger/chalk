@@ -102,8 +102,12 @@ public struct ExerciseDefinition: Identifiable, Hashable, Sendable {
     public var tracking: TrackingStyle
     public var instructions: [String]
     public var isCustom: Bool
+    /// Other common names for the same exercise, set by the catalog.
+    public internal(set) var alternateNames: [String] = []
     /// Set by the catalog where the equipment alone would give the wrong answer.
     var catalogPlates: CatalogPlates?
+
+    public var allNames: [String] { [name] + alternateNames }
 
     enum CatalogPlates: String, Decodable, Sendable { case bar, sides, single, none }
 

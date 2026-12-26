@@ -20,6 +20,6 @@ struct ExerciseFilter: Equatable {
     func matches(in library: ExerciseLibrary) -> [ExerciseDefinition] {
         let search = ExerciseNameSearch(query)
         return library.search("", muscle: muscle, equipment: equipment, favoritesOnly: favoritesOnly)
-            .filter { search.matches($0.name) }
+            .filter { $0.allNames.contains(where: search.matches) }
     }
 }

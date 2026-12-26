@@ -46,7 +46,15 @@ struct ExerciseMatchPicker: View {
             dismiss()
         } label: {
             HStack {
-                Text(title).foregroundStyle(Color.primary)
+                VStack(alignment: .leading) {
+                    Text(title).foregroundStyle(Color.primary)
+                    if case .existing(let match) = option, let alsoCalled = match.alsoCalled {
+                        Text(alsoCalled)
+                            .font(.footnote)
+                            .foregroundStyle(Color.secondary)
+                    }
+                }
+                .multilineTextAlignment(.leading)
                 Spacer()
                 if option == choice { Image(systemName: "checkmark").foregroundStyle(.tint) }
             }
