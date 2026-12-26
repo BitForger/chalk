@@ -94,7 +94,7 @@ final class PlanReviewTests: XCTestCase {
         freshen.tapWhenThere()
         XCTAssertTrue(app.navigationBars["Freshen Exercises"].appears())
         picture("light-23-freshen", app)
-        app.navigationBars["Freshen Exercises"].buttons.firstMatch.tapWhenThere()
+        app.goBack(from: "Freshen Exercises")
 
         let change = button(beginning: "Change Focus", in: app)
         app.reveal(change)

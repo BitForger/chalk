@@ -107,6 +107,7 @@ struct ActiveWorkoutView: View {
         .overlay(alignment: .top) { RecordBanner(announcement: $editor.announcement) }
         .navigationTitle(editor.workout.title.isEmpty ? String(localized: "Workout") : editor.workout.title)
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarStays()
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Menu("Workout Options", systemImage: "ellipsis.circle") {

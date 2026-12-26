@@ -26,7 +26,7 @@ final class PlanFlowTests: XCTestCase {
         app.buttons["Remove"].firstMatch.tapWhenThere()
         let remove = app.alerts.buttons["Remove Exercise"].firstMatch
         remove.tapWhenThere()
-        app.navigationBars["Your Plan"].buttons.firstMatch.tapWhenThere()
+        app.goBack(from: "Your Plan")
         app.buttons["Cancel"].firstMatch.tapWhenThere()
         let discard = app.alerts.buttons["Discard Plan"].firstMatch
         discard.tapWhenThere()
@@ -55,7 +55,7 @@ final class PlanFlowTests: XCTestCase {
         equipment.tapWhenThere()
         XCTAssertTrue(app.navigationBars["Equipment"].appears())
         picture("light-03-equipment", app)
-        app.navigationBars["Equipment"].buttons.firstMatch.tapWhenThere()
+        app.goBack(from: "Equipment")
         app.buttons["Show Plan"].firstMatch.tapWhenThere()
 
         XCTAssertTrue(app.navigationBars["Your Plan"].appears())
@@ -130,7 +130,7 @@ final class PlanFlowTests: XCTestCase {
         steps.tapWhenThere()
         XCTAssertTrue(app.navigationBars["Weight Steps"].appears())
         picture("light-13-weight-steps", app)
-        app.navigationBars["Weight Steps"].buttons.firstMatch.tapWhenThere()
+        app.goBack(from: "Weight Steps")
         let avoided = app.buttons["Avoided Exercises"].firstMatch
         app.reveal(avoided)
         avoided.tapWhenThere()
@@ -139,7 +139,7 @@ final class PlanFlowTests: XCTestCase {
         picture("light-14-avoided", app)
         again.tapWhenThere()
         XCTAssertTrue(app.staticTexts["No Avoided Exercises"].appears())
-        app.navigationBars["Avoided Exercises"].buttons.firstMatch.tapWhenThere()
+        app.goBack(from: "Avoided Exercises")
         XCTAssertTrue(steps.appears())
         XCTAssertTrue(avoided.disappears())
 

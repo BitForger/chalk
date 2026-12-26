@@ -16,9 +16,13 @@ final class LiveWorkoutTests: XCTestCase {
         // The deadlift was picked first, so its set comes first.
         let weight = app.textFields.matching(NSPredicate(format: "label BEGINSWITH 'Set 1, Weight'")).firstMatch
         XCTAssertTrue(weight.appears())
-        let deadlift = app.buttons["Barbell Deadlift"].firstMatch
+        let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Options for '")).firstMatch
+        XCTAssertEqual(first.label, "Options for Barbell Deadlift")
+        // On a small screen the squat is below the edge, where the list doesn't have it yet.
         let squat = app.buttons["Barbell Squat"].firstMatch
-        XCTAssertLessThan(deadlift.frame.minY, squat.frame.minY)
+        app.reveal(squat)
+        XCTAssertTrue(squat.exists)
+        app.reveal(weight, looking: .up)
 
         weight.tapWhenThere()
         weight.typeWhenFocused("102.5")
@@ -222,8 +226,7 @@ final class LiveWorkoutTests: XCTestCase {
         let rows = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Plates, '"))
         app.reveal(rows.firstMatch)
         rows.firstMatch.tapWhenThere()
-        let bar = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Bar'")).firstMatch
-        bar.tapWhenThere()
+        barPicker(in: app).tapWhenThere()
         app.buttons["No Bar"].firstMatch.tapWhenThere()
         app.buttons["Done"].firstMatch.tapWhenThere()
 
@@ -232,6 +235,7 @@ final class LiveWorkoutTests: XCTestCase {
         let below = rows.allElementsBoundByIndex.first { $0.frame.minY > bench.frame.minY }
         XCTAssertNotNil(below, "The bench press shows no plates")
         below?.tapWhenThere()
+        let bar = barPicker(in: app)
         XCTAssertTrue(bar.appears())
         XCTAssertTrue(bar.label.contains("45 lb"), bar.label)
     }
@@ -270,6 +274,23 @@ final class LiveWorkoutTests: XCTestCase {
         confirm("Finish Workout", in: app)
         XCTAssertTrue(app.buttons["View Workout"].firstMatch.appears())
         return app
+    }
+
+    /// The choice of bar in the plate calculator, once that is open.
+    @MainActor
+    private func barPicker(in app: XCUIApplication) -> XCUIElement {
+        let calculator = app.navigationBars["Plate Calculator"]
+        calculator.settle()
+        // With the comma, or it also finds the barbell exercises behind the sheet.
+        let bar = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Bar,'")).firstMatch
+        // Below the fold of the half-height sheet on a small screen.
+        if !(bar.exists && bar.isHittable) {
+            // A swipe on the title is too short to always open the sheet all the way.
+            calculator.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+                forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)),
+                withVelocity: .default, thenHoldForDuration: 0.1)
+        }
+        return bar
     }
 
     @MainActor

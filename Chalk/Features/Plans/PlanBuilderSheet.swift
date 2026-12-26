@@ -98,6 +98,7 @@ private struct PlanQuestionsForm: View {
         }
         .navigationTitle(replacing == nil ? Text("Build a Plan") : Text("Change Focus"))
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarStays()
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel", action: cancel)

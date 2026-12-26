@@ -77,14 +77,24 @@ extension XCUIApplication {
         let inBar = tabBars.buttons[name].firstMatch
         if inBar.exists { return inBar }
         let tab = buttons[name].firstMatch
-        for page in ["Next Page", "Previous Page"] where !tab.exists {
+        for page in ["Next Page", "Previous Page"] {
             let turn = buttons[page].firstMatch
-            if turn.exists {
-                turn.tapWhenThere()
-                _ = tab.waitForExistence(timeout: 5)
-            }
+            // An 11-inch iPad also has the tabs of the hidden page, under this button, where a tap turns no page.
+            guard turn.exists, !tab.exists || tab.frame.intersects(turn.frame) else { continue }
+            turn.tapWhenThere()
+            if tab.waitForExistence(timeout: 5) { tab.settle() }
         }
         return tab
+    }
+
+    /// Taps the back button of the screen with this title.
+    @MainActor
+    func goBack(from title: String) {
+        let bar = navigationBars[title]
+        XCTAssertTrue(bar.appears(), "\(title) did not open")
+        // iPhone Duo has it at the side of the screen, and only the other buttons in the bar.
+        let back = buttons["BackButton"].firstMatch
+        (back.exists ? back : bar.buttons.firstMatch).tapWhenThere()
     }
 }
 
@@ -95,6 +105,11 @@ extension XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-in-memory"] + (onboarded ? ["-skip-onboarding"] : []) + arguments
+        if #unavailable(iOS 26) {
+            // On iOS 18 XCTest logs so much from inside the app that the system cuts it off, and XCTest's own
+            // handler for that crashes the app now and then. Without logging it never gets there.
+            app.launchEnvironment["OS_ACTIVITY_MODE"] = "disable"
+        }
         app.launch()
         if !hasInstalled {
             // Installing dismisses a Live Activity left by an earlier run, and iOS starts Chalk to say so.
