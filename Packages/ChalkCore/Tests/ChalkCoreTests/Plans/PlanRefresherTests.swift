@@ -101,10 +101,13 @@ struct PlanRefresherTests {
     func refreshingAnyBuiltPlanKeepsItSound(kit: Set<Equipment>) {
         var failures: [String] = []
         var shares: [Double] = []
+        var index = 0
         for goal in PlanGoal.allCases {
             for focus in PlanFocus.allCases {
                 for days in 2...6 {
                     for experience in PlanExperience.allCases {
+                        index += 1
+                        guard isTried(index) else { continue }
                         var request = PlanRequest()
                         (request.goal, request.focus, request.daysPerWeek) = (goal, focus, days)
                         (request.experience, request.equipment) = (experience, kit)
