@@ -192,14 +192,14 @@ private let hevy = """
     }
 
     @Test func aCustomExerciseThatWouldHideTheNumbersIsNotSuggested() async throws {
-        func wallSit(day: Int, reps: Int, seconds: Int) throws -> ImportedHistory {
-            try history("Date,Workout Name,Exercise Name,Set Order,Weight,Reps,Seconds\n2024-05-0\(day) 10:00:00,A,Wall Sit,1,\(reps),\(reps),\(seconds)")
+        func wallLean(day: Int, reps: Int, seconds: Int) throws -> ImportedHistory {
+            try history("Date,Workout Name,Exercise Name,Set Order,Weight,Reps,Seconds\n2024-05-0\(day) 10:00:00,A,Wall Lean,1,\(reps),\(reps),\(seconds)")
         }
-        #expect(try await store.transfer.add(wallSit(day: 1, reps: 5, seconds: 0)).addedExercises == 1)
-        #expect(try await store.transfer.add(wallSit(day: 2, reps: 0, seconds: 60)).addedExercises == 1)
+        #expect(try await store.transfer.add(wallLean(day: 1, reps: 5, seconds: 0)).addedExercises == 1)
+        #expect(try await store.transfer.add(wallLean(day: 2, reps: 0, seconds: 60)).addedExercises == 1)
         // Now there is one of each kind, and both are found again.
-        #expect(try await store.transfer.add(wallSit(day: 3, reps: 5, seconds: 0)).addedExercises == 0)
-        #expect(try await store.transfer.add(wallSit(day: 4, reps: 0, seconds: 60)).addedExercises == 0)
+        #expect(try await store.transfer.add(wallLean(day: 3, reps: 5, seconds: 0)).addedExercises == 0)
+        #expect(try await store.transfer.add(wallLean(day: 4, reps: 0, seconds: 60)).addedExercises == 0)
         #expect(try store.count(CustomExercise.self) == 2)
     }
 

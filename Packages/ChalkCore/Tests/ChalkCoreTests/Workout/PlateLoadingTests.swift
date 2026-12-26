@@ -9,22 +9,27 @@ private let expected: [PlateLoading: Set<String>] = [
         Axle_Deadlift Chair_Squat Decline_Smith_Press Log_Lift Lunge_Sprint Rickshaw_Deadlift
         Smith_Machine_Behind_the_Back_Shrug Smith_Machine_Bench_Press Smith_Machine_Bent_Over_Row
         Smith_Machine_Calf_Raise Smith_Machine_Close-Grip_Bench_Press Smith_Machine_Decline_Press
-        Smith_Machine_Hang_Power_Clean Smith_Machine_Hip_Raise Smith_Machine_Incline_Bench_Press
+        Smith_Machine_Hang_Power_Clean Smith_Machine_Hip_Raise Smith_Machine_Hip_Thrust
+        Smith_Machine_Incline_Bench_Press
         Smith_Machine_Leg_Press Smith_Machine_One-Arm_Upright_Row Smith_Machine_Overhead_Shoulder_Press
         Smith_Machine_Pistol_Squat Smith_Machine_Reverse_Calf_Raises Smith_Machine_Squat
         Smith_Machine_Stiff-Legged_Deadlift Smith_Machine_Upright_Row Smith_Single-Leg_Split_Squat
         Trap_Bar_Deadlift
         """),
     .sides: ids("""
-        Calf_Press_On_The_Leg_Press_Machine Hack_Squat Leg_Press Leverage_Chest_Press Leverage_Deadlift
+        Belt_Squat Calf_Press_On_The_Leg_Press_Machine Hack_Squat Hip_Thrust_Machine Leg_Press Leverage_Chest_Press Leverage_Deadlift
         Leverage_Decline_Chest_Press Leverage_High_Row Leverage_Incline_Chest_Press Leverage_Iso_Row
         Leverage_Shoulder_Press Leverage_Shrug Lying_Machine_Squat Narrow_Stance_Hack_Squats
-        Narrow_Stance_Leg_Press Reverse_Hyperextension Seated_Calf_Raise
+        Narrow_Stance_Leg_Press Pendulum_Squat Reverse_Hyperextension Seated_Calf_Raise
         """),
     .single: ids("""
         Atlas_Stone_Trainer Backward_Drag Bear_Crawl_Sled_Drags Bent_Over_One-Arm_Long_Bar_Row
-        Bent_Over_Two-Arm_Long_Bar_Row Forward_Drag_with_Press Landmine_180s Landmine_Linear_Jammer
-        Lying_T-Bar_Row One-Arm_Long_Bar_Row Seated_Head_Harness_Neck_Resistance Single-Arm_Linear_Jammer
+        Bent_Over_Two-Arm_Long_Bar_Row Forward_Drag_with_Press Half-Kneeling_Landmine_Press Landmine_180s
+        Landmine_Clean_and_Press Landmine_Hack_Squat Landmine_Lateral_Lunge Landmine_Lateral_Raise
+        Landmine_Linear_Jammer Landmine_Press Landmine_Push_Press Landmine_Reverse_Lunge
+        Landmine_Romanian_Deadlift Landmine_Rotational_Press Landmine_Single-Leg_Romanian_Deadlift
+        Landmine_Split_Squat Landmine_Squat Landmine_Squeeze_Press Landmine_Sumo_Deadlift Landmine_Thruster
+        Lying_T-Bar_Row Meadows_Row One-Arm_Landmine_Press One-Arm_Landmine_Row One-Arm_Long_Bar_Row Seated_Head_Harness_Neck_Resistance Single-Arm_Linear_Jammer
         Sled_Drag_-_Harness Sled_Overhead_Backward_Walk Sled_Overhead_Triceps_Extension Sled_Push
         Sled_Reverse_Flye Sled_Row T-Bar_Row_with_Handle Weighted_Pull_Ups Weighted_Squat Wrist_Roller
         """),

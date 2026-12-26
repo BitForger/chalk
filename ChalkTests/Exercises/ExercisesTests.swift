@@ -25,7 +25,7 @@ import UIKit
         #expect(result.prefix(4).map(\.id) == [.recent, .favorites, .letter("#"), .letter("A")])
         #expect(result[0].entries.map(\.exercise.id) == ["Barbell_Squat", bench])
         #expect(result[1].entries.map(\.exercise.id) == ["Pullups"])
-        #expect(result.dropFirst(2).reduce(0) { $0 + $1.entries.count } == 897)
+        #expect(result.dropFirst(2).reduce(0) { $0 + $1.entries.count } == ExerciseCatalog.bundled.exercises.count)
         let ids = result.flatMap(\.entries).map(\.id)
         #expect(Set(ids).count == ids.count)
     }

@@ -7,8 +7,8 @@ import Testing
     let catalog = ExerciseCatalog.bundled
 
     @Test func loadsEveryExerciseWithUniqueIDs() {
-        #expect(catalog.exercises.count == 897)
-        #expect(Set(catalog.exercises.map(\.id)).count == 897)
+        #expect(catalog.exercises.count == 980)
+        #expect(Set(catalog.exercises.map(\.id)).count == 980)
         #expect(catalog.exercises.allSatisfy { !$0.primaryMuscles.isEmpty })
     }
 
@@ -186,7 +186,7 @@ private final class Recorder: WorkoutObserver {
         #expect(saved.id.hasPrefix("custom."))
         saved.name = "Heavy Sled Push"
         #expect(try library.saveCustom(saved).id == saved.id)
-        #expect(library.all.count == 898)
+        #expect(library.all.count == 981)
         try library.deleteCustom(saved.id)
         #expect(library.definition(for: saved.id) == nil)
     }
