@@ -1,6 +1,6 @@
 import XCTest
 
-final class RoutineEditorTests: XCTestCase {
+final class RoutineEditorTests: ChalkUITestCase {
     /// Looking something up in another app must not cost the user a routine they are putting together.
     /// Several times, because the first switch often went well when this was broken.
     @MainActor
@@ -69,7 +69,8 @@ final class RoutineEditorTests: XCTestCase {
 
         // Nor once discarded.
         startRoutine(named: "Leg Day", in: app)
-        app.buttons["Cancel"].firstMatch.tapWhenThere()
+        // The editor behind the picker has a Cancel button too.
+        app.navigationBars["Add Exercises"].buttons["Cancel"].tapWhenThere()
         XCTAssertTrue(app.navigationBars["Add Exercises"].disappears())
         app.navigationBars["New Routine"].buttons["Cancel"].tapWhenThere()
         app.buttons["Discard Changes"].firstMatch.tapWhenThere()

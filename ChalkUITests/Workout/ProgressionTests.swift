@@ -1,6 +1,6 @@
 import XCTest
 
-final class ProgressionTests: XCTestCase {
+final class ProgressionTests: ChalkUITestCase {
     @MainActor
     func testPlanAdviceAndSteadiness() {
         let app = journey()

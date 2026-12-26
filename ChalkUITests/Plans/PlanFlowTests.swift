@@ -1,6 +1,6 @@
 import XCTest
 
-final class PlanFlowTests: XCTestCase {
+final class PlanFlowTests: ChalkUITestCase {
     @MainActor
     func testPlanFlow() {
         walkThrough()

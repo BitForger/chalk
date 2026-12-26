@@ -41,4 +41,5 @@ Folders are synchronized with Xcode: adding a file never needs a project file ch
 - Core tests: `cd Packages/ChalkCore && swift test`
 - Everything: `xcodebuild test -project Chalk.xcodeproj -scheme Chalk -destination 'id=<simulator>'`
 - Debug launch arguments: `-sample-data` (fills an empty store), `-in-memory` (saves nothing), `-skip-onboarding`.
+- Tests must not use Live Activities or animations: `launchChalk` passes `-ui-testing`, and `AppModel` leaves the Live Activity off unless asked. Try changes to tests on a newly created simulator, which is what Xcode Cloud uses.
 - Previews: `#Preview(traits: .sampleData)`.

@@ -1,6 +1,6 @@
 import XCTest
 
-final class HomeTests: XCTestCase {
+final class HomeTests: ChalkUITestCase {
     @MainActor
     func testPinnedExerciseOpensItsProgress() {
         let app = launchChalk(["-sample-data"])

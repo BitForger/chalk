@@ -1,6 +1,6 @@
 import XCTest
 
-final class ExerciseFigureTests: XCTestCase {
+final class ExerciseFigureTests: ChalkUITestCase {
     @MainActor
     func testTheFigureShowsAndPauses() {
         let app = launchChalk([])

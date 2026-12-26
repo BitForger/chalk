@@ -1,6 +1,6 @@
 import XCTest
 
-final class OnboardingTests: XCTestCase {
+final class OnboardingTests: ChalkUITestCase {
     @MainActor
     func testFirstLaunchLeadsToTheApp() {
         let app = launchChalk([], onboarded: false)

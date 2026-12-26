@@ -3,8 +3,8 @@ import XCTest
 /// Long, because it only costs time when something is wrong. Xcode Cloud can be many times slower than a Mac.
 private let patience: TimeInterval = 30
 
-/// The first launch of a run also installs the app.
-@MainActor private var hasInstalled = false
+/// iOS asks about notifications only once.
+@MainActor private var hasBeenAsked = false
 
 extension XCUIElement {
     /// Whether the element is there, now or soon. Quicker than `waitForExistence`, which always takes a second.
@@ -104,45 +104,27 @@ extension XCTestCase {
     func launchChalk(_ arguments: [String], onboarded: Bool = true) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-in-memory"] + (onboarded ? ["-skip-onboarding"] : []) + arguments
+        // Before every step XCTest waits for UIKit to say its animations have ended. Now and then it never does,
+        // and then each step takes a minute until the test runs out of time. It also taps screens still coming in.
+        app.launchArguments = ["-in-memory", "-ui-testing"] + (onboarded ? ["-skip-onboarding"] : []) + arguments
         if #unavailable(iOS 26) {
             // On iOS 18 XCTest logs so much from inside the app that the system cuts it off, and XCTest's own
             // handler for that crashes the app now and then. Without logging it never gets there.
             app.launchEnvironment["OS_ACTIVITY_MODE"] = "disable"
         }
         app.launch()
-        if !hasInstalled {
-            // Installing dismisses a Live Activity left by an earlier run, and iOS starts Chalk to say so.
-            // That start can win against this one, and it has none of the arguments.
-            hasInstalled = true
-            app.launch()
-            XCTestObservationCenter.shared.addTestObserver(LiveActivityCleaner.shared)
-        }
         return app
     }
 
     /// Answers the question about notifications, which the first rest on a new simulator brings up.
+    /// Looks for it once per run, because being sure that it is not there takes time.
     @MainActor
     func allowNotifications() {
+        guard !hasBeenAsked else { return }
+        hasBeenAsked = true
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
-        guard allow.waitForExistence(timeout: 5) else { return }
+        guard allow.waitForExistence(timeout: 10) else { return }
         allow.tap()
         XCTAssertTrue(allow.disappears())
-    }
-}
-
-/// Ends the Live Activity of the last workout, so that the next run does not meet it when it installs the app.
-private final class LiveActivityCleaner: NSObject, XCTestObservation {
-    @MainActor static let shared = LiveActivityCleaner()
-
-    func testBundleDidFinish(_ testBundle: Bundle) {
-        MainActor.assumeIsolated {
-            // Chalk ends activities that belong to no workout when it starts.
-            let app = XCUIApplication()
-            app.launchArguments = ["-in-memory", "-skip-onboarding"]
-            app.launch()
-            sleep(3)
-            app.terminate()
-        }
     }
 }
