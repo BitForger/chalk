@@ -433,6 +433,12 @@
     "Already in Chalk and unchanged: %@." : {
 
     },
+    "Also Called" : {
+
+    },
+    "Also called %@" : {
+
+    },
     "Answer the questions again for a new set of workouts." : {
 
     },

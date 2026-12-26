@@ -26,6 +26,7 @@ public struct ExerciseCatalog: Sendable {
     private struct Entry: Decodable {
         let id: String
         let name: String
+        let alternateNames: [String]?
         let force: String?
         let equipment: Equipment?
         let plates: ExerciseDefinition.CatalogPlates?
@@ -45,6 +46,7 @@ public struct ExerciseCatalog: Sendable {
                 id: id, name: name, primaryMuscles: primaryMuscles, secondaryMuscles: secondaryMuscles,
                 equipment: equipment ?? .other, tracking: tracking, instructions: instructions
             )
+            definition.alternateNames = alternateNames ?? []
             definition.catalogPlates = plates
             return definition
         }

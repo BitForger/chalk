@@ -60,6 +60,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Ab Wheel Rollout"
+  ],
   "category": "strength",
   "equipment": "other",
   "force": "pull",
@@ -81,6 +84,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Inner Thigh Foam Rolling"
+  ],
   "category": "stretching",
   "equipment": "foam roll",
   "force": "static",
@@ -141,6 +147,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Bicycle Crunch"
+  ],
   "category": "strength",
   "equipment": "body only",
   "force": "pull",
@@ -205,6 +214,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Heel Touches"
+  ],
   "category": "strength",
   "equipment": "body only",
   "force": "pull",
@@ -2264,6 +2276,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Jumping Lunge"
+  ],
   "category": "plyometrics",
   "equipment": "body only",
   "force": "push",
@@ -2303,6 +2318,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Figure-Four Stretch"
+  ],
   "category": "stretching",
   "equipment": "body only",
   "force": "static",
@@ -2321,6 +2339,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Shin Self-Massage"
+  ],
   "category": "stretching",
   "equipment": "other",
   "force": "static",
@@ -2573,6 +2594,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Backward Sled Drag"
+  ],
   "category": "strongman",
   "equipment": "other",
   "force": "pull",
@@ -2637,6 +2661,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Stability Ball Hamstring Curl"
+  ],
   "category": "strength",
   "equipment": "exercise ball",
   "force": "pull",
@@ -2830,6 +2857,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Flat Bench Press"
+  ],
   "category": "strength",
   "equipment": "barbell",
   "force": "push",
@@ -2894,6 +2924,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Conventional Deadlift"
+  ],
   "category": "strength",
   "equipment": "barbell",
   "force": "pull",
@@ -3281,6 +3314,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Back Squat"
+  ],
   "category": "strength",
   "equipment": "barbell",
   "force": "push",
@@ -3381,6 +3417,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Battle Ropes"
+  ],
   "category": "strength",
   "equipment": "other",
   "force": "push",
@@ -3630,6 +3669,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Bent-Over Cable Rear Delt Fly"
+  ],
   "category": "strength",
   "equipment": "cable",
   "force": "pull",
@@ -3681,6 +3723,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Two-Arm Landmine Row"
+  ],
   "category": "strength",
   "equipment": "barbell",
   "force": "pull",
@@ -3846,6 +3891,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Cycling"
+  ],
   "category": "cardio",
   "equipment": "other",
   "force": "push",
@@ -3866,6 +3914,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Exercise Bike"
+  ],
   "category": "cardio",
   "equipment": "machine",
   "force": "push",
@@ -3911,6 +3962,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Bodyweight Triceps Extension"
+  ],
   "category": "strength",
   "equipment": "body only",
   "force": "push",
@@ -3998,6 +4052,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Air Squat"
+  ],
   "category": "strength",
   "equipment": "body only",
   "force": "push",
@@ -4233,6 +4290,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Upper Arm Foam Rolling"
+  ],
   "category": "stretching",
   "equipment": "foam roll",
   "force": "static",
@@ -4318,6 +4378,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Glute Bridge"
+  ],
   "category": "strength",
   "equipment": "body only",
   "force": "push",
@@ -4358,6 +4421,10 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Pec Deck",
+   "Machine Chest Fly"
+  ],
   "category": "strength",
   "equipment": "machine",
   "force": "pull",
@@ -4400,6 +4467,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Cable Fly"
+  ],
   "category": "strength",
   "equipment": "cable",
   "force": "push",
@@ -4907,6 +4977,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Leg Press Calf Raise"
+  ],
   "category": "strength",
   "equipment": "plate-loaded machine",
   "force": "push",
@@ -5022,6 +5095,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Calf Foam Rolling"
+  ],
   "category": "stretching",
   "equipment": "foam roll",
   "force": "static",
@@ -6828,6 +6904,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Dumbbell Hammer Press"
+  ],
   "category": "strength",
   "equipment": "dumbbell",
   "force": "push",
@@ -6940,6 +7019,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Chest-Supported Dumbbell Row"
+  ],
   "category": "strength",
   "equipment": "dumbbell",
   "force": "pull",
@@ -7202,6 +7284,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Dumbbell Reverse Lunge"
+  ],
   "category": "strength",
   "equipment": "dumbbell",
   "force": "push",
@@ -7536,6 +7621,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Deficit Reverse Lunge"
+  ],
   "category": "strength",
   "equipment": "barbell",
   "force": "push",
@@ -7583,6 +7671,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Cross Trainer"
+  ],
   "category": "cardio",
   "equipment": "machine",
   "force": "push",
@@ -7664,6 +7755,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Side-Lying Dumbbell External Rotation"
+  ],
   "category": "strength",
   "equipment": "dumbbell",
   "force": "pull",
@@ -7744,6 +7838,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "EZ-Bar Lying Triceps Extension"
+  ],
   "category": "strength",
   "equipment": "e-z curl bar",
   "force": "push",
@@ -7783,6 +7880,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Assault Bike"
+  ],
   "category": "cardio",
   "equipment": "machine",
   "force": "push",
@@ -7806,6 +7906,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Farmers Carry"
+  ],
   "category": "strongman",
   "equipment": "other",
   "force": "static",
@@ -7956,6 +8059,10 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Nordic Curl",
+   "Nordic Hamstring Curl"
+  ],
   "category": "strength",
   "equipment": "body only",
   "force": "pull",
@@ -8043,6 +8150,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Foot Self-Massage"
+  ],
   "category": "stretching",
   "equipment": "other",
   "force": "static",
@@ -8109,6 +8219,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Bodyweight Jump Squat"
+  ],
   "category": "strength",
   "equipment": "body only",
   "force": "push",
@@ -8227,6 +8340,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Box Jump"
+  ],
   "category": "plyometrics",
   "equipment": "other",
   "force": "push",
@@ -8337,6 +8453,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Front Leg Swings"
+  ],
   "category": "stretching",
   "equipment": "body only",
   "force": "pull",
@@ -8420,6 +8539,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Double Kettlebell Front Squat"
+  ],
   "category": "strength",
   "equipment": "kettlebells",
   "force": "push",
@@ -8526,6 +8648,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Donkey Kick"
+  ],
   "category": "strength",
   "equipment": "body only",
   "force": "push",
@@ -8718,6 +8843,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Neutral-Grip Incline Dumbbell Press"
+  ],
   "category": "strength",
   "equipment": "dumbbell",
   "force": "push",
@@ -8761,6 +8889,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Hamstring Foam Rolling"
+  ],
   "category": "stretching",
   "equipment": "foam roll",
   "force": "static",
@@ -9124,6 +9255,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Banded Glute Kickback"
+  ],
   "category": "strength",
   "equipment": "bands",
   "force": "push",
@@ -9164,6 +9298,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Banded Glute Bridge"
+  ],
   "category": "powerlifting",
   "equipment": "bands",
   "force": "push",
@@ -9299,6 +9436,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "IT Band Foam Rolling"
+  ],
   "category": "stretching",
   "equipment": "foam roll",
   "force": "static",
@@ -9317,6 +9457,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Walkout"
+  ],
   "category": "stretching",
   "equipment": "body only",
   "force": "push",
@@ -9519,6 +9662,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Incline Dumbbell Bench Press"
+  ],
   "category": "strength",
   "equipment": "dumbbell",
   "force": "push",
@@ -9774,6 +9920,10 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Bodyweight Row",
+   "Australian Pull-Up"
+  ],
   "category": "strength",
   "equipment": "other",
   "force": "pull",
@@ -9960,6 +10110,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "V-Up"
+  ],
   "category": "strength",
   "equipment": "body only",
   "force": "pull",
@@ -10302,6 +10455,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Kettlebell Single-Leg Romanian Deadlift"
+  ],
   "category": "strength",
   "equipment": "kettlebells",
   "force": "pull",
@@ -10681,6 +10837,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Captain's Chair Leg Raise"
+  ],
   "category": "strength",
   "equipment": "other",
   "force": "pull",
@@ -10806,6 +10965,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Kneeling Hip Flexor Stretch"
+  ],
   "category": "stretching",
   "equipment": "body only",
   "force": "static",
@@ -10892,6 +11054,10 @@
   ]
  },
  {
+  "alternateNames": [
+   "Landmine Rotation",
+   "Landmine Twist"
+  ],
   "category": "strength",
   "equipment": "barbell",
   "force": "pull",
@@ -10917,6 +11083,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Landmine Squat to Press"
+  ],
   "category": "strength",
   "equipment": "barbell",
   "force": "push",
@@ -11041,6 +11210,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Lat Foam Rolling"
+  ],
   "category": "stretching",
   "equipment": "foam roll",
   "force": "static",
@@ -11058,6 +11230,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Quad Extension"
+  ],
   "category": "strength",
   "equipment": "machine",
   "force": "push",
@@ -11181,6 +11356,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Plate-Loaded Chest Press"
+  ],
   "category": "strength",
   "equipment": "plate-loaded machine",
   "force": "push",
@@ -11203,6 +11381,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Plate-Loaded Deadlift"
+  ],
   "category": "strength",
   "equipment": "plate-loaded machine",
   "force": "pull",
@@ -11223,6 +11404,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Plate-Loaded Decline Press"
+  ],
   "category": "strength",
   "equipment": "plate-loaded machine",
   "force": "push",
@@ -11244,6 +11428,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Plate-Loaded High Row"
+  ],
   "category": "strength",
   "equipment": "plate-loaded machine",
   "force": "pull",
@@ -11265,6 +11452,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Plate-Loaded Incline Press"
+  ],
   "category": "strength",
   "equipment": "plate-loaded machine",
   "force": "push",
@@ -11286,6 +11476,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Plate-Loaded Row"
+  ],
   "category": "strength",
   "equipment": "plate-loaded machine",
   "force": "pull",
@@ -11307,6 +11500,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Plate-Loaded Shoulder Press"
+  ],
   "category": "strength",
   "equipment": "plate-loaded machine",
   "force": "push",
@@ -11327,6 +11523,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Plate-Loaded Shrug"
+  ],
   "category": "strength",
   "equipment": "plate-loaded machine",
   "force": "pull",
@@ -11486,6 +11685,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Low-to-High Cable Fly"
+  ],
   "category": "strength",
   "equipment": "cable",
   "force": "push",
@@ -11569,6 +11771,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Lower Back Foam Rolling"
+  ],
   "category": "stretching",
   "equipment": "foam roll",
   "force": "static",
@@ -11673,6 +11878,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Seal Row"
+  ],
   "category": "strength",
   "equipment": "barbell",
   "force": "pull",
@@ -11777,6 +11985,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Dumbbell Skull Crusher"
+  ],
   "category": "strength",
   "equipment": "dumbbell",
   "force": "push",
@@ -11897,6 +12108,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Lying Hamstring Curl"
+  ],
   "category": "strength",
   "equipment": "machine",
   "force": "pull",
@@ -12020,6 +12234,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Chest-Supported T-Bar Row"
+  ],
   "category": "strength",
   "equipment": "plate-loaded machine",
   "force": "pull",
@@ -12045,6 +12262,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Skull Crusher"
+  ],
   "category": "strength",
   "equipment": "e-z curl bar",
   "force": "push",
@@ -12065,6 +12285,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Machine Chest Press"
+  ],
   "category": "strength",
   "equipment": "machine",
   "force": "push",
@@ -12129,6 +12352,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Machine Overhead Press"
+  ],
   "category": "strength",
   "equipment": "machine",
   "force": "push",
@@ -12509,6 +12735,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Guillotine Press"
+  ],
   "category": "strength",
   "equipment": "barbell",
   "force": "push",
@@ -12532,6 +12761,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Neck Self-Massage"
+  ],
   "category": "stretching",
   "equipment": "other",
   "force": "static",
@@ -12890,6 +13122,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Barbell Bulgarian Split Squat"
+  ],
   "category": "strength",
   "equipment": "barbell",
   "force": "push",
@@ -13270,6 +13505,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "One-Arm T-Bar Row"
+  ],
   "category": "strength",
   "equipment": "barbell",
   "force": "pull",
@@ -13413,6 +13651,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Cable Glute Kickback"
+  ],
   "category": "strength",
   "equipment": "cable",
   "force": "push",
@@ -13523,6 +13764,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Medicine Ball Slam"
+  ],
   "category": "plyometrics",
   "equipment": "medicine ball",
   "force": "pull",
@@ -13811,6 +14055,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Outer Calf Foam Rolling"
+  ],
   "category": "stretching",
   "equipment": "foam roll",
   "force": "static",
@@ -13828,6 +14075,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Stability Ball Glute Bridge"
+  ],
   "category": "strength",
   "equipment": "exercise ball",
   "force": "push",
@@ -13875,6 +14125,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Glute Foam Rolling"
+  ],
   "category": "stretching",
   "equipment": "foam roll",
   "force": "static",
@@ -13929,6 +14182,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Plate Russian Twist"
+  ],
   "category": "strength",
   "equipment": "other",
   "force": "pull",
@@ -13949,6 +14205,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Sliding Leg Curl"
+  ],
   "category": "strength",
   "equipment": "other",
   "force": "pull",
@@ -13970,6 +14229,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Dumbbell Sumo Squat"
+  ],
   "category": "strength",
   "equipment": "dumbbell",
   "force": "push",
@@ -14365,6 +14627,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Cable Pull-Through"
+  ],
   "category": "strength",
   "equipment": "cable",
   "force": "pull",
@@ -14452,6 +14717,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "T Push-Up"
+  ],
   "category": "strength",
   "equipment": "body only",
   "force": "push",
@@ -14499,6 +14767,10 @@
   ]
  },
  {
+  "alternateNames": [
+   "Close-Grip Push-Up",
+   "Diamond Push-Up"
+  ],
   "category": "strength",
   "equipment": "body only",
   "force": "push",
@@ -14521,6 +14793,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Feet-Elevated Push-Up"
+  ],
   "category": "strength",
   "equipment": "body only",
   "force": "push",
@@ -14567,6 +14842,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Press-Up"
+  ],
   "category": "strength",
   "equipment": "body only",
   "force": "push",
@@ -14647,6 +14925,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Quad Foam Rolling"
+  ],
   "category": "stretching",
   "equipment": "foam roll",
   "force": "static",
@@ -15033,6 +15314,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Chest-Supported Rear Delt Fly"
+  ],
   "category": "strength",
   "equipment": "dumbbell",
   "force": "pull",
@@ -15076,6 +15360,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Underhand Barbell Row"
+  ],
   "category": "strength",
   "equipment": "barbell",
   "force": "pull",
@@ -15120,6 +15407,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Reverse Hyper"
+  ],
   "category": "strength",
   "equipment": "plate-loaded machine",
   "force": "pull",
@@ -15167,6 +15457,10 @@
   ]
  },
  {
+  "alternateNames": [
+   "Reverse Pec Deck",
+   "Machine Rear Delt Fly"
+  ],
   "category": "strength",
   "equipment": "machine",
   "force": "pull",
@@ -15231,6 +15525,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Upper Back Foam Rolling"
+  ],
   "category": "stretching",
   "equipment": "foam roll",
   "force": "static",
@@ -15250,6 +15547,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Frame Carry"
+  ],
   "category": "strongman",
   "equipment": "other",
   "force": "static",
@@ -15275,6 +15575,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Frame Deadlift"
+  ],
   "category": "strongman",
   "equipment": "other",
   "force": "pull",
@@ -15483,6 +15786,10 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Jump Rope",
+   "Skipping Rope"
+  ],
   "category": "cardio",
   "equipment": "other",
   "force": "push",
@@ -15565,6 +15872,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Rowing Machine"
+  ],
   "category": "cardio",
   "equipment": "machine",
   "force": "pull",
@@ -15728,6 +16038,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Scap Pull-Up"
+  ],
   "category": "strength",
   "equipment": "body only",
   "force": "pull",
@@ -15810,6 +16123,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Seated Overhead Press"
+  ],
   "category": "strength",
   "equipment": "barbell",
   "force": "push",
@@ -15875,6 +16191,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Seated Dumbbell Rear Delt Fly"
+  ],
   "category": "strength",
   "equipment": "dumbbell",
   "force": "pull",
@@ -16131,6 +16450,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Seated Dumbbell Shoulder Press"
+  ],
   "category": "strength",
   "equipment": "dumbbell",
   "force": "push",
@@ -16314,6 +16636,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Seated Hamstring Curl"
+  ],
   "category": "strength",
   "equipment": "machine",
   "force": "pull",
@@ -16520,6 +16845,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Seated Overhead Dumbbell Triceps Extension"
+  ],
   "category": "strength",
   "equipment": "dumbbell",
   "force": "push",
@@ -16724,6 +17052,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Side Plank"
+  ],
   "category": "strength",
   "equipment": "body only",
   "force": "static",
@@ -16782,6 +17113,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Dumbbell Lateral Raise"
+  ],
   "category": "strength",
   "equipment": "dumbbell",
   "force": "push",
@@ -16824,6 +17158,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Side Leg Swings"
+  ],
   "category": "stretching",
   "equipment": "body only",
   "force": "pull",
@@ -17093,6 +17430,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "One-Arm Landmine Jammer Press"
+  ],
   "category": "strength",
   "equipment": "barbell",
   "force": "push",
@@ -17401,6 +17741,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Prowler Push"
+  ],
   "category": "strongman",
   "equipment": "other",
   "force": "push",
@@ -17923,6 +18266,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Smith Machine Bulgarian Split Squat"
+  ],
   "category": "strength",
   "equipment": "machine",
   "force": "push",
@@ -18315,6 +18661,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Jumping Split Squat"
+  ],
   "category": "plyometrics",
   "equipment": "body only",
   "force": "push",
@@ -18370,6 +18719,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Dumbbell Bulgarian Split Squat"
+  ],
   "category": "strength",
   "equipment": "dumbbell",
   "force": "push",
@@ -18541,6 +18893,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Stair Climber"
+  ],
   "category": "cardio",
   "equipment": "machine",
   "force": "push",
@@ -18605,6 +18960,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Behind-the-Neck Press"
+  ],
   "category": "strength",
   "equipment": "barbell",
   "force": "push",
@@ -18754,6 +19112,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Low-to-High Cable Wood Chop"
+  ],
   "category": "strength",
   "equipment": "cable",
   "force": "pull",
@@ -18779,6 +19140,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "High-to-Low Cable Wood Chop"
+  ],
   "category": "strength",
   "equipment": "cable",
   "force": "pull",
@@ -18864,6 +19228,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Standing Dumbbell Shoulder Press"
+  ],
   "category": "strength",
   "equipment": "dumbbell",
   "force": "push",
@@ -18925,6 +19292,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Overhead Dumbbell Triceps Extension"
+  ],
   "category": "strength",
   "equipment": "dumbbell",
   "force": "push",
@@ -19122,6 +19492,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Standing Hamstring Curl"
+  ],
   "category": "strength",
   "equipment": "machine",
   "force": "pull",
@@ -19165,6 +19538,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Cable Lateral Raise"
+  ],
   "category": "strength",
   "equipment": "cable",
   "force": "push",
@@ -19211,6 +19587,10 @@
   ]
  },
  {
+  "alternateNames": [
+   "Overhead Press",
+   "OHP"
+  ],
   "category": "strength",
   "equipment": "barbell",
   "force": "push",
@@ -19321,6 +19701,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Barbell French Press"
+  ],
   "category": "strength",
   "equipment": "barbell",
   "force": "push",
@@ -19613,6 +19996,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Straight-Leg Deadlift"
+  ],
   "category": "strength",
   "equipment": "barbell",
   "force": "pull",
@@ -19636,6 +20022,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Dumbbell Straight-Leg Deadlift"
+  ],
   "category": "strength",
   "equipment": "dumbbell",
   "force": "pull",
@@ -19963,6 +20352,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "TRX Fallout"
+  ],
   "category": "strength",
   "equipment": "other",
   "force": "pull",
@@ -19987,6 +20379,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "TRX Push-Up"
+  ],
   "category": "strength",
   "equipment": "other",
   "force": "push",
@@ -20028,6 +20423,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "TRX Row"
+  ],
   "category": "strength",
   "equipment": "other",
   "force": "pull",
@@ -20049,6 +20447,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "TRX Bulgarian Split Squat"
+  ],
   "category": "strength",
   "equipment": "other",
   "force": "push",
@@ -20074,6 +20475,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Plate Squeeze Press"
+  ],
   "category": "strength",
   "equipment": "other",
   "force": "push",
@@ -20163,6 +20567,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Front Crawl"
+  ],
   "category": "cardio",
   "equipment": "other",
   "force": "pull",
@@ -20185,6 +20592,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Landmine T-Bar Row"
+  ],
   "category": "strength",
   "equipment": "barbell",
   "force": "pull",
@@ -20252,6 +20662,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Hip Abduction Machine"
+  ],
   "category": "strength",
   "equipment": "machine",
   "force": "push",
@@ -20273,6 +20686,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Hip Adduction Machine"
+  ],
   "category": "strength",
   "equipment": "machine",
   "force": "pull",
@@ -20382,6 +20798,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Hex Bar Deadlift"
+  ],
   "category": "strength",
   "equipment": "other",
   "force": "pull",
@@ -20461,6 +20880,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Triceps Pressdown"
+  ],
   "category": "strength",
   "equipment": "cable",
   "force": "push",
@@ -20481,6 +20903,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Rope Pressdown"
+  ],
   "category": "strength",
   "equipment": "cable",
   "force": "push",
@@ -20623,6 +21048,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Double Kettlebell Overhead Press"
+  ],
   "category": "strength",
   "equipment": "kettlebells",
   "force": "push",
@@ -20662,6 +21090,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Reverse-Grip Lat Pulldown"
+  ],
   "category": "strength",
   "equipment": "cable",
   "force": "pull",
@@ -20808,6 +21239,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Close-Grip Lat Pulldown"
+  ],
   "category": "strength",
   "equipment": "cable",
   "force": "pull",
@@ -20857,6 +21291,9 @@
   ]
  },
  {
+  "alternateNames": [
+   "Dumbbell Swing"
+  ],
   "category": "plyometrics",
   "equipment": "dumbbell",
   "force": "pull",
@@ -21101,6 +21538,9 @@
   "secondaryMuscles": []
  },
  {
+  "alternateNames": [
+   "Weight Belt Squat"
+  ],
   "category": "strength",
   "equipment": "other",
   "force": "push",

@@ -36,6 +36,13 @@ extension [Muscle] {
 }
 
 extension ExerciseDefinition {
+    var alternateNameList: String { alternateNames.formatted(.list(type: .and, width: .narrow)) }
+
+    /// `nil` when it has no other names.
+    var alsoCalled: String? {
+        alternateNames.isEmpty ? nil : String(localized: "Also called \(alternateNameList)")
+    }
+
     /// Instructions one step at a time. Custom exercises store theirs as a single text with line breaks.
     var steps: [String] {
         instructions

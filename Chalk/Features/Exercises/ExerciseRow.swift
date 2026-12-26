@@ -1,7 +1,7 @@
 import ChalkCore
 import SwiftUI
 
-/// Name, main muscle and equipment. Used by the tab, the picker and the hidden list.
+/// Names, main muscle and equipment. Used by the tab, the picker and the hidden list.
 struct ExerciseRow: View {
     let exercise: ExerciseDefinition
     let isFavorite: Bool
@@ -21,6 +21,11 @@ struct ExerciseRow: View {
             VStack(alignment: .leading) {
                 Text(exercise.name)
                     .foregroundStyle(Color.primary)
+                if let alsoCalled = exercise.alsoCalled {
+                    Text(alsoCalled)
+                        .font(.footnote)
+                        .foregroundStyle(Color.secondary)
+                }
                 Text(details)
                     .font(.subheadline)
                     .foregroundStyle(Color.secondary)

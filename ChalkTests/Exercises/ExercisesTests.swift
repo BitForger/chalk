@@ -56,15 +56,32 @@ import UIKit
     }
 
     @Test func hyphenatedWordStaysTogether() {
-        let names = sections(.init(query: "t-bar")).flatMap(\.entries).map(\.exercise.name)
-        #expect(names.contains("Lying T-Bar Row"))
-        #expect(names.allSatisfy { $0.localizedStandardContains("t-bar") })
+        let found = sections(.init(query: "t-bar")).flatMap(\.entries).map(\.exercise)
+        #expect(found.contains { $0.name == "Lying T-Bar Row" })
+        #expect(found.allSatisfy { $0.allNames.contains { $0.localizedStandardContains("t-bar") } })
     }
 
     @Test func leadingMatchesIgnoreHyphens() throws {
         let names = try #require(sections(.init(query: "push up")).first).entries.map(\.exercise.name)
         let leading = try #require(names.firstIndex(of: "Push-Up Wide"))
         #expect(leading < (try #require(names.firstIndex(of: "Clock Push-Up"))))
+    }
+
+    @Test(arguments: ["nordic curl", "nordic hamstring"])
+    func alternateNamesAreFound(query: String) {
+        #expect(sections(.init(query: query)).flatMap(\.entries).contains { $0.exercise.id == "Floor_Glute-Ham_Raise" })
+    }
+
+    @Test func namesAreNotMixed() {
+        let found = sections(.init(query: "nordic raise")).flatMap(\.entries)
+        #expect(!found.contains { $0.exercise.id == "Floor_Glute-Ham_Raise" })
+    }
+
+    @Test(arguments: ["side plank", "side-plank"])
+    func alternateNamesCanLead(query: String) throws {
+        let names = try #require(sections(.init(query: query)).first).entries.map(\.exercise.name)
+        let leading = try #require(names.firstIndex(of: "Side Bridge"))
+        #expect(leading < (try #require(names.firstIndex(of: "Push Up to Side Plank"))))
     }
 
     @Test func loneHyphenIsNotASearch() {

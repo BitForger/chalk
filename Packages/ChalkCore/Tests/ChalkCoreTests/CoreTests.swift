@@ -19,6 +19,16 @@ import Testing
     func picksTrackingStyle(id: String, expected: TrackingStyle) throws {
         #expect(try #require(catalog[id]).tracking == expected)
     }
+
+    @Test func alternateNamesAreFilledInAndDiffer() {
+        let named = catalog.exercises.filter { !$0.alternateNames.isEmpty }
+        #expect(!named.isEmpty)
+        for exercise in named {
+            let names = exercise.allNames.map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+            #expect(!names.contains(""), "\(exercise.id)")
+            #expect(Set(names).count == names.count, "\(exercise.id)")
+        }
+    }
 }
 
 @Suite struct UnitTests {
@@ -171,6 +181,11 @@ private final class Recorder: WorkoutObserver {
     @Test func searchMatchesWordsInAnyOrder() {
         #expect(library.search("press bench").contains { $0.id == "Barbell_Bench_Press_-_Medium_Grip" })
         #expect(library.search("squat", muscle: .biceps).isEmpty)
+    }
+
+    @Test func searchFindsAlternateNamesWithoutMixingNames() {
+        #expect(library.search("curl nordic").contains { $0.id == "Floor_Glute-Ham_Raise" })
+        #expect(!library.search("nordic raise").contains { $0.id == "Floor_Glute-Ham_Raise" })
     }
 
     @Test func hiddenExercisesLeaveSearchButStayResolvable() throws {

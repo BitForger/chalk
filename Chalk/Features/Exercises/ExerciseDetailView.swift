@@ -42,6 +42,9 @@ private struct ExerciseDetailContent: View {
                     .font(.title2)
                     .bold()
                     .accessibilityAddTraits(.isHeader)
+                if !exercise.alternateNames.isEmpty {
+                    LabeledContent("Also Called", value: exercise.alternateNameList)
+                }
                 if !exercise.primaryMuscles.isEmpty {
                     LabeledContent("Primary Muscles", value: exercise.primaryMuscles.muscleNames)
                 }

@@ -53,7 +53,8 @@ struct ExerciseSection: Identifiable, Equatable {
             + letters.map { ExerciseSection(.letter($0), groups[$0] ?? []) }
     }
 
-    /// Exercises the user already uses come first, then names that begin with the search text, then the rest by name.
+    /// Exercises the user already uses come first, then those with a name that begins with the search text,
+    /// then the rest by name.
     private static func ranked(
         _ matches: [ExerciseDefinition], for filter: ExerciseFilter, in library: ExerciseLibrary, recentIDs: [String]
     ) -> [ExerciseDefinition] {
@@ -63,7 +64,7 @@ struct ExerciseSection: Identifiable, Equatable {
         for exercise in matches {
             if recent.contains(exercise.id) || library.isFavorite(exercise.id) {
                 known.append(exercise)
-            } else if search.isPrefix(of: exercise.name) {
+            } else if exercise.allNames.contains(where: search.isPrefix) {
                 leading.append(exercise)
             } else {
                 rest.append(exercise)

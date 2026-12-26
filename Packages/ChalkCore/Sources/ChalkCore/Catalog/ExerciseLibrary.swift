@@ -52,7 +52,7 @@ public final class ExerciseLibrary {
             ?? ExerciseDefinition(id: logged.exerciseID, name: logged.exerciseName, isCustom: true)
     }
 
-    /// Visible exercises matching every word of `query`, in any order, and the given filters.
+    /// Visible exercises with a name matching every word of `query`, in any order, and the given filters.
     public func search(
         _ query: String, muscle: Muscle? = nil, equipment: Equipment? = nil, favoritesOnly: Bool = false
     ) -> [ExerciseDefinition] {
@@ -61,7 +61,7 @@ public final class ExerciseLibrary {
             (muscle.map(exercise.primaryMuscles.contains) ?? true)
                 && (equipment.map { $0 == exercise.equipment } ?? true)
                 && (!favoritesOnly || isFavorite(exercise.id))
-                && words.allSatisfy { exercise.name.localizedStandardContains($0) }
+                && exercise.allNames.contains { name in words.allSatisfy { name.localizedStandardContains($0) } }
         }
     }
 
