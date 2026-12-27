@@ -12,8 +12,9 @@ final class PlanFlowTests: ChalkUITestCase {
         let app = launchChalk(["-sample-data"])
         let build = app.buttons["Build a Plan"].firstMatch
         build.tapWhenThere()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Workout Length'")).firstMatch.tapWhenThere()
-        app.buttons["30 minutes"].firstMatch.tapWhenThere()
+        let short = app.buttons["30 minutes"].firstMatch
+        short.tapWhenThere()
+        XCTAssertTrue(short.becomesSelected())
         app.buttons["Show Plan"].firstMatch.tapWhenThere()
 
         let shortfall = app.descendants(matching: .any)
@@ -46,11 +47,11 @@ final class PlanFlowTests: ChalkUITestCase {
 
         XCTAssertTrue(app.navigationBars["Build a Plan"].appears())
         picture("light-02-questions", app)
-        let days = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Days per Week'")).firstMatch
+        let days = app.buttons["4 days"].firstMatch
         app.reveal(days)
         days.tapWhenThere()
-        app.buttons["4 days"].firstMatch.tapWhenThere()
-        let equipment = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Equipment'")).firstMatch
+        XCTAssertTrue(days.becomesSelected())
+        let equipment = app.buttons["Pick Your Own…"].firstMatch
         app.reveal(equipment)
         equipment.tapWhenThere()
         XCTAssertTrue(app.navigationBars["Equipment"].appears())
@@ -75,7 +76,7 @@ final class PlanFlowTests: ChalkUITestCase {
         let startFirst = app.buttons["Start Upper A"].firstMatch
         XCTAssertTrue(startFirst.appears())
         app.reveal(startFirst)
-        picture("light-06-plan-on-workout-tab", app)
+        picture("light-06-plan-on-home", app)
         startFirst.tapWhenThere()
 
         let complete = app.buttons["Set 1 complete"].firstMatch
@@ -96,7 +97,7 @@ final class PlanFlowTests: ChalkUITestCase {
         app.reveal(startSecond)
         picture("light-07-next-advanced", app)
 
-        let open = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Next: Lower A'")).firstMatch
+        let open = app.buttons.matching(NSPredicate(format: "label CONTAINS ', Next: Lower A'")).firstMatch
         app.reveal(open, looking: .up)
         open.tapWhenThere()
         XCTAssertTrue(app.navigationBars["Build Muscle"].appears())
@@ -122,7 +123,7 @@ final class PlanFlowTests: ChalkUITestCase {
         XCTAssertTrue(build.appears())
         XCTAssertTrue(startSecond.disappears())
 
-        app.tab("Settings").tapWhenThere()
+        app.openSettings()
         let steps = app.buttons["Weight Steps"].firstMatch
         app.reveal(steps)
         XCTAssertTrue(steps.appears())
@@ -142,12 +143,14 @@ final class PlanFlowTests: ChalkUITestCase {
         app.goBack(from: "Avoided Exercises")
         XCTAssertTrue(steps.appears())
         XCTAssertTrue(avoided.disappears())
+        app.navigationBars["Settings"].buttons["Done"].tapWhenThere()
 
         app.tab("Exercises").tapWhenThere()
         let search = app.searchFields.firstMatch
         search.tapWhenThere()
         search.typeWhenFocused("Barbell Squat")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Barbell Squat,'")).firstMatch.tapWhenThere()
+        app.buttons["Notes"].firstMatch.tapWhenThere()
         let avoid = app.buttons["Avoid This Exercise…"].firstMatch
         app.reveal(avoid)
         picture("light-15-exercise", app)
@@ -161,12 +164,12 @@ final class PlanFlowTests: ChalkUITestCase {
         XCTAssertTrue(avoid.appears())
     }
 
-    /// The first suggested replacement: an exercise row, which reads "Name, Muscle · Equipment".
+    /// The first suggested replacement.
     @MainActor
     private func replacement(in app: XCUIApplication) -> XCUIElement {
-        let rows = app.buttons.matching(NSPredicate(format: "label CONTAINS ' · ' AND NOT label CONTAINS ' reps'"))
+        let rows = app.buttons.matching(identifier: "Replacement")
         _ = rows.firstMatch.appears()
-        // At large text sizes the rows start below the fold, and what is behind the sheet matches too.
+        // At large text sizes the rows start below the fold.
         for _ in 0..<12 {
             if let row = rows.allElementsBoundByIndex.first(where: \.isHittable) { return row }
             app.swipeUp()

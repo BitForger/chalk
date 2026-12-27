@@ -7,28 +7,23 @@ struct ExerciseRow: View {
     let isFavorite: Bool
 
     @Environment(\.dynamicTypeSize) private var textSize
-    @ScaledMetric(relativeTo: .body) private var iconWidth = 28
 
     var body: some View {
-        HStack {
-            // The largest text needs the whole width. The equipment is written below the name anyway.
-            if !textSize.isAccessibilitySize {
-                Image(systemName: exercise.equipment.exerciseSymbol)
-                    .foregroundStyle(.tint)
-                    .frame(width: iconWidth)
-                    .accessibilityHidden(true)
-            }
-            VStack(alignment: .leading) {
+        HStack(spacing: 12) {
+            // The largest text needs the whole width. The muscle is written below the name anyway.
+            if !textSize.isAccessibilitySize { ExerciseTile(exerciseID: exercise.id, size: 48) }
+            VStack(alignment: .leading, spacing: 1) {
                 Text(exercise.name)
+                    .font(.headline)
                     .foregroundStyle(Color.primary)
+                Text(details)
+                    .font(.subheadline)
+                    .foregroundStyle(Color.secondary)
                 if let alsoCalled = exercise.alsoCalled {
                     Text(alsoCalled)
                         .font(.footnote)
                         .foregroundStyle(Color.secondary)
                 }
-                Text(details)
-                    .font(.subheadline)
-                    .foregroundStyle(Color.secondary)
                 if isFavorite && textSize.isAccessibilitySize { favoriteMark }
             }
             .multilineTextAlignment(.leading)
@@ -49,6 +44,6 @@ struct ExerciseRow: View {
         var parts = [exercise.equipment.name]
         if let muscle = exercise.primaryMuscles.first { parts.insert(muscle.name, at: 0) }
         if exercise.isCustom { parts.append(String(localized: "Custom")) }
-        return parts.joined(separator: " · ")
+        return parts.joined(separator: ", ")
     }
 }

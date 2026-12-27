@@ -7,7 +7,7 @@ struct WorkoutDetailView: View {
     @Environment(WorkoutSessionStore.self) private var session
     @Environment(ExerciseLibrary.self) private var library
     @Environment(AppSettings.self) private var settings
-    @Environment(AppRouter.self) private var router
+    @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @Environment(\.confirm) private var confirm
 
@@ -28,38 +28,49 @@ struct WorkoutDetailView: View {
     private let distanceUnit = DistanceUnit.preferred()
 
     var body: some View {
-        List {
+        ScrollView {
             if let detail {
-                Section {
+                VStack(alignment: .leading, spacing: 18) {
                     WorkoutDetailHeader(detail: detail, recordCount: records.count)
-                }
-                if detail.muscles.plannedSets > 0 {
-                    Section {
+                    HStack(spacing: 10) {
+                        Button(action: startAgain) {
+                            Label("Repeat", systemImage: "arrow.clockwise").frame(maxWidth: .infinity, minHeight: 32)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityLabel("Repeat Workout")
+                        Button(action: edit) { Text("Edit").frame(minWidth: 60, minHeight: 32) }
+                            .buttonStyle(.bordered)
+                    }
+                    .font(.headline)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.large)
+                    ForEach(detail.groups) { group in
+                        WorkoutDetailGroup(group: group, records: records, distanceUnit: distanceUnit)
+                    }
+                    if detail.muscles.plannedSets > 0 {
                         MuscleSummaryCard(summary: detail.muscles, showsProgress: false) { isShowingMuscles = true }
+                            .padding(16)
+                            .background(.fill.quaternary, in: .rect(cornerRadius: 24))
                     }
                 }
-                Section {
-                    Button("Repeat Workout", systemImage: "arrow.clockwise", action: startAgain)
-                    Button("Save as Routine", systemImage: "square.and.arrow.down") { isSavingAsRoutine = true }
-                }
-                ForEach(detail.groups) { group in
-                    WorkoutDetailGroup(group: group, records: records, distanceUnit: distanceUnit)
-                }
-                Section {
-                    Button("Delete Workout", systemImage: "trash", role: .destructive, action: requestDelete)
-                        .foregroundStyle(.red)
-                }
+                .padding(.horizontal, 16)
+                .padding(.top, 4)
+                .padding(.bottom, 24)
+                .frame(maxWidth: 700)
+                .frame(maxWidth: .infinity)
             }
         }
-        .navigationTitle(detail?.title ?? "")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitleWhenScrolled(detail?.title ?? "", past: 60)
         .toolbar {
             if let detail {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     ShareLink(
                         item: detail.shareText(weightUnit: settings.weightUnit, distanceUnit: distanceUnit),
                         subject: Text(detail.title), preview: SharePreview(detail.title))
-                    Button("Edit", action: edit)
+                    Menu("More", systemImage: "ellipsis") {
+                        Button("Save as Routine", systemImage: "square.and.arrow.down") { isSavingAsRoutine = true }
+                        Button("Delete Workout", systemImage: "trash", role: .destructive, action: requestDelete)
+                    }
                 }
             }
         }
@@ -73,7 +84,6 @@ struct WorkoutDetailView: View {
         .sheet(item: $draft) { draft in
             FinishedWorkoutEditor(workout: workout, draft: draft) { revision += 1 }
         }
-        // Not on the button: a sheet that belongs to a row can lose what is typed in it.
         .sheet(isPresented: $isSavingAsRoutine) { RoutineEditorView(workout: workout) }
         .sheet(isPresented: $isShowingMuscles) {
             if let detail { MuscleSheet(summary: detail.muscles, showsProgress: false) }
@@ -106,10 +116,8 @@ struct WorkoutDetailView: View {
     private func startAgain() {
         guard !workout.isGone else { return close() }
         failure.attempt {
-            try session.startRepeat(of: workout)
-        } then: {
-            router.tab = .workout
-        }
+            try app.startAgain(workout)
+        } then: {}
     }
 
     private func requestDelete() {

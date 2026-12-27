@@ -1,9 +1,10 @@
 import Foundation
 
-/// Screens Home can push. Workouts are passed by ID, since one may be deleted while it is on the stack.
+/// Pages Home can push. Everything is passed by ID, since it may be deleted while its page is on the stack.
 enum HomeRoute: Hashable {
+    case routine(UUID)
+    case plan(UUID)
+    /// A finished workout.
     case workout(UUID)
-    /// A day with several workouts. They are listed by ID, as days shift when the time zone changes.
-    case day(Date, [UUID])
     case exercise(String)
 }

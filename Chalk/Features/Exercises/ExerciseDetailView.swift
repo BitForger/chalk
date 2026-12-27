@@ -24,80 +24,69 @@ private struct ExerciseDetailContent: View {
     @Binding var deleted: ExerciseDefinition?
 
     @Environment(ExerciseLibrary.self) private var library
+    @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @State private var editing: ExerciseDraft?
     @State private var isAvoiding = false
     @Environment(\.confirm) private var confirm
     @State private var error: (any Error)?
+    /// `nil` until the screen has looked whether the exercise was ever done.
+    @State private var page: Page?
+
+    private enum Page: CaseIterable {
+        case progress, howTo, notes
+
+        var name: LocalizedStringKey {
+            switch self {
+            case .progress: "Progress"
+            case .howTo: "How To"
+            case .notes: "Notes"
+            }
+        }
+    }
 
     var body: some View {
         List {
-            if let figure = FigureLibrary.figure(for: exercise.id) {
-                Section {
-                    ExerciseFigureView(figure: figure, name: exercise.name)
-                }
-            }
-            Section {
-                Text(exercise.name)
-                    .font(.title2)
-                    .bold()
-                    .accessibilityAddTraits(.isHeader)
-                if !exercise.alternateNames.isEmpty {
-                    LabeledContent("Also Called", value: exercise.alternateNameList)
-                }
-                if !exercise.primaryMuscles.isEmpty {
-                    LabeledContent("Primary Muscles", value: exercise.primaryMuscles.muscleNames)
-                }
-                if !exercise.secondaryMuscles.isEmpty {
-                    LabeledContent("Secondary Muscles", value: exercise.secondaryMuscles.muscleNames)
-                }
-                LabeledContent("Equipment", value: exercise.equipment.name)
-                LabeledContent("Tracks", value: exercise.tracking.exerciseTrackingTitle)
-            }
-            if library.isHidden(exercise.id) {
-                Section {
-                    Button("Unhide Exercise", systemImage: "eye") { setHidden(false) }
-                } footer: {
-                    Text("This exercise is hidden from the exercise list.")
-                }
-            }
-            Section("Progress") {
-                ExerciseProgressView(exerciseID: exercise.id)
-            }
-            Section("Note") {
-                ExerciseNoteField(exerciseID: exercise.id, error: $error)
-            }
-            Section {
-                ExerciseRestPicker(exerciseID: exercise.id, error: $error)
-            }
-            Section {
-                if library.isAvoided(exercise.id) {
-                    Button("Allow This Exercise Again", systemImage: "arrow.uturn.backward") {
-                        perform { try library.setAvoided(false, for: exercise.id) }
-                    }
-                } else {
-                    Button("Avoid This Exercise…", systemImage: "hand.raised") { isAvoiding = true }
-                }
-            } footer: {
-                if library.isAvoided(exercise.id) { Text("Chalk won’t suggest this exercise.") }
-            }
-            if !exercise.steps.isEmpty {
-                Section("Instructions") {
-                    ForEach(Array(exercise.steps.enumerated()), id: \.offset) { index, step in
-                        HStack(alignment: .firstTextBaseline) {
-                            Text("\(index + 1).")
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                            Text(step)
-                        }
-                        .accessibilityElement(children: .combine)
+            Group {
+                VStack(alignment: .leading, spacing: 16) {
+                    ExerciseStage(exercise: exercise)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(exercise.name)
+                            .font(.title.bold())
+                            .accessibilityAddTraits(.isHeader)
+                        if let muscles { Text(muscles).foregroundStyle(.secondary) }
                     }
                 }
+                if library.isHidden(exercise.id) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Button("Unhide Exercise", systemImage: "eye") { setHidden(false) }
+                        Text("This exercise is hidden from the exercise list.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Picker("Show", selection: Binding(get: { page ?? .progress }, set: { page = $0 })) {
+                    ForEach(Page.allCases, id: \.self) { Text($0.name).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .controlSize(.large)
+            }
+            .listRowSeparator(.hidden)
+            switch page ?? .progress {
+            case .progress:
+                ExerciseProgressView(exerciseID: exercise.id).listRowSeparator(.hidden)
+            case .howTo: howTo
+            case .notes: notes
             }
         }
+        .listStyle(.plain)
+        .onAppear {
+            // Someone who has never done it wants to know how first.
+            guard page == nil else { return }
+            page = hasBeenDone || exercise.steps.isEmpty ? .progress : .howTo
+        }
         .scrollDismissesKeyboard(.interactively)
-        .navigationTitle(exercise.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitleWhenScrolled(exercise.name, past: 240)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 let isFavorite = library.isFavorite(exercise.id)
@@ -116,8 +105,56 @@ private struct ExerciseDetailContent: View {
         .errorAlert($error)
     }
 
+    @ViewBuilder private var howTo: some View {
+        ForEach(Array(exercise.steps.enumerated()), id: \.offset) { index, step in
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(index + 1, format: .number)
+                    .font(.headline)
+                    .monospacedDigit()
+                    .foregroundStyle(.tint)
+                    .frame(minWidth: 20)
+                Text(step)
+            }
+            .accessibilityElement(children: .combine)
+        }
+        if !exercise.alternateNames.isEmpty {
+            LabeledContent("Also Called", value: exercise.alternateNameList)
+        }
+        LabeledContent("Equipment", value: exercise.equipment.name)
+        LabeledContent("Tracks", value: exercise.tracking.exerciseTrackingTitle)
+    }
+
+    @ViewBuilder private var notes: some View {
+        ExerciseNoteField(exerciseID: exercise.id, error: $error)
+        ExerciseRestPicker(exerciseID: exercise.id, error: $error)
+        if library.isAvoided(exercise.id) {
+            VStack(alignment: .leading, spacing: 4) {
+                Button("Allow This Exercise Again", systemImage: "arrow.uturn.backward") {
+                    perform { try library.setAvoided(false, for: exercise.id) }
+                }
+                Text("Chalk won’t suggest this exercise.").font(.footnote).foregroundStyle(.secondary)
+            }
+        } else {
+            Button("Avoid This Exercise…", systemImage: "hand.raised") { isAvoiding = true }
+        }
+    }
+
+    /// "Quadriceps, with glutes and hamstrings"
+    private var muscles: String? {
+        guard !exercise.primaryMuscles.isEmpty else { return nil }
+        let main = exercise.primaryMuscles.map(\.name).formatted(.list(type: .and))
+        guard !exercise.secondaryMuscles.isEmpty else { return main }
+        let others = exercise.secondaryMuscles.map(\.name.localizedLowercase).formatted(.list(type: .and))
+        return String(localized: "\(main), with \(others)")
+    }
+
+    private var hasBeenDone: Bool {
+        // Only decides what is shown first. The progress page reports a problem with reading the history.
+        (try? WorkoutHistory(context: context).entries(for: exercise.id).isEmpty) != true
+    }
+
     private var moreMenu: some View {
-        Menu("More", systemImage: "ellipsis.circle") {
+        Menu("More", systemImage: "ellipsis") {
             if exercise.isCustom {
                 Button("Edit", systemImage: "pencil") { editing = ExerciseDraft(editing: exercise) }
             }
@@ -157,6 +194,24 @@ private struct ExerciseDetailContent: View {
 
     private func perform(_ change: () throws -> Void) {
         do { try change() } catch { self.error = error }
+    }
+}
+
+/// The large picture at the top: the figure in motion, or the muscle.
+private struct ExerciseStage: View {
+    let exercise: ExerciseDefinition
+
+    var body: some View {
+        Group {
+            if let figure = FigureLibrary.figure(for: exercise.id) {
+                ExerciseFigureView(figure: figure, name: exercise.name, colors: CoverStyle.stage.figure).padding(12)
+            } else {
+                ExercisePicture(exerciseID: exercise.id, style: .stage).frame(height: 180)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .background(CoverStyle.stage.background)
+        .clipShape(.rect(cornerRadius: 28))
     }
 }
 

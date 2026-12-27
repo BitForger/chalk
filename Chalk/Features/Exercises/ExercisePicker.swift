@@ -40,7 +40,7 @@ struct ExercisePicker: View {
                     exercise: exercise, showsPosition: allowsMultipleSelection, picks: picks
                 ) { choose(exercise.id) }
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
+            .bottomBar {
                 if allowsMultipleSelection { ExercisePickBar(picks: picks, onChange: onPicksChange, onAdd: finish) }
             }
             .navigationTitle(allowsMultipleSelection ? "Add Exercises" : "Choose Exercise")
@@ -138,13 +138,14 @@ private struct ExercisePickBar: View {
                         .truncationMode(.head)
                     Button(action: onAdd) {
                         Text(picks.ids.count == 1 ? "Add 1 Exercise" : "Add \(picks.ids.count) Exercises")
-                            .frame(maxWidth: .infinity)
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 32)
                     }
                     .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.capsule)
                     .controlSize(.large)
                 }
                 .padding()
-                .background(.bar)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }

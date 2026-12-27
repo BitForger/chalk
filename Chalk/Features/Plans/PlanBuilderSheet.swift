@@ -58,43 +58,63 @@ private struct PlanQuestionsForm: View {
     @Environment(ExerciseLibrary.self) private var library
     @Environment(\.confirm) private var confirm
     @State private var isShowingPlan = false
+    @State private var isChoosingEquipment = false
 
     var body: some View {
-        Form {
-            Section {
-                PlanPicker(title: "Goal", selection: $request.goal) {
-                    ForEach(PlanGoal.allCases) { Text($0.title).tag($0) }
-                }
-                PlanPicker(title: "Days per Week", selection: $request.daysPerWeek) {
-                    ForEach(2...6, id: \.self) { Text("\($0) days").tag($0) }
-                }
-                PlanPicker(title: "Workout Length", selection: $request.minutesPerWorkout) {
-                    ForEach([30, 45, 60], id: \.self) { Text("\($0) minutes").tag($0) }
-                }
-                PlanPicker(title: "Experience", selection: $request.experience) {
-                    ForEach(PlanExperience.allCases) { Text($0.title).tag($0) }
-                }
-                NavigationLink {
-                    PlanEquipmentView(equipment: $request.equipment)
-                } label: {
-                    LabeledContent("Equipment", value: EquipmentPreset.summary(of: request.equipment))
-                }
-            }
-            Section("Focus") {
-                Picker("Focus", selection: $request.focus) {
-                    ForEach(PlanFocus.allCases) { focus in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(focus.title)
-                            Text(focus.explanation)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
-                        .tag(focus)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 26) {
+                PlanQuestion(title: "Goal") {
+                    ForEach(PlanGoal.allCases) { goal in
+                        PlanAnswer(title: Text(goal.title), isChosen: request.goal == goal) { request.goal = goal }
                     }
                 }
-                .pickerStyle(.inline)
-                .labelsHidden()
+                PlanQuestion(title: "Days per Week") {
+                    ForEach(2...6, id: \.self) { days in
+                        PlanAnswer(title: Text(days, format: .number), isChosen: request.daysPerWeek == days) {
+                            request.daysPerWeek = days
+                        }
+                        .accessibilityLabel("\(days) days")
+                    }
+                }
+                PlanQuestion(title: "Workout Length") {
+                    ForEach([30, 45, 60], id: \.self) { minutes in
+                        PlanAnswer(title: Text("\(minutes) min"), isChosen: request.minutesPerWorkout == minutes) {
+                            request.minutesPerWorkout = minutes
+                        }
+                        .accessibilityLabel("\(minutes) minutes")
+                    }
+                }
+                PlanQuestion(title: "Experience") {
+                    ForEach(PlanExperience.allCases) { experience in
+                        PlanAnswer(title: Text(experience.title), isChosen: request.experience == experience) {
+                            request.experience = experience
+                        }
+                    }
+                }
+                equipment
+                PlanQuestion(title: "Focus", explanation: request.focus.explanation) {
+                    ForEach(PlanFocus.allCases) { focus in
+                        PlanAnswer(title: Text(focus.title), isChosen: request.focus == focus) { request.focus = focus }
+                    }
+                }
             }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .frame(maxWidth: 640)
+            .frame(maxWidth: .infinity)
+        }
+        .answersIgnoreScrolling()
+        .bottomBar {
+            Button(action: showPlan) {
+                Text("Show Plan").font(.headline).frame(maxWidth: .infinity, minHeight: 36)
+            }
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 8)
+            .frame(maxWidth: 640)
+            .frame(maxWidth: .infinity)
         }
         .navigationTitle(replacing == nil ? Text("Build a Plan") : Text("Change Focus"))
         .navigationBarTitleDisplayMode(.inline)
@@ -103,14 +123,27 @@ private struct PlanQuestionsForm: View {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel", action: cancel)
             }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Show Plan", action: showPlan)
-            }
+        }
+        .navigationDestination(isPresented: $isChoosingEquipment) {
+            PlanEquipmentView(equipment: $request.equipment)
         }
         .navigationDestination(isPresented: $isShowingPlan) {
             if let shown = Binding($proposal) {
                 PlanPreviewView(proposal: shown, replacing: replacing, onSaved: onSaved)
             }
+        }
+    }
+
+    private var equipment: some View {
+        let preset = EquipmentPreset.allCases.first { $0.equipment == request.equipment }
+        return PlanQuestion(title: "Equipment") {
+            ForEach(EquipmentPreset.allCases) { choice in
+                PlanAnswer(title: Text(choice.title), isChosen: preset == choice) { request.equipment = choice.equipment }
+            }
+            PlanAnswer(
+                title: preset == nil ? Text(EquipmentPreset.summary(of: request.equipment)) : Text("Pick Your Own…"),
+                isChosen: preset == nil
+            ) { isChoosingEquipment = true }
         }
     }
 

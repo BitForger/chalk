@@ -10,7 +10,12 @@ nonisolated enum WorkoutTitle {
         if !title.isEmpty { return title }
         let muscles = mostFrequent(primaryMuscles).prefix(2).map(\.name)
         if !muscles.isEmpty { return muscles.formatted(.list(type: .and)) }
-        return switch calendar.component(.hour, from: startedAt) {
+        return byTime(of: startedAt, calendar: calendar)
+    }
+
+    /// Reads well in the history even when the user never names a workout.
+    static func byTime(of date: Date, calendar: Calendar = .current) -> String {
+        switch calendar.component(.hour, from: date) {
         case 5..<12: String(localized: "Morning Workout")
         case 12..<17: String(localized: "Afternoon Workout")
         case 17..<22: String(localized: "Evening Workout")

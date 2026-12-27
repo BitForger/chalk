@@ -128,10 +128,15 @@ private final class Recorder: WorkoutObserver {
         for exercise in [squat, bench, ExerciseCatalog.bundled["Pullups"]!] {
             try store.addExercise(exercise, to: workout)
         }
-        try store.moveExercises(in: workout, from: [0], to: 3)
+        let ids = workout.orderedExercises.map(\.id)
+        try store.reorderExercises(in: workout, to: [ids[1], ids[2], ids[0]])
         #expect(workout.orderedExercises.map(\.exerciseID) == [bench.id, "Pullups", squat.id])
-        try store.moveExercises(in: workout, from: [2], to: 0)
+        try store.reorderExercises(in: workout, to: ids)
         #expect(workout.orderedExercises.map(\.exerciseID) == [squat.id, bench.id, "Pullups"])
+        // Exercises left out of the order keep theirs and come first.
+        try store.reorderExercises(in: workout, to: [ids[2], ids[0]])
+        #expect(workout.orderedExercises.map(\.id) == [ids[1], ids[2], ids[0]])
+        try store.reorderExercises(in: workout, to: ids)
         try store.remove(workout.orderedExercises[1])
         #expect(workout.orderedExercises.map(\.sortIndex) == [0, 1])
     }

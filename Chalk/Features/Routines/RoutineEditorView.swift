@@ -20,6 +20,8 @@ struct RoutineEditorView: View {
     @State private var draft: RoutineDraft
     /// Chosen in the picker, but not added yet.
     @State private var pickedIDs: [String] = []
+    /// The one exercise that shows its sets. The others are rows, so a long routine stays easy to look over.
+    @State private var openID: UUID?
     @State private var hasOpened = false
     @State private var isPicking = false
     @State private var isReordering = false
@@ -58,7 +60,7 @@ struct RoutineEditorView: View {
             List {
                 Section {
                     TextField("Name", text: $draft.name)
-                        .font(.headline)
+                        .font(.title3.bold())
                         .textInputAutocapitalization(.words)
                         .submitLabel(.done)
                         .focused($focus, equals: .name)
@@ -66,8 +68,19 @@ struct RoutineEditorView: View {
                         .focused($focus, equals: .notes)
                 }
                 ForEach(draft.exercises) { exercise in
-                    RoutineExerciseSection(
-                        draft: $draft, exercise: $draft[exercise: exercise], focus: $focus)
+                    if exercise.id == openID {
+                        RoutineExerciseSection(
+                            draft: $draft, exercise: $draft[exercise: exercise], focus: $focus)
+                    } else {
+                        Section {
+                            Button { show(exercise.id) } label: {
+                                RoutineExerciseSummary(
+                                    number: nil, exercise: exercise, supersetNumber: draft.supersetNumber(of: exercise))
+                            }
+                            .tint(.primary)
+                            .accessibilityHint("Shows its sets")
+                        }
+                    }
                 }
                 Section {
                     Button("Add Exercises", systemImage: "plus") { isPicking = true }
@@ -119,7 +132,13 @@ struct RoutineEditorView: View {
             pickedIDs = unsaved.pickedIDs.filter { library.definition(for: $0) != nil }
             isPicking = !pickedIDs.isEmpty
         }
+        openID = draft.exercises.first?.id
         if routine == nil, draft.name.isEmpty, !isPicking { focus = .name }
+    }
+
+    private func show(_ id: UUID) {
+        focus = nil
+        withAnimation { openID = id }
     }
 
     private func keep() {
@@ -139,7 +158,9 @@ struct RoutineEditorView: View {
     }
 
     private func add(_ exercises: [ExerciseDefinition]) {
+        let count = draft.exercises.count
         for exercise in exercises { draft.add(exercise) }
+        openID = draft.exercises.dropFirst(count).first?.id ?? openID
         pickedIDs = []
     }
 

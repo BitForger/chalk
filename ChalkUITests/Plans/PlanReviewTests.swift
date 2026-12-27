@@ -144,7 +144,8 @@ final class PlanReviewTests: ChalkUITestCase {
 
     @MainActor
     private func openPlan(in app: XCUIApplication) {
-        let open = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Next: '")).firstMatch
+        // The plan's card. The bar above the tabs begins with "Next" and opens the routine.
+        let open = app.buttons.matching(NSPredicate(format: "label CONTAINS ', Next: '")).firstMatch
         app.reveal(open, looking: .up)
         open.tapWhenThere()
         XCTAssertTrue(app.buttons["More"].firstMatch.appears())

@@ -13,7 +13,7 @@ enum Motion {
 }
 
 extension AnyTransition {
-    /// For the screens of the Workout tab. The old one leaves at once, never animated: it may show a workout
+    /// For the screens of a workout. The old one leaves at once, never animated: it may show a workout
     /// that was just deleted, and drawing that again can crash iOS 18.
     static func screen(reduceMotion: Bool) -> AnyTransition {
         .asymmetric(

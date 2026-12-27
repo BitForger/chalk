@@ -23,6 +23,8 @@ final class WorkoutEditor {
     var announcement: RecordAnnouncement?
     /// Goes up with every completed set. Drives the haptics.
     private(set) var completions = 0
+    /// The set ticked last on this screen, for saying so while resting.
+    private(set) var lastCompletedID: UUID?
     private var previous: [String: [LoggedSetValues]] = [:]
     /// Advice for the exercises of a workout from a plan, by workout exercise ID. Read from history only,
     /// so nothing on screen changes while sets are being logged.
@@ -35,6 +37,10 @@ final class WorkoutEditor {
     private(set) var setsTakenOut: Int?
     /// Answers to "Did that feel steady?", by workout exercise ID.
     private(set) var steady: [UUID: Bool] = [:]
+    /// Numbers changed with the buttons beside them and not saved yet.
+    private var stepped: [WorkoutEntryField: Double] = [:]
+    /// The set the user went to. `nil` while following the workout to the next set to do.
+    private(set) var chosenSetID: UUID?
 
     /// The last draft that made sense as a number.
     @ObservationIgnored private var readableDraft = ""
@@ -111,11 +117,36 @@ final class WorkoutEditor {
         if tidy != draft { draft = tidy }
     }
 
+    /// The number of a set, with changes that are not saved yet.
+    func number(_ value: SetEntryValue, of set: WorkoutSet) -> Double? {
+        guard !set.wasDeleted else { return nil }
+        return stepped[.set(set.id, value)] ?? value.stored(in: set)
+    }
+
+    /// The minus and plus buttons beside a number. An empty one starts from its suggestion.
+    func step(_ value: SetEntryValue, of set: WorkoutSet, up: Bool) {
+        let field = WorkoutEntryField.set(set.id, value)
+        if focused == field { return step(up: up) }
+        guard !set.wasDeleted else { return }
+        let stepped = format.stepped(
+            number(value, of: set) ?? suggestion(for: value, in: set), for: value, up: up, weightStep: weightStep(for: set))
+        self.stepped[field] = stepped
+        schedule(.number(stepped, value), for: field)
+    }
+
+    /// One step of weight, in the user's unit. Dumbbells and machines go up in other steps than barbells.
+    func weightStep(for set: WorkoutSet) -> Double {
+        let steps = settings.weightSteps
+        guard let exercise = set.exercise else { return steps.barbell }
+        return steps.step(for: library.definition(for: exercise).equipment)
+    }
+
     /// The minus and plus buttons above the keyboard. An empty field starts from its suggestion.
     func step(up: Bool) {
         guard let focused, let value = focused.setValue, let set = set(for: focused) else { return }
         let current = if case .number(let number, _) = pending[focused] { number } else { value.stored(in: set) }
-        let number = format.stepped(current ?? suggestion(for: value, in: set), for: value, up: up)
+        let number = format.stepped(
+            current ?? suggestion(for: value, in: set), for: value, up: up, weightStep: weightStep(for: set))
         draft = format.text(number, for: value)
         schedule(.number(number, value), for: focused)
     }
@@ -135,6 +166,7 @@ final class WorkoutEditor {
         saveTask?.cancel()
         let edits = pending
         pending = [:]
+        defer { if !stepped.isEmpty { stepped = [:] } }
         guard !edits.isEmpty, !workout.isDeleted, workout.modelContext != nil else { return }
         attempt {
             try session.edit(workout) { _ in
@@ -156,8 +188,9 @@ final class WorkoutEditor {
         }
     }
 
-    private func set(for field: WorkoutEntryField) -> WorkoutSet? {
-        guard let id = field.setID else { return nil }
+    private func set(for field: WorkoutEntryField) -> WorkoutSet? { field.setID.flatMap(set(withID:)) }
+
+    private func set(withID id: UUID) -> WorkoutSet? {
         for exercise in workout.orderedExercises {
             if let set = exercise.sets?.first(where: { $0.id == id }) { return set }
         }
@@ -175,17 +208,56 @@ final class WorkoutEditor {
 
     // MARK: Moving between fields
 
-    /// The field after the focused one, skipping sets that are already done.
+    /// The other number of the same set, when it comes after the focused one.
     var nextField: WorkoutEntryField? {
-        guard let focused, let setID = focused.setID else { return nil }
-        let fields = workout.orderedExercises.flatMap { exercise in
-            let values = SetEntryValue.shown(for: library.definition(for: exercise).tracking)
-            return exercise.orderedSets
-                .filter { !$0.isCompleted || $0.id == setID }
-                .flatMap { set in values.map { WorkoutEntryField.set(set.id, $0) } }
+        guard let focused, let value = focused.setValue, let set = set(for: focused), let exercise = set.exercise else {
+            return nil
         }
-        guard let index = fields.firstIndex(of: focused), index + 1 < fields.count else { return nil }
-        return fields[index + 1]
+        let values = SetEntryValue.shown(for: library.definition(for: exercise).tracking)
+        guard let index = values.firstIndex(of: value), index + 1 < values.count else { return nil }
+        return .set(set.id, values[index + 1])
+    }
+
+    // MARK: The set on screen
+
+    /// The set to show: the one the user went to, or else the next one to do. `nil` once all are done.
+    var currentSet: WorkoutSet? {
+        if let chosenSetID, let chosen = set(withID: chosenSetID) { return chosen }
+        return workout.nextUnfinishedSet
+    }
+
+    func show(_ set: WorkoutSet) {
+        flush()
+        chosenSetID = set === workout.nextUnfinishedSet ? nil : set.id
+    }
+
+    /// Shows the first set of the exercise that is left to do, or its last one.
+    func show(_ exercise: WorkoutExercise) {
+        let sets = exercise.orderedSets
+        if let set = sets.first(where: { !$0.isCompleted }) ?? sets.last { show(set) }
+    }
+
+    /// Back to the next set to do.
+    func followWorkout() {
+        flush()
+        chosenSetID = nil
+    }
+
+    /// The exercise before or after the one on screen.
+    func neighbor(of exercise: WorkoutExercise, offset: Int) -> WorkoutExercise? {
+        // One without sets has nothing to show. Up Next has it.
+        let exercises = workout.orderedExercises.filter { $0 === exercise || !$0.orderedSets.isEmpty }
+        guard let index = exercises.firstIndex(where: { $0 === exercise }) else { return nil }
+        return exercises.indices.contains(index + offset) ? exercises[index + offset] : nil
+    }
+
+    /// The next exercise of the superset when a round is not over yet, so there is no rest before it.
+    func partnerWithoutRest(after set: WorkoutSet) -> WorkoutExercise? {
+        guard let exercise = set.exercise, let superset = exercise.supersetID,
+              let next = neighbor(of: exercise, offset: 1), next.supersetID == superset else { return nil }
+        let round = exercise.orderedSets.count { $0.isCompleted && $0 !== set }
+        let isBehind = next.orderedSets.count(where: \.isCompleted) <= round
+        return isBehind && next.orderedSets.contains { !$0.isCompleted } ? next : nil
     }
 
     /// What to open the plate calculator with, when the focused field is a weight on a plate-loaded exercise.
@@ -200,11 +272,8 @@ final class WorkoutEditor {
         }
     }
 
-    /// The weight the plate row shows: that of the next set to do, or of the last one once all are done.
-    /// Follows what is being typed into that set.
-    func plateKilograms(for exercise: WorkoutExercise) -> Double? {
-        let sets = exercise.orderedSets
-        guard let set = sets.first(where: { !$0.isCompleted }) ?? sets.last else { return nil }
+    /// The weight to load for a set. Follows what is being typed or stepped.
+    func plateKilograms(for set: WorkoutSet) -> Double? {
         if focused == .set(set.id, .weight) {
             switch format.parse(draft, for: .weight) {
             case .number(let kilograms): return kilograms
@@ -212,7 +281,7 @@ final class WorkoutEditor {
             case .invalid: break
             }
         }
-        return set.weightKilograms ?? suggestion(for: .weight, in: set)
+        return number(.weight, of: set) ?? suggestion(for: .weight, in: set)
     }
 
     // MARK: History
@@ -272,7 +341,10 @@ final class WorkoutEditor {
         return earlier[index]
     }
 
-    /// The number shown in grey in an empty field, and used if the set is ticked without typing one.
+    /// Whether the exercise was never done before this workout.
+    func isFirstTime(_ exercise: WorkoutExercise) -> Bool { previous[exercise.exerciseID]?.isEmpty == true }
+
+    /// The number shown in an empty field, and used if the set is ticked without typing one.
     func suggestion(for value: SetEntryValue, in set: WorkoutSet) -> Double? {
         guard !set.wasDeleted else { return nil }
         return suggestion(for: value, in: set, previous: set.exercise.flatMap { previousSet(for: set, in: $0) })
@@ -390,6 +462,7 @@ final class WorkoutEditor {
     func toggle(_ set: WorkoutSet, in exercise: WorkoutExercise) -> WorkoutEntryField? {
         if set.isCompleted {
             perform { try session.setCompleted(false, set) }
+            show(set)
             return nil
         }
         flush()
@@ -408,7 +481,9 @@ final class WorkoutEditor {
         }
         guard saved else { return nil }
         completions += 1
-        if settings.startsRestAutomatically {
+        chosenSetID = nil
+        lastCompletedID = set.id
+        if settings.startsRestAutomatically, partnerWithoutRest(after: set) == nil {
             restTimer.start(seconds: library.restSeconds(for: exercise.exerciseID) ?? settings.defaultRestSeconds)
         }
         if let kinds = records[set.id] {
@@ -433,8 +508,23 @@ final class WorkoutEditor {
         perform { try session.edit(workout) { _ in set.rpe = rpe } }
     }
 
+    /// Adds a set and shows it.
     func addSet(to exercise: WorkoutExercise) {
         perform { try session.addSet(to: exercise) }
+        show(exercise)
+    }
+
+    /// The set ticked last, also when that happened on the watch or before a relaunch.
+    var lastCompletedSet: WorkoutSet? {
+        if let lastCompletedID, let set = set(withID: lastCompletedID), set.isCompleted { return set }
+        return workout.completedSets.max { ($0.completedAt ?? .distantPast) < ($1.completedAt ?? .distantPast) }
+    }
+
+    /// The numbers a set has, or would be logged with.
+    func values(of set: WorkoutSet) -> LoggedSetValues {
+        LoggedSetValues(isWarmUp: set.kind == .warmUp) { value in
+            number(value, of: set) ?? (set.isCompleted ? nil : suggestion(for: value, in: set))
+        }
     }
 
     /// Whether deleting the set would lose anything, including what is being typed.
@@ -443,8 +533,11 @@ final class WorkoutEditor {
         return set.isCompleted || [SetEntryValue.weight, .reps, .duration, .distance].contains { $0.stored(in: set) != nil }
     }
 
+    /// Removes a set and stays with its exercise.
     func remove(_ set: WorkoutSet) {
+        let exercise = currentSet === set ? set.exercise : nil
         perform { try session.remove(set) }
+        if let exercise, !exercise.wasDeleted { show(exercise) }
     }
 
     func add(_ definitions: [ExerciseDefinition]) {
@@ -467,8 +560,9 @@ final class WorkoutEditor {
         perform({ try session.remove(exercise) }, then: repairSupersets)
     }
 
-    func moveExercises(from offsets: IndexSet, to destination: Int) {
-        perform({ try session.moveExercises(in: workout, from: offsets, to: destination) }, then: repairSupersets)
+    /// Puts the exercises that are still to come in this order, after the others.
+    func reorder(_ upNext: [WorkoutExercise.ID]) {
+        perform({ try session.reorderExercises(in: workout, to: upNext) }, then: repairSupersets)
     }
 
     func joinWithNext(_ exercise: WorkoutExercise) {
@@ -520,6 +614,7 @@ final class WorkoutEditor {
     func discard() -> (any Error)? {
         saveTask?.cancel()
         pending = [:]
+        stepped = [:]
         do {
             try session.discard()
             return nil

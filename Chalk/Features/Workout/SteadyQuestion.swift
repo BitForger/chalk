@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Asked inside the exercise once every set reached the top of its range. Never in the way: it can be ignored.
+/// Asked once every set of an exercise reached the top of its range. Never in the way: it can be ignored.
 struct SteadyQuestion: View {
     let answer: Bool?
     let onAnswer: (Bool) -> Void

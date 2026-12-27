@@ -6,7 +6,7 @@ final class AdjustTests: ChalkUITestCase {
         let app = start()
         let lighter = app.buttons["Go Lighter"].firstMatch
         XCTAssertTrue(lighter.appears())
-        let third = app.buttons["Set 3 complete"].firstMatch
+        let third = app.buttons["Set 3"].firstMatch
         picture("adjust", app)
 
         lighter.tapWhenThere()
@@ -17,10 +17,7 @@ final class AdjustTests: ChalkUITestCase {
         picture("lighter", app)
         lighter.tapWhenThere()
         XCTAssertTrue(app.staticTexts["Adjust Today"].appears())
-        // On a small screen the set is below the edge, where the list doesn't have it yet.
-        app.reveal(third)
-        XCTAssertTrue(third.exists)
-        app.reveal(lighter, looking: .up)
+        XCTAssertTrue(third.appears())
 
         chooseTime("20 Minutes", in: app)
         XCTAssertTrue(app.staticTexts["20 minutes"].appears())
@@ -34,10 +31,15 @@ final class AdjustTests: ChalkUITestCase {
         XCTAssertTrue(text(beginning: "1 set taken out", in: app).appears())
         picture("shortened", app)
 
-        // Also in the workout's menu, for when the row has scrolled away.
-        app.buttons["Workout Options"].firstMatch.tapWhenThere()
-        app.buttons["Adjust Today"].firstMatch.tapWhenThere()
-        app.buttons["Undo Adjustments"].firstMatch.tapWhenThere()
+        // Also in Up Next, for once the first set is done.
+        app.buttons["Up Next"].firstMatch.tapWhenThere()
+        XCTAssertTrue(app.buttons["Close"].firstMatch.appears())
+        app.reveal(app.textFields["Workout Title"].firstMatch)
+        // The one of the screen behind the sheet comes first.
+        let undo = app.buttons.matching(identifier: "Undo")
+        undo.element(boundBy: undo.count - 1).tapWhenThere()
+        XCTAssertTrue(undo.firstMatch.disappears())
+        app.buttons["Close"].firstMatch.tapWhenThere()
         XCTAssertTrue(app.staticTexts["Adjust Today"].appears())
     }
 
@@ -62,33 +64,28 @@ final class AdjustTests: ChalkUITestCase {
         app.buttons["As Planned"].firstMatch.tapWhenThere()
         XCTAssertTrue(question.disappears())
         XCTAssertTrue(app.staticTexts["Adjust Today"].appears())
-        let third = app.buttons["Set 3 complete"].firstMatch
-        app.reveal(third)
-        XCTAssertTrue(third.exists)
+        let third = app.buttons["Set 3"].firstMatch
+        XCTAssertTrue(third.appears())
     }
 
-    /// Ticking a set takes the question away without moving the set that was ticked.
+    /// Ticking a set takes the question away for good.
     @MainActor
     func testTickingASetQuietlyDropsTheQuestion() {
         let app = start(["-cycle-sample", "period"])
         let asPlanned = app.buttons["As Planned"].firstMatch
         XCTAssertTrue(asPlanned.appears())
-        let tick = app.buttons["Set 1 complete"].firstMatch
-        // A tap on a set at the edge of the screen would scroll the list, which looks like the set moved.
-        app.reveal(tick)
-        let before = tick.settledTop()
-        tick.tapWhenThere()
-        picture("ignored", app)
+        app.buttons["Set 1 complete"].firstMatch.tapWhenThere()
         allowNotifications()
-        // On a small screen the rest bar covers the set.
-        let skip = app.buttons["Skip rest"].firstMatch
-        if skip.exists { skip.tapWhenThere() }
-        XCTAssertTrue(tick.appears())
-        XCTAssertEqual(tick.settledTop(), before, accuracy: 1)
-        // Last, because on a small screen the question has scrolled away, and the list only has rows near the screen.
-        app.reveal(app.buttons["Go Lighter"].firstMatch, looking: .up)
+        app.endRest(starting: "Set 2")
+        XCTAssertTrue(app.buttons["Set 2 complete"].firstMatch.appears())
+        XCTAssertFalse(asPlanned.exists)
+        picture("ignored", app)
+
+        app.buttons["Up Next"].firstMatch.tapWhenThere()
+        XCTAssertTrue(app.buttons["Close"].firstMatch.appears())
+        app.reveal(app.buttons["Go Lighter"].firstMatch)
         XCTAssertTrue(app.staticTexts["Adjust Today"].appears())
-        XCTAssertTrue(asPlanned.disappears())
+        XCTAssertFalse(asPlanned.exists)
     }
 
     /// Starts the sample plan's day.

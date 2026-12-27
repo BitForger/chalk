@@ -75,11 +75,14 @@ Cobalt is too dark to read on black, so dark mode uses lighter blues:
 |---|---|---|
 | Accent, dark | `#5F78FF` | `AccentColor` in dark mode, and always on the watch, which is always black |
 | Widget, dark | `#8C9EFF` | `Chalk` in the widgets and Live Activity |
-| Periwinkle | `#6F86FF` | The ring in the dark icon |
+| Periwinkle | `#6F86FF` | The ring in the dark icon, and one of the covers for routines |
+| Pale lilac | `#DDD4FF` | Small text on cobalt and Night, where lilac itself is too strong |
 
 ### Rules
 
-- In the app, use the accent color (`.tint`) and never a brand hex value. The fixed colors in `Brand` are only for screens that show the logo.
+- In the app, use the accent color (`.tint`) for buttons, links and progress, and never write a brand hex value. The fixed colors come from `Brand`, and are for the logo, workout covers, the rest screen and the finished workout.
+- A routine's cover is cobalt, lilac, Night or periwinkle, by its place in the list (`CoverStyle`). The color only helps people find it again. The name is always beside it.
+- Big areas of color mean something is next or something is done: the next workout, the rest, the finished workout. Lists, forms and settings stay on the system's backgrounds.
 - A completed set is shown in the accent color with a checkmark. Color never carries the meaning alone.
 - Switches use the accent color too, not the system's green. `RootView` sets this for the whole app.
 - Red is only for deleting and for errors, apart from the small symbol tiles in Settings and the plates in plate drawings.

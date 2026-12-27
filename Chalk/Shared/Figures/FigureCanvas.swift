@@ -8,12 +8,20 @@ import SwiftUI
 struct FigureCanvas: View {
     let figure: ExerciseFigure
     let progress: Double
+    var colors = FigureColors()
 
     var body: some View {
         Canvas { context, size in
-            FigureDrawing(figure: figure, progress: progress).draw(in: context, size: size)
+            FigureDrawing(figure: figure, progress: progress, colors: colors).draw(in: context, size: size)
         }
     }
+}
+
+struct FigureColors: Equatable {
+    var body = Color.primary
+    var gear = Color.accentColor
+    /// Benches, racks and the floor. Still visible in dark mode, and darker or lighter with Increase Contrast.
+    var furniture = Color(.systemGray3)
 }
 
 /// Draws in the figure's own units, with y going up. Looks like the reference renderer the figures were made with.
@@ -22,19 +30,22 @@ private struct FigureDrawing {
     let progress: Double
     private let pose: FigurePose
 
-    private let body = GraphicsContext.Shading.color(.primary)
-    private let farBody = GraphicsContext.Shading.color(.primary.opacity(0.4))
-    private let gear = GraphicsContext.Shading.color(.accentColor)
-    /// Still visible in dark mode, and darker or lighter with Increase Contrast.
-    private let furniture = GraphicsContext.Shading.color(Color(.systemGray3))
+    private let body: GraphicsContext.Shading
+    private let farBody: GraphicsContext.Shading
+    private let gear: GraphicsContext.Shading
+    private let furniture: GraphicsContext.Shading
 
     private static let limbWidth = 3.0
     /// The limb and the gap on both sides of it.
     private static let gapWidth = limbWidth + 2.6
 
-    init(figure: ExerciseFigure, progress: Double) {
+    init(figure: ExerciseFigure, progress: Double, colors: FigureColors) {
         self.figure = figure
         self.progress = progress
+        body = .color(colors.body)
+        farBody = .color(colors.body.opacity(0.4))
+        gear = .color(colors.gear)
+        furniture = .color(colors.furniture)
         pose = FigurePose(figure, at: progress)
     }
 

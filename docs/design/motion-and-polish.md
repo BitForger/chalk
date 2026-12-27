@@ -6,6 +6,8 @@ Read `CLAUDE.md` before you start. Its rules win over anything here.
 
 **How sure this is.** All four phases are built, and the code blocks below match what was built. Phase 4 says itself how it was tested. Phases 1 to 3 were run on simulators: iPhone on iOS 18.6 and 27.3, and iPad on iOS 27.0 (start, rest card and calendar only). Nothing has run on a real device, and haptics cannot be felt on a simulator. The fallback in 1.2 was not needed: ten discards and ten finishes in a row on iOS 18.6 neither crashed nor left the old screen behind. *How the app feels now* describes the app before this work.
 
+**What has changed since.** The Workout tab is gone. A workout now opens over the tabs from Home, one set at a time, and the bar above the tabs leads back to it. The timings, haptics and rules here still hold; read "the Workout tab" as "the running workout". The screens and code blocks for the workout list, the rest card, the summary and the Home calendar describe the app before that.
+
 ## How the app feels now
 
 The layout is good: clear hierarchy, system controls, fast logging. What is missing is continuity. Frame-by-frame recordings of the current build show that most state changes happen in a single frame:

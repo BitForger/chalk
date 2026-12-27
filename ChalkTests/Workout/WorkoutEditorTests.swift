@@ -199,18 +199,112 @@ import Testing
         #expect(set.durationSeconds == 0)
     }
 
-    @Test func nextSkipsCompletedSets() throws {
+    /// Only one set is on screen, so there is nothing to go to after its last number.
+    @Test func nextStaysInTheSet() throws {
         let squat = try add("Barbell_Squat")
         editor.addSet(to: squat)
         let plank = try add("Plank")
-        let sets = squat.orderedSets
-        try app.session.setCompleted(true, sets[1])
-        editor.focusChanged(to: .set(sets[0].id, .weight))
-        #expect(editor.nextField == .set(sets[0].id, .reps))
-        editor.focusChanged(to: .set(sets[0].id, .reps))
-        #expect(editor.nextField == .set(plank.orderedSets[0].id, .duration))
+        let set = squat.orderedSets[0]
+        editor.focusChanged(to: .set(set.id, .weight))
+        #expect(editor.nextField == .set(set.id, .reps))
+        editor.focusChanged(to: .set(set.id, .reps))
+        #expect(editor.nextField == nil)
         editor.focusChanged(to: .set(plank.orderedSets[0].id, .duration))
         #expect(editor.nextField == nil)
+    }
+
+    // MARK: The set on screen
+
+    /// A bench press with three sets that take 60 kg, then a plank.
+    private func addTwoExercises() throws -> (bench: WorkoutExercise, plank: WorkoutExercise) {
+        let bench = try add("Barbell_Bench_Press_-_Medium_Grip")
+        for _ in 0..<2 { editor.addSet(to: bench) }
+        let plank = try add("Plank")
+        try app.session.edit(workout) { _ in
+            for set in bench.orderedSets { (set.weightKilograms, set.reps) = (60, 5) }
+            plank.orderedSets[0].durationSeconds = 60
+        }
+        editor.followWorkout()
+        return (bench, plank)
+    }
+
+    @Test func theScreenFollowsTheWorkoutUntilTheUserGoesElsewhere() throws {
+        let (bench, plank) = try addTwoExercises()
+        #expect(editor.currentSet === bench.orderedSets[0])
+        _ = editor.toggle(bench.orderedSets[0], in: bench)
+        #expect(editor.currentSet === bench.orderedSets[1])
+        #expect(editor.lastCompletedSet === bench.orderedSets[0])
+
+        editor.show(plank)
+        #expect(editor.currentSet === plank.orderedSets[0])
+        // Sets ticked on the watch do not take the user away from what they are looking at.
+        try app.session.setCompleted(true, bench.orderedSets[1])
+        #expect(editor.currentSet === plank.orderedSets[0])
+        // Ticking the chosen set goes on with what is left.
+        _ = editor.toggle(plank.orderedSets[0], in: plank)
+        #expect(editor.currentSet === bench.orderedSets[2])
+        _ = editor.toggle(bench.orderedSets[2], in: bench)
+        #expect(editor.currentSet == nil)
+    }
+
+    @Test func untickingAndRemovingStayWithTheExercise() throws {
+        let (bench, _) = try addTwoExercises()
+        let sets = bench.orderedSets
+        for set in sets { _ = editor.toggle(set, in: bench) }
+        _ = editor.toggle(sets[0], in: bench)
+        #expect(!sets[0].isCompleted)
+        #expect(editor.currentSet === sets[0])
+        editor.remove(sets[0])
+        #expect(editor.currentSet?.exercise === bench)
+        editor.remove(bench)
+        #expect(editor.currentSet?.exercise?.exerciseID == "Plank")
+    }
+
+    @Test func theButtonsBesideANumberSaveItOnce() throws {
+        app.settings.weightUnit = .kilograms
+        let (bench, _) = try addTwoExercises()
+        let set = bench.orderedSets[0]
+        editor.step(.weight, of: set, up: true)
+        editor.step(.weight, of: set, up: true)
+        editor.step(.reps, of: set, up: false)
+        #expect(editor.number(.weight, of: set) == 65)
+        #expect(editor.number(.reps, of: set) == 4)
+        #expect(set.weightKilograms == 60)
+        editor.flush()
+        #expect(set.weightKilograms == 65)
+        #expect(set.reps == 4)
+        #expect(try savedSets().contains { $0.weightKilograms == 65 && $0.reps == 4 })
+    }
+
+    @Test func tickingLogsNumbersThatWereJustStepped() throws {
+        app.settings.weightUnit = .kilograms
+        let (bench, _) = try addTwoExercises()
+        let set = bench.orderedSets[0]
+        editor.step(.weight, of: set, up: true)
+        _ = editor.toggle(set, in: bench)
+        #expect(set.isCompleted)
+        #expect(set.weightKilograms == 62.5)
+    }
+
+    /// A superset rests after each round, not in the middle of one.
+    @Test func aSupersetGoesStraightOnToItsPartner() throws {
+        let squat = try add("Barbell_Squat")
+        let pullups = try add("Pullups")
+        for exercise in [squat, pullups] { editor.addSet(to: exercise) }
+        try app.session.edit(workout) { _ in
+            for set in squat.orderedSets + pullups.orderedSets { set.reps = 5 }
+        }
+        editor.joinWithNext(squat)
+        editor.followWorkout()
+
+        #expect(editor.partnerWithoutRest(after: squat.orderedSets[0]) === pullups)
+        _ = editor.toggle(squat.orderedSets[0], in: squat)
+        #expect(!restTimer.isRunning())
+        #expect(editor.currentSet === pullups.orderedSets[0])
+        #expect(editor.partnerWithoutRest(after: pullups.orderedSets[0]) == nil)
+        _ = editor.toggle(pullups.orderedSets[0], in: pullups)
+        #expect(restTimer.isRunning())
+        #expect(editor.currentSet === squat.orderedSets[1])
     }
 
     @Test func finishingWithNothingLoggedReportsIt() throws {
@@ -269,7 +363,8 @@ import Testing
         #expect(positions() == [-1, -1, -1])
         #expect(workout.orderedExercises.allSatisfy { $0.supersetID == nil })
         editor.joinWithNext(workout.orderedExercises[0])
-        editor.moveExercises(from: [1], to: 3)
+        let ids = workout.orderedExercises.map(\.id)
+        editor.reorder([ids[0], ids[2], ids[1]])
         #expect(positions() == [-1, -1, -1])
         #expect(workout.orderedExercises.allSatisfy { $0.supersetID == nil })
     }

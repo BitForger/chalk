@@ -15,24 +15,23 @@ struct RootView: View {
             if settings.hasFinishedOnboarding {
                 TabView(selection: $router.tab) {
                     Tab("Home", systemImage: "house", value: AppTab.home) {
-                        HomeView().runningWorkoutInset()
+                        HomeView().upNextInset()
                     }
                     Tab("History", systemImage: "calendar", value: AppTab.history) {
-                        HistoryView().runningWorkoutInset()
+                        HistoryView().upNextInset()
                     }
-                    Tab("Workout", systemImage: "dumbbell", value: AppTab.workout) {
-                        WorkoutTabView()
+                    Tab("Progress", systemImage: "chart.line.uptrend.xyaxis", value: AppTab.progress) {
+                        ProgressTabView().upNextInset()
                     }
                     Tab("Exercises", systemImage: "list.bullet", value: AppTab.exercises) {
-                        ExercisesView().runningWorkoutInset()
-                    }
-                    Tab("Settings", systemImage: "gearshape", value: AppTab.settings) {
-                        SettingsView().runningWorkoutInset()
+                        ExercisesView().upNextInset()
                     }
                 }
                 // On iPad the top bar can also open as a sidebar.
                 .tabViewStyle(.sidebarAdaptable)
-                .runningWorkoutAccessory()
+                .upNextAccessory()
+                .accessibilityHidden(router.isWorkoutOpen)
+                WorkoutLayer()
             } else {
                 OnboardingView()
                     .transition(.opacity)
@@ -40,13 +39,46 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.35), value: settings.hasFinishedOnboarding)
-        // Switches are green unless told otherwise.
-        .toggleStyle(SwitchToggleStyle(tint: .accentColor))
         .background { WindowAppearance(appearance: settings.appearance) }
-        .onOpenURL(perform: router.open)
+        .sheet(isPresented: $router.isSettingsOpen, onDismiss: router.settingsDidClose) {
+            SettingsView()
+                .confirmationHost()
+                // A sheet of this view does not take over its style.
+                .toggleStyle(.accented)
+        }
+        .onOpenURL { router.open($0, hasWorkout: model.session.active != nil) }
         .opensTransferFiles()
         .errorAlert($watch.problem)
         .confirmationHost()
+        .toggleStyle(.accented)
+        .providesWorkoutCovers()
+    }
+}
+
+private extension ToggleStyle where Self == SwitchToggleStyle {
+    /// Switches are green unless told otherwise.
+    static var accented: SwitchToggleStyle { SwitchToggleStyle(tint: .accentColor) }
+}
+
+/// The workout over everything else, like the player of a music app.
+///
+/// Not a full screen cover: finishing and discarding ask a question first, and iOS 27 opens nothing more once a
+/// question has closed together with the screen that asked it.
+private struct WorkoutLayer: View {
+    @Environment(AppRouter.self) private var router
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            if router.isWorkoutOpen {
+                WorkoutScreen()
+                    // Together with hiding the tabs, this keeps VoiceOver inside the workout.
+                    .accessibilityElement(children: .contain)
+                    .accessibilityAddTraits(.isModal)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom))
+            }
+        }
+        .animation(reduceMotion ? Motion.fade : Motion.screen, value: router.isWorkoutOpen)
     }
 }
 

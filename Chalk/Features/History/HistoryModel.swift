@@ -8,7 +8,11 @@ import SwiftData
 final class HistoryModel {
     /// `nil` until the first load has finished.
     private(set) var workouts: [WorkoutSummary]?
-    private(set) var months: [HistoryMonth] = []
+    /// What the timeline shows: every week with workouts that match the search.
+    private(set) var weeks: [HistoryWeek] = []
+    /// By the start of the day they began on, oldest first. For the month view, which is never searched.
+    private(set) var days: [Date: [WorkoutSummary]] = [:]
+    private(set) var streak: WeeklyStreak?
     var error: (any Error)?
     private(set) var didFail = false
     var query = "" {
@@ -30,6 +34,7 @@ final class HistoryModel {
             // A save during the load has already cancelled this task and started another.
             try Task.checkCancellation()
             workouts = loaded
+            index()
             loadedRevision = target
             didFail = false
             regroup()
@@ -43,10 +48,18 @@ final class HistoryModel {
     /// Takes a deleted workout off the list without waiting for the reload.
     func remove(_ id: WorkoutSummary.ID) {
         workouts?.removeAll { $0.id == id }
+        index()
         regroup()
     }
 
+    private func index() {
+        let calendar = Calendar.current
+        let workouts = workouts ?? []
+        days = Dictionary(grouping: workouts.reversed()) { calendar.startOfDay(for: $0.startedAt) }
+        streak = WeeklyStreak(dates: workouts.lazy.map(\.startedAt), now: .now, calendar: calendar)
+    }
+
     private func regroup() {
-        months = HistoryMonth.group(workouts ?? [], query: query)
+        weeks = HistoryWeek.group(workouts ?? [], query: query)
     }
 }

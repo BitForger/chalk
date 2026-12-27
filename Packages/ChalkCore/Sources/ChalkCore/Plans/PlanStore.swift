@@ -63,6 +63,11 @@ public struct PlanStore {
         return following.lazy.compactMap { id in routines.first { $0.id == id } }.first
     }
 
+    /// When the newest finished workout from one of these routines was started.
+    func lastFinished(anyOf routineIDs: [UUID]) throws -> Date? {
+        try routineIDs.compactMap(lastFinished).max()
+    }
+
     /// When the newest finished workout from a routine was started.
     private func lastFinished(_ routineID: UUID) throws -> Date? {
         let id: UUID? = routineID

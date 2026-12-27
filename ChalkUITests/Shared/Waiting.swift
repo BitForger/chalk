@@ -87,6 +87,29 @@ extension XCUIApplication {
         return tab
     }
 
+    /// Settings opens from the gear on Home.
+    @MainActor
+    func openSettings() {
+        buttons["Settings"].firstMatch.tapWhenThere()
+        XCTAssertTrue(navigationBars["Settings"].appears(), "Settings did not open")
+    }
+
+    /// Opens a new routine, from the plus on Home.
+    @MainActor
+    func openNewRoutine() {
+        buttons["New"].firstMatch.tapWhenThere()
+        buttons["New Routine"].firstMatch.tapWhenThere()
+        XCTAssertTrue(navigationBars["New Routine"].appears(), "New Routine did not open")
+    }
+
+    /// Ends the rest that fills the screen after a set.
+    @MainActor
+    func endRest(starting set: String) {
+        let start = buttons["Start \(set)"].firstMatch
+        start.tapWhenThere()
+        XCTAssertTrue(start.disappears(), "The rest did not end")
+    }
+
     /// Taps the back button of the screen with this title.
     @MainActor
     func goBack(from title: String) {

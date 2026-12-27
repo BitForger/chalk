@@ -15,15 +15,15 @@ struct HistoryView: View {
         // Not a split view: inside a tab, iPadOS moves its columns after the first visit.
         HStack(spacing: 0) {
             NavigationStack {
-                HistoryList(
-                    model: model, selection: $selection,
+                HistoryContent(model: model, selection: $selection, onDelete: didDelete)
                     // Beside the title, a narrow column cuts the field short.
-                    searchPlacement: showsDetail ? .navigationBarDrawer(displayMode: .always) : .automatic,
-                    onDelete: didDelete)
-                    .navigationLinkIndicatorVisibility(showsDetail ? .hidden : .automatic)
+                    .searchable(
+                        text: $model.query,
+                        placement: showsDetail ? .navigationBarDrawer(displayMode: .always) : .automatic,
+                        prompt: "Titles, notes and exercises")
                     .navigationTitle("History")
                     // In the bar itself, which is otherwise an empty row above the title.
-                    .toolbarTitleDisplayMode(showsDetail ? .inlineLarge : .automatic)
+                    .toolbarTitleDisplayMode(.inlineLarge)
                     // Without room for two columns, the workout covers the list.
                     .navigationDestination(item: showsDetail ? .constant(nil) : $selection) { detail(for: $0) }
             }
@@ -74,6 +74,67 @@ struct HistoryView: View {
     private struct Refresh: Equatable {
         let isVisible: Bool
         let revision: Int
+    }
+}
+
+/// The workouts as a timeline or as a month, and what to show when there are none.
+private struct HistoryContent: View {
+    @Bindable var model: HistoryModel
+    @Binding var selection: WorkoutSummary.ID?
+    let onDelete: (WorkoutSummary.ID) -> Void
+
+    @Environment(AppRouter.self) private var router
+    @Environment(AppSettings.self) private var settings
+
+    var body: some View {
+        @Bindable var settings = settings
+        ZStack {
+            Color(.systemBackground).ignoresSafeArea()
+            if model.workouts?.isEmpty == false {
+                // Results of a search are a list.
+                if settings.showsHistoryAsMonth && model.query.isEmpty {
+                    HistoryMonthView(days: model.days, streak: model.streak, selection: $selection)
+                } else if model.weeks.isEmpty {
+                    ContentUnavailableView.search(text: model.query)
+                } else {
+                    HistoryTimeline(model: model, selection: $selection, onDelete: onDelete)
+                }
+            } else if model.workouts != nil {
+                ContentUnavailableView {
+                    Label("No Workouts Yet", systemImage: "calendar")
+                } description: {
+                    Text("Workouts you finish appear here.")
+                } actions: {
+                    Button("Go to Home") { router.tab = .home }.buttonStyle(.borderedProminent)
+                }
+            } else if model.didFail {
+                ContentUnavailableView {
+                    Label("Couldn’t Load Your History", systemImage: "exclamationmark.triangle")
+                } actions: {
+                    Button("Try Again", action: model.retry).buttonStyle(.borderedProminent)
+                }
+            } else {
+                ProgressView()
+            }
+        }
+        .toolbar {
+            if #available(iOS 26, *) {
+                // The picker has a background of its own.
+                ToolbarItem(placement: .topBarTrailing) { viewPicker($settings.showsHistoryAsMonth) }
+                    .sharedBackgroundVisibility(.hidden)
+            } else {
+                ToolbarItem(placement: .topBarTrailing) { viewPicker($settings.showsHistoryAsMonth) }
+            }
+        }
+    }
+
+    private func viewPicker(_ showsMonth: Binding<Bool>) -> some View {
+        Picker("View", selection: showsMonth) {
+            Image(systemName: "list.bullet.indent").accessibilityLabel("Timeline").tag(false)
+            Image(systemName: "calendar").accessibilityLabel("Month").tag(true)
+        }
+        .pickerStyle(.segmented)
+        .fixedSize()
     }
 }
 

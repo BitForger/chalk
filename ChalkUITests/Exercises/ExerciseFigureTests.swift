@@ -36,9 +36,11 @@ final class ExerciseFigureTests: ChalkUITestCase {
 
         // Before scrolling, which would take a figure off the screen and out of the list.
         XCTAssertFalse(app.descendants(matching: .any)["How to do Atlas Stones"].exists)
-        let steps = app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Instructions'")).firstMatch
-        app.reveal(steps)
-        XCTAssertTrue(steps.exists)
+        // Nobody has done it yet, so the page opens on how to do it.
+        XCTAssertTrue(app.buttons["How To"].firstMatch.becomesSelected())
+        let equipment = app.staticTexts["Equipment"].firstMatch
+        app.reveal(equipment)
+        XCTAssertTrue(equipment.exists)
     }
 
     @MainActor

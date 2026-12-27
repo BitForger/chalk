@@ -25,9 +25,9 @@ final class PlanSharingTests: ChalkUITestCase {
         app.buttons["Add Plan"].tapWhenThere()
         XCTAssertTrue(app.staticTexts["Plan Added"].appears())
         keep("receive-added")
-        app.buttons["Go to Workout"].tapWhenThere()
-        XCTAssertTrue(app.staticTexts["Strong Start"].firstMatch.appears())
-        keep("receive-workout-tab")
+        app.buttons["Go to Home"].tapWhenThere()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Strong Start'")).firstMatch.appears())
+        keep("receive-home")
     }
 
     @MainActor
@@ -49,7 +49,7 @@ final class PlanSharingTests: ChalkUITestCase {
         let app = launch(onboarded: false)
         XCTAssertTrue(app.staticTexts["Welcome to Chalk"].appears())
         XCTAssertFalse(app.staticTexts["Shared Plan"].exists)
-        app.buttons["Skip"].tapWhenThere()
+        app.buttons["Get Started"].tapWhenThere()
         XCTAssertTrue(app.buttons["Add Plan"].appears())
     }
 
@@ -57,7 +57,7 @@ final class PlanSharingTests: ChalkUITestCase {
     func testShareSheetSaysWhatIsSent() {
         let app = launch(["-slow-plan-file"])
         app.buttons["Add Plan"].tapWhenThere()
-        app.buttons["Go to Workout"].tapWhenThere()
+        app.buttons["Go to Home"].tapWhenThere()
         let plan = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Strong Start")).firstMatch
         plan.tapWhenThere()
         let share = app.buttons["Share Plan"].firstMatch
@@ -74,11 +74,14 @@ final class PlanSharingTests: ChalkUITestCase {
         XCTAssertTrue(app.otherElements["ActivityListView"].appears())
         keep("share-system-sheet")
         // Once it is closed, the plan can be sent again.
-        // A popover on iPad has no Close button, and closes with a tap outside it.
+        // A popover on iPad and the sheet since iOS 27.3 have no Close button, and close with a tap outside them.
+        let close = app.buttons["Close"].firstMatch
         if UIDevice.current.userInterfaceIdiom == .pad {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.5)).tap()
+        } else if close.waitForExistence(timeout: 5) {
+            close.tapWhenThere()
         } else {
-            app.buttons["Close"].firstMatch.tapWhenThere()
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
         }
         XCTAssertTrue(app.otherElements["ActivityListView"].disappears())
         send.tapWhenThere()

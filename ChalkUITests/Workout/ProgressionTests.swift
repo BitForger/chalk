@@ -41,12 +41,11 @@ final class ProgressionTests: ChalkUITestCase {
         let question = app.staticTexts["Did that feel steady?"]
         XCTAssertFalse(question.exists)
         for number in 1...3 {
-            let tick = app.buttons["Set \(number) complete"].firstMatch
-            app.reveal(tick)
-            tick.tapWhenThere()
+            app.buttons["Set \(number) complete"].firstMatch.tapWhenThere()
             if number == 1 { allowNotifications() }
+            if number < 3 { app.endRest(starting: "Set \(number + 1)") }
         }
-        app.reveal(question)
+        // While resting, which is when there is time to answer.
         XCTAssertTrue(question.appears())
         picture("question", app)
         let yes = app.buttons["Yes"].firstMatch
@@ -56,14 +55,12 @@ final class ProgressionTests: ChalkUITestCase {
         picture("answered", app)
 
         // Unticking takes the question away again.
+        app.buttons["Edit the last set"].firstMatch.tapWhenThere()
         let tick = app.buttons["Set 3 complete"].firstMatch
-        app.reveal(tick, looking: .up)
+        XCTAssertTrue(tick.becomesSelected())
         tick.tapWhenThere()
         XCTAssertTrue(question.disappears())
 
-        // The rest bar leaves little room at large sizes, and a tap while the list still moves only stops it.
-        let skip = app.buttons["Skip rest"].firstMatch
-        if skip.exists { skip.tapWhenThere() }
         let options = app.buttons["Options for Barbell Squat"].firstMatch
         app.reveal(options, looking: .up)
         options.tapWhenThere()

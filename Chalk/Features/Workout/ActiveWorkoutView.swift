@@ -2,25 +2,23 @@ import ChalkCore
 import SwiftUI
 import UIKit
 
-/// The workout in progress.
+/// The workout in progress: one set at a time, the rest between them, and everything else a tap away.
 struct ActiveWorkoutView: View {
     @State private var editor: WorkoutEditor
-    @State private var isAddingExercises = false
-    @State private var isReordering = false
-    @State private var isShowingMuscles = false
-    @State private var plateWeight: PlateCalculatorTarget?
+    @State private var sheet: WorkoutSheet?
+    /// What to do once the sheet has closed. Two things cannot open or close at the same time.
+    @State private var isDiscardRequested = false
     @State private var detailExerciseID: String?
-    @State private var avoiding: AvoidTarget?
-    @State private var contentWidth: CGFloat = 0
-    @State private var hasScrolled = false
+    /// Whether a running rest fills the screen. It stays small once the user went back to a set.
+    @State private var isRestOpen: Bool
     @State private var ending: Ending?
     @FocusState private var focus: WorkoutEntryField?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.confirm) private var confirm
+    @Environment(AppRouter.self) private var router
     @Environment(RestTimer.self) private var restTimer
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private let cycle: CycleService
     private let cyclePrompt: CyclePrompt
     private let onFinish: (FinishedWorkoutSummary) -> Void
     private let onDiscardError: (any Error) -> Void
@@ -32,116 +30,73 @@ struct ActiveWorkoutView: View {
         _editor = State(initialValue: WorkoutEditor(
             workout: workout, session: app.session, library: app.library,
             settings: app.settings, restTimer: app.restTimer))
-        cycle = app.cycle
+        _isRestOpen = State(initialValue: app.restTimer.isRunning())
         cyclePrompt = app.cyclePrompt
         self.onFinish = onFinish
         self.onDiscardError = onDiscardError
     }
 
     var body: some View {
-        let exercises = editor.workout.orderedExercises
-        let supersets = WorkoutSupersets.positions(exercises)
-        // A bottom safe area inset would make the list scroll the focused field out of view.
-        ScrollViewReader { proxy in
-            VStack(spacing: 0) {
-                // Gone before the workout ends. Otherwise the list starts to animate its rows away while the screen
-                // is replaced, and UIKit never reports the end of those animations.
-                if ending == nil {
-                    List {
-                        WorkoutHeaderSection(editor: editor, focus: $focus)
-                        if !exercises.isEmpty {
-                            WorkoutMusclesSection(workout: editor.workout, onShow: showMuscles)
-                        }
-                        if editor.isFromPlan || editor.adjustment != nil {
-                            AdjustTodaySection(adjust: adjustToday, isCycleOn: cycle.isOn)
-                        }
-                        ForEach(exercises) { exercise in
-                            ActiveExerciseSection(
-                                exercise: exercise, superset: supersets[exercise.id],
-                                canJoinNext: canJoinNext(exercise, in: exercises, supersets),
-                                editor: editor, focus: $focus,
-                                onShowDetails: { detailExerciseID = exercise.exerciseID },
-                                onReorder: { isReordering = true }, onShowPlates: { plateWeight = $0 },
-                                onAvoid: { avoid(exercise) })
-                        }
-                        Section {
-                            Button("Add Exercises", systemImage: "plus") { isAddingExercises = true }
-                                .bold()
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                        } footer: {
-                            if exercises.isEmpty {
-                                Text("Add your first exercise to start logging sets.")
-                                    .frame(maxWidth: .infinity)
-                            }
-                        }
+        let rest = openRest
+        VStack(spacing: 0) {
+            // Gone before the workout ends, so that nothing draws a workout that was just deleted.
+            if ending == nil {
+                ZStack {
+                    stage(isCovered: rest != nil).accessibilityHidden(rest != nil)
+                    if let rest {
+                        RestScreen(
+                            interval: rest.interval, next: rest.next, editor: editor, actions: actions, onEdit: edit)
+                            .transition(.opacity)
                     }
-                    .listSectionSpacing(.compact)
-                    .contentMargins(.horizontal, sideMargin, for: .scrollContent)
-                    .scrollDismissesKeyboard(.interactively)
-                    .onScrollPhaseChange { _, phase in if phase == .interacting { hasScrolled = true } }
-                    if focus == nil {
-                        RestTimerBar()
-                            .padding(.horizontal, listMargin)
-                    } else {
-                        // Not a keyboard toolbar: that one floats over the list from iOS 26 and covers the focused field.
-                        WorkoutKeyboardBar(
-                            editor: editor,
-                            onNext: { moveFocus(to: editor.nextField, proxy) },
-                            onShowPlates: { plateWeight = $0 },
-                            onDone: { focus = nil })
-                    }
-                } else {
-                    Spacer(minLength: 0)
                 }
-            }
-            .background(Color(.systemGroupedBackground), ignoresSafeAreaEdges: .all)
-            // On the whole stack, so the list makes room for the rest card as it slides.
-            .animation(reduceMotion ? nil : Motion.row, value: restTimer.endDate == nil)
-            .onChange(of: focus) {
-                editor.focusChanged(to: focus)
-                revealFocusedRow(proxy)
+                .animation(reduceMotion ? nil : Motion.fade, value: rest != nil)
+                if focus != nil {
+                    // Not a keyboard toolbar: that one floats over the screen from iOS 26 and can cover the field.
+                    WorkoutKeyboardBar(
+                        editor: editor, onNext: { focus = editor.nextField }, onShowPlates: { sheet = .plates($0) },
+                        onDone: { focus = nil })
+                }
+            } else {
+                Spacer(minLength: 0)
             }
         }
+        .onChange(of: focus) { editor.focusChanged(to: focus) }
         .onChange(of: ending) { end() }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
+        .onChange(of: restTimer.endDate == nil) { _, isOver in isRestOpen = !isOver && focus == nil }
+        .onChange(of: editor.completions) { isRestOpen = true }
         .overlay(alignment: .top) { RecordBanner(announcement: $editor.announcement) }
-        .navigationTitle(editor.workout.title.isEmpty ? String(localized: "Workout") : editor.workout.title)
+        .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarStays()
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                Menu("Workout Options", systemImage: "ellipsis.circle") {
-                    Button("Reorder Exercises", systemImage: "arrow.up.arrow.down") { isReordering = true }
-                        .disabled(exercises.count < 2)
-                    if editor.isFromPlan || editor.adjustment != nil {
-                        AdjustTodayMenu(adjust: adjustToday)
-                    }
-                    Button("Discard Workout", systemImage: "trash", role: .destructive, action: requestDiscard)
-                }
+                Button("Hide Workout", systemImage: "chevron.down") { router.isWorkoutOpen = false }
+                    .accessibilityHint("The workout goes on")
+                    .modifier(WhiteBarButton(isOn: rest != nil))
             }
-            ToolbarItem(placement: .principal) { WorkoutElapsedTime(start: editor.workout.startedAt) }
+            ToolbarItem(placement: .principal) {
+                VStack(spacing: 0) {
+                    Text(title).font(.caption).opacity(0.8).lineLimit(1)
+                    WorkoutElapsedTime(start: editor.workout.startedAt)
+                }
+                .foregroundStyle(rest == nil ? AnyShapeStyle(.primary) : AnyShapeStyle(.white))
+            }
             ToolbarItem(placement: .confirmationAction) {
                 FinishWorkoutButton(editor: editor, action: requestFinish)
+                    .modifier(WhiteBarButton(isOn: rest != nil))
             }
         }
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbarColorScheme(rest == nil ? nil : .dark, for: .navigationBar)
         .navigationDestination(item: $detailExerciseID) { ExerciseDetailView(exerciseID: $0) }
-        .sheet(isPresented: $isAddingExercises) { ExercisePicker(onPick: editor.add) }
-        .sheet(isPresented: $isReordering) { ReorderExercisesView(editor: editor) }
-        .sheet(item: $plateWeight) { PlateCalculatorSheet(target: $0) }
-        .sheet(isPresented: $isShowingMuscles) { WorkoutMusclesSheet(workout: editor.workout) }
-        // Here and not on the exercise, whose section a swap can replace.
-        .sheet(item: $avoiding) { target in
-            AvoidExerciseSheet(exerciseID: target.exerciseID) { editor.replaceExercise(target.id, with: $0) }
-        }
-        .errorAlert($editor.error)
+        .sheet(item: $sheet, onDismiss: sheetDidClose) { content(of: $0) }
+        .errorAlert(sheet == nil ? $editor.error : .constant(nil))
         .sensoryFeedback(.success, trigger: editor.completions)
         .modifier(KeepScreenAwake())
         .onAppear(perform: editor.loadHistory)
         // Only ever comes in on a screen nobody has used yet, so nothing moves under a finger.
         .task {
-            await cyclePrompt.ask(about: editor.workout.id) {
-                editor.isFromPlan && editor.isUntouched && !hasScrolled
-            }
+            await cyclePrompt.ask(about: editor.workout.id) { editor.isFromPlan && editor.isUntouched }
         }
         // Sets can also be unticked on the watch.
         .onChange(of: editor.workout.completedSets.count) { editor.removeOutdatedAnswers() }
@@ -158,41 +113,75 @@ struct ActiveWorkoutView: View {
 
     private enum Ending { case finish, discard }
 
-    /// The exercise the user asked to avoid, by its place in the workout.
-    private struct AvoidTarget: Identifiable {
-        let id: UUID
-        let exerciseID: String
+    private var title: String {
+        editor.workout.title.isEmpty ? String(localized: "Workout") : editor.workout.title
     }
 
-    private func avoid(_ exercise: WorkoutExercise) {
+    /// The rest that fills the screen. None after the last set, when there is nothing left to rest for.
+    private var openRest: (interval: ClosedRange<Date>, next: WorkoutSet)? {
+        guard isRestOpen, focus == nil, ending == nil, let interval = restTimer.interval,
+              let next = editor.workout.nextUnfinishedSet else { return nil }
+        return (interval, next)
+    }
+
+    @ViewBuilder private func stage(isCovered: Bool) -> some View {
+        if let set = editor.currentSet, let exercise = set.exercise {
+            SetScreen(
+                set: set, exercise: exercise, editor: editor, focus: $focus, actions: actions, isCovered: isCovered)
+        } else {
+            NoSetScreen(editor: editor, actions: actions)
+        }
+    }
+
+    @ViewBuilder private func content(of sheet: WorkoutSheet) -> some View {
+        switch sheet {
+        case .upNext:
+            UpNextSheet(editor: editor, adjust: adjust) {
+                isDiscardRequested = true
+                self.sheet = nil
+            }
+            .confirmationHost()
+        case .addExercises: ExercisePicker(onPick: editor.add)
+        case .plates(let target): PlateCalculatorSheet(target: target)
+        case .avoid(let target):
+            AvoidExerciseSheet(exerciseID: target.exerciseID) { editor.replaceExercise(target.id, with: $0) }
+        }
+    }
+
+    // MARK: Actions
+
+    private var adjust: AdjustToday { AdjustToday(editor: editor, prompt: cyclePrompt, unfocus: { focus = nil }) }
+
+    private var actions: WorkoutActions {
+        WorkoutActions(
+            adjust: adjust, show: show, showDetails: { detailExerciseID = $0 }, tick: tick, focus: { focus = $0 },
+            openRest: {
+                editor.followWorkout()
+                isRestOpen = true
+            },
+            finish: requestFinish, discard: requestDiscard)
+    }
+
+    private func show(_ sheet: WorkoutSheet) {
         focus = nil
-        avoiding = AvoidTarget(id: exercise.id, exerciseID: exercise.exerciseID)
+        self.sheet = sheet
     }
 
-    private func showMuscles() {
-        focus = nil
-        isShowingMuscles = true
+    private func tick(_ set: WorkoutSet) {
+        guard let exercise = set.exercise else { return }
+        focus = editor.toggle(set, in: exercise)
     }
 
-    private var adjustToday: AdjustToday {
-        AdjustToday(editor: editor, prompt: cyclePrompt, unfocus: { focus = nil })
+    /// Goes from the rest screen back to a set, while the rest goes on.
+    private func edit(_ set: WorkoutSet) {
+        editor.show(set)
+        isRestOpen = false
     }
 
-    /// Keeps rows at a readable width on iPad.
-    private var sideMargin: CGFloat? { contentWidth > 760 ? (contentWidth - 720) / 2 : nil }
-
-    /// Where the list's cards start, so the rest card below lines up with them.
-    private var listMargin: CGFloat {
-        if let sideMargin { return sideMargin }
-        if #available(iOS 26, *), contentWidth < 414 { return 16 }
-        return 20
-    }
-
-    private func canJoinNext(
-        _ exercise: WorkoutExercise, in exercises: [WorkoutExercise], _ supersets: [UUID: WorkoutSupersets.Position]
-    ) -> Bool {
-        guard exercise !== exercises.last else { return false }
-        return supersets[exercise.id].map { $0.index == $0.count - 1 } ?? true
+    private func sheetDidClose() {
+        guard isDiscardRequested else { return }
+        isDiscardRequested = false
+        requestDiscard()
     }
 
     /// Selects a prefilled number so typing replaces it. SwiftUI's own selection needs one more state per field.
@@ -202,29 +191,16 @@ struct ActiveWorkoutView: View {
         Task { if focus?.setValue != nil { field.selectAll(nil) } }
     }
 
-    private func moveFocus(to field: WorkoutEntryField?, _ proxy: ScrollViewProxy) {
-        guard let field, let setID = field.setID else { return focus = nil }
-        guard setID != focus?.setID else { return focus = field }
-        // The next row may not exist until it is scrolled into view.
-        proxy.scrollTo(setID)
-        Task { focus = field }
-    }
-
-    /// The system only brings the cursor into view, which can leave half of the field covered.
-    private func revealFocusedRow(_ proxy: ScrollViewProxy) {
-        guard let setID = focus?.setID else { return }
-        Task {
-            try? await Task.sleep(for: .milliseconds(350)) // until the keyboard is up
-            if focus?.setID == setID { withAnimation { proxy.scrollTo(setID) } }
-        }
-    }
+    // MARK: Ending
 
     private func requestFinish() {
         focus = nil
+        editor.flush()
         guard editor.canFinish else {
-            // Says why not, and leaves the list where it is.
-            if let summary = editor.finish() { onFinish(summary) }
-            return
+            return confirm(
+                Text("No sets done yet"),
+                message: Text("Tick at least one set to save this workout, or discard it."),
+                button: "Discard Workout") { ending = .discard }
         }
         guard editor.unfinishedSetCount > 0 else { return ending = .finish }
         confirm(
@@ -234,12 +210,13 @@ struct ActiveWorkoutView: View {
     }
 
     private func requestDiscard() {
+        focus = nil
         confirm(
             Text("Discard this workout?"), message: Text("Everything you logged in it will be deleted."),
             button: "Discard Workout") { ending = .discard }
     }
 
-    /// Runs once the list is gone.
+    /// Runs once the workout is off the screen.
     private func end() {
         switch ending {
         case .finish:
@@ -250,5 +227,14 @@ struct ActiveWorkoutView: View {
             ending = nil // the workout may still be there
         case nil: break
         }
+    }
+}
+
+/// Before iOS 26 the buttons of a navigation bar have no background, and the accent color is lost on the rest screen.
+private struct WhiteBarButton: ViewModifier {
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) { content } else { content.tint(isOn ? .white : nil) }
     }
 }

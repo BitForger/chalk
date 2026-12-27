@@ -16,23 +16,24 @@ struct PlateLoad: Equatable {
     /// Shown when there is no weight to work out.
     static var prompt: String { String(localized: "Enter a weight to see the plates") }
 
-    /// One line under the drawing. A weight under the bar or the empty machine reads as nothing to load.
-    var summary: String {
-        Self.summary(
-            weight: label(loading.total), style: style, isClosest: loading.missing > 0.01,
-            isEmpty: loading.perSide.isEmpty, hasBar: hasBar)
-    }
-
-    /// The longest `summary` this exercise is likely to get, so room can be kept for it.
-    var longestSummary: String {
-        Self.summary(
-            weight: label(888.88), style: style, isClosest: true, isEmpty: false, hasBar: hasBar)
+    /// A few words beside the small drawing. A weight under the bar or the empty machine reads as nothing to load.
+    var shortSummary: String {
+        if loading.missing > 0.01 { return String(localized: "Closest: \(label(loading.total))") }
+        if loading.perSide.isEmpty { return hasBar ? String(localized: "just the bar") : String(localized: "no plates") }
+        return style == .single ? String(localized: "to load") : String(localized: "each side")
     }
 
     /// The drawing and the line under it, for VoiceOver.
     var spoken: String {
-        guard !loading.perSide.isEmpty else { return String(localized: "Plates, \(summary)") }
         let weight = label(loading.total)
+        guard !loading.perSide.isEmpty else {
+            return switch (hasBar, loading.missing > 0.01) {
+            case (true, false): String(localized: "Plates, \(weight): just the bar")
+            case (true, true): String(localized: "Plates, \(weight) is the closest: just the bar")
+            case (false, false): String(localized: "Plates, \(weight): no plates")
+            case (false, true): String(localized: "Plates, \(weight) is the closest: no plates")
+            }
+        }
         return switch (style == .single, loading.missing > 0.01) {
         case (false, false): String(localized: "Plates, \(weight), each side: \(plateList)")
         case (false, true): String(localized: "Plates, \(weight) is the closest, each side: \(plateList)")
@@ -50,23 +51,4 @@ struct PlateLoad: Equatable {
     }
 
     private func label(_ weight: Double) -> String { PlateCalculatorSheet.label(weight, unit) }
-
-    private static func summary(
-        weight: String, style: PlateLoading, isClosest: Bool, isEmpty: Bool, hasBar: Bool
-    ) -> String {
-        if isEmpty {
-            return switch (hasBar, isClosest) {
-            case (true, false): String(localized: "\(weight): just the bar")
-            case (true, true): String(localized: "\(weight) is the closest: just the bar")
-            case (false, false): String(localized: "\(weight): no plates")
-            case (false, true): String(localized: "\(weight) is the closest: no plates")
-            }
-        }
-        return switch (style == .single, isClosest) {
-        case (false, false): String(localized: "\(weight): load this on each side")
-        case (false, true): String(localized: "\(weight) is the closest: load this on each side")
-        case (true, false): String(localized: "\(weight): load this")
-        case (true, true): String(localized: "\(weight) is the closest: load this")
-        }
-    }
 }

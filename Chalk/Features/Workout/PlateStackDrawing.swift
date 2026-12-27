@@ -14,10 +14,10 @@ struct PlateStackDrawing: View {
     enum Size: Equatable {
         /// For the plate calculator.
         case regular
-        /// For a row in a list.
-        case compact
+        /// For the bottom of the workout screens.
+        case mini
 
-        var height: Double { self == .regular ? 116 : 76 }
+        var height: Double { self == .regular ? 116 : 40 }
     }
 
     /// Opaque, so the bar does not darken where its parts overlap on a sheet.
@@ -145,8 +145,8 @@ struct PlateLayout {
             let label = plate.formatted(.number.precision(.fractionLength(0...2)).locale(locale))
             // Short plates get smaller numbers.
             let isSmall = color.height < 0.5
-            let fontSize = scale * (size == .regular ? (isSmall ? 11.0 : 14) : (isSmall ? 9.0 : 11))
-            let minimum = Self.textWidth(label, fontSize: fontSize) + 4 * unitLength
+            let fontSize = scale * (size == .regular ? (isSmall ? 11.0 : 14) : (isSmall ? 8.0 : 9.5))
+            let minimum = Self.textWidth(label, fontSize: fontSize) + max(4 * unitLength, 3)
             counts[plate, default: 0] += 1
             return Item(
                 id: "\(plate)-\(counts[plate]!)", color: color, label: label, fontSize: fontSize,
@@ -201,7 +201,7 @@ struct PlateLayout {
 
 #Preview("Ten plates, compact") {
     PlateStackDrawing(
-        plates: [25, 25, 25, 25, 20, 15, 10, 5, 2.5, 1.25], unit: .kilograms, size: .compact).padding()
+        plates: [25, 25, 25, 25, 20, 15, 10, 5, 2.5, 1.25], unit: .kilograms, size: .mini).padding()
 }
 
 #Preview("Empty") {
