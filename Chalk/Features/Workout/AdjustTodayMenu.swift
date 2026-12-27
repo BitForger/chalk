@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The same choices in the workout's menu, within reach when the row has scrolled away.
+/// The same choices in the menu of the set on screen, within reach once the card has made room for the picture.
 struct AdjustTodayMenu: View {
     let adjust: AdjustToday
 

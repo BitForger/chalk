@@ -13,7 +13,7 @@ struct CircularWeekView: View {
                     .font(.caption)
                     .widgetAccentable()
                 Text(snapshot.workoutsThisWeek, format: .number)
-                    .font(.system(.title2, design: .rounded, weight: .bold))
+                    .font(.title2.bold())
             }
         }
         .accessibilityElement()

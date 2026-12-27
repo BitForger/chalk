@@ -1,25 +1,6 @@
 import ChalkCore
 import Foundation
 
-extension Equipment {
-    var exerciseSymbol: String {
-        switch self {
-        case .barbell, .ezBar: "figure.strengthtraining.traditional"
-        case .dumbbell: "dumbbell.fill"
-        case .machine: "gearshape.2.fill"
-        case .plateLoaded: "circle.circle"
-        case .cable: "point.bottomleft.forward.to.point.topright.scurvepath"
-        case .kettlebell: "figure.cross.training"
-        case .bodyweight: "figure.stand"
-        case .bands: "figure.flexibility"
-        case .medicineBall: "basketball.fill"
-        case .exerciseBall: "circle.fill"
-        case .foamRoller: "cylinder.fill"
-        case .other: "figure.mixed.cardio"
-        }
-    }
-}
-
 extension TrackingStyle {
     var exerciseTrackingTitle: String {
         switch self {

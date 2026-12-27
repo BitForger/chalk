@@ -125,7 +125,8 @@ import Testing
     @Test func reorderingIsKeptAndRemovedItemsFollowTheirNeighbour() throws {
         let workout = try start()
         try store.adjust(isLighter: false, minutes: 20)
-        try store.moveExercises(in: workout, from: [0], to: 3)
+        let ids = workout.orderedExercises.map(\.id)
+        try store.reorderExercises(in: workout, to: Array(ids.dropFirst()) + [ids[0]])
         let moved = workout.orderedExercises.map(\.exerciseID)
         #expect(moved == [AdjustFixture.ids[1], AdjustFixture.ids[2], AdjustFixture.ids[0]])
         try store.adjust(isLighter: false, minutes: nil)

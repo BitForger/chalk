@@ -17,33 +17,41 @@ public enum SampleData {
     public static func fill(_ context: ModelContext, catalog: ExerciseCatalog = .bundled, now: Date = .now) throws {
         guard try context.fetchCount(FetchDescriptor<Workout>()) == 0 else { return }
         let plans = [("Workout A", [0, 1, 2]), ("Workout B", [0, 4, 3])]
+        let sessions = 40
+        /// Goes up a little with every workout.
+        func weight(of lift: Int, in session: Int) -> Double {
+            ((lifts[lift].start + lifts[lift].step * Double(session)) / 2.5).rounded() * 2.5
+        }
+        var routineIDs: [UUID] = []
 
         for (index, plan) in plans.enumerated() {
             let routine = Routine(name: plan.0, sortIndex: index)
             context.insert(routine)
+            routineIDs.append(routine.id)
             for (position, lift) in plan.1.enumerated() {
                 let id = lifts[lift].id
                 let exercise = RoutineExercise(exerciseID: id, exerciseName: catalog[id]?.name ?? id, sortIndex: position)
                 exercise.routine = routine
                 for set in 0..<3 {
-                    RoutineSet(sortIndex: set, weightKilograms: lifts[lift].start, targetRepsLower: 5, targetRepsUpper: 5)
-                        .exercise = exercise
+                    RoutineSet(sortIndex: set, weightKilograms: weight(of: lift, in: sessions), targetRepsLower: 5,
+                        targetRepsUpper: 5
+                    ).exercise = exercise
                 }
             }
         }
 
-        let sessions = 40
         for session in 0..<sessions {
             let daysAgo = Double((sessions - session) * 14) / 5
             let start = now.addingTimeInterval(-daysAgo * 86_400)
             let plan = plans[session % 2]
             let workout = Workout(title: plan.0, startedAt: start, endedAt: start.addingTimeInterval(3_300))
+            workout.routineID = routineIDs[session % 2]
             context.insert(workout)
             for (position, lift) in plan.1.enumerated() {
-                let (id, base, step) = lifts[lift]
+                let id = lifts[lift].id
                 let exercise = WorkoutExercise(exerciseID: id, exerciseName: catalog[id]?.name ?? id, sortIndex: position)
                 exercise.workout = workout
-                let weight = ((base + step * Double(session)) / 2.5).rounded() * 2.5
+                let weight = weight(of: lift, in: session)
                 for set in 0..<4 {
                     let done = start.addingTimeInterval(Double(position * 4 + set + 1) * 240)
                     WorkoutSet(

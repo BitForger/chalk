@@ -74,34 +74,6 @@ struct AboutView: View {
     }
 }
 
-/// A row that opens a page in the browser.
-private struct WebLink: View {
-    private let title: LocalizedStringKey
-    private let systemImage: String
-    private let url: String
-
-    init(_ title: LocalizedStringKey, systemImage: String, url: String) {
-        self.title = title
-        self.systemImage = systemImage
-        self.url = url
-    }
-
-    var body: some View {
-        if let url = URL(string: url) {
-            Link(destination: url) {
-                LabeledContent {
-                    Image(systemName: "arrow.up.right")
-                        .font(.footnote.bold())
-                        .foregroundStyle(.tertiary)
-                        .accessibilityHidden(true)
-                } label: {
-                    Label(title, systemImage: systemImage)
-                }
-            }
-        }
-    }
-}
-
 #Preview(traits: .sampleData) {
     NavigationStack { AboutView() }
 }

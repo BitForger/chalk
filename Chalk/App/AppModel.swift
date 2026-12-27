@@ -20,8 +20,10 @@ final class AppModel {
     let liveActivity: LiveActivityService?
     let watch: WatchService
     let unsavedRoutines: UnsavedRoutineStore
-    /// What was being edited when the app was closed. The Workout tab opens it once.
+    /// What was being edited when the app was closed. Home opens it once.
     var routineToResume: UnsavedRoutine.Source?
+    /// Set when the last workout was discarded but that is not stored yet. Home says so.
+    var discardError: (any Error)?
 
     /// Without a `cycleReader`, cycle data is read from Apple Health.
     /// Without `unsavedRoutines`, a temporary store gets a folder of its own for them.
@@ -46,7 +48,9 @@ final class AppModel {
         self.unsavedRoutines = unsavedRoutines ?? (isTemporary
             ? UnsavedRoutineStore(folder: .temporaryDirectory.appending(path: "Unsaved Routines \(UUID())"))
             : UnsavedRoutineStore())
-        // During a workout the tab shows that instead. The draft stays, and opens where it was started.
+        // Straight back to the set after iOS closed the app during a workout.
+        router.isWorkoutOpen = session.active != nil
+        // Not over a workout. The draft stays, and opens where it was started.
         routineToResume = session.active == nil ? self.unsavedRoutines.newest()?.source : nil
         health = HealthService(session: session, settings: settings)
         cycle = CycleService(
@@ -61,6 +65,27 @@ final class AppModel {
         session.add(observer: health)
         if let liveActivity { session.add(observer: liveActivity) }
         session.add(observer: cyclePrompt)
+    }
+
+    // MARK: Starting a workout
+
+    func start(_ routine: Routine) throws { try startAndOpen { try session.start(routine) } }
+
+    func startEmpty() throws { try startAndOpen { try session.startEmpty(title: WorkoutTitle.byTime(of: .now)) } }
+
+    /// Starts a workout with the exercises and sets of a finished one.
+    func startAgain(_ workout: Workout) throws { try startAndOpen { try session.startRepeat(of: workout) } }
+
+    /// Opens the workout's screen even if saving it failed, because the session keeps it and tries again.
+    private func startAndOpen(_ start: () throws -> Void) throws {
+        let before = session.active?.id
+        defer {
+            if let started = session.active?.id, started != before {
+                discardError = nil
+                router.isWorkoutOpen = true
+            }
+        }
+        try start()
     }
 
     /// Debug launch arguments:

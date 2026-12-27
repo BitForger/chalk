@@ -165,6 +165,28 @@ import Testing
         #expect(try count(Workout.self) == 1)
     }
 
+    @Test func upNextFollowsTheRoutineDoneLast() throws {
+        #expect(try store.upNext() == nil)
+        let all = try days(["A", "B", "C"]).map { try routines.save($0) }
+        #expect(try store.upNext()?.name == "A")
+        _ = try finish(all[0], at: 1000)
+        #expect(try store.upNext()?.name == "B")
+        _ = try finish(all[2], at: 2000)
+        #expect(try store.upNext()?.name == "A")
+    }
+
+    @Test func upNextComesFromThePlanUsedLast() throws {
+        let mine = try routines.save(days(["Mine"])[0])
+        _ = try create()
+        let second = try create(["X", "Y"])
+        #expect(try store.upNext()?.name == "A")
+        _ = try finish(try store.routines(of: second)[0], at: 1000)
+        #expect(try store.upNext()?.name == "Y")
+        // A routine outside the plans does not end one.
+        _ = try finish(mine, at: 2000)
+        #expect(try store.upNext()?.name == "Y")
+    }
+
     @Test func nextRoutineRunsInOrderAndWraps() throws {
         let plan = try create()
         let days = try store.routines(of: plan)

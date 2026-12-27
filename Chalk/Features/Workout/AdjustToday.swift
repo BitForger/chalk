@@ -1,7 +1,7 @@
 import ChalkCore
 import SwiftUI
 
-/// What the row and the workout's menu do to adjust today's workout.
+/// What the card and the menu do to adjust today's workout.
 struct AdjustToday {
     let editor: WorkoutEditor
     let prompt: CyclePrompt

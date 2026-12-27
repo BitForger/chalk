@@ -30,7 +30,8 @@ struct PlanImportPreview: View {
                     }
                     ForEach(day.exercises) { exercise in
                         VStack(alignment: .leading, spacing: 6) {
-                            RoutineExerciseSummary(exercise: exercise, supersetNumber: day.supersetNumber(of: exercise))
+                            RoutineExerciseSummary(
+                                number: nil, exercise: exercise, supersetNumber: day.supersetNumber(of: exercise))
                             if library.isAvoided(exercise.exerciseID) {
                                 // Not a `Label`, which would reserve a list's icon column.
                                 HStack(spacing: 4) {
@@ -51,12 +52,8 @@ struct PlanImportPreview: View {
                     .listRowBackground(Color.clear)
             }
         }
-        .safeAreaInset(edge: .bottom) {
-            if !typeSize.isAccessibilitySize {
-                buttons
-                    .padding()
-                    .background(.bar)
-            }
+        .bottomBar {
+            if !typeSize.isAccessibilitySize { buttons.padding() }
         }
     }
 
@@ -103,6 +100,7 @@ struct PlanImportPreview: View {
                     .buttonStyle(.bordered)
             }
         }
+        .buttonBorderShape(.capsule)
         .controlSize(.large)
     }
 

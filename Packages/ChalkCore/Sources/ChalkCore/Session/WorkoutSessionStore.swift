@@ -238,14 +238,14 @@ public final class WorkoutSessionStore {
         }
     }
 
-    public func moveExercises(in workout: Workout, from offsets: IndexSet, to destination: Int) throws {
-        var order = workout.orderedExercises
-        let moving = offsets.map { order[$0] }
-        let insertion = destination - offsets.count { $0 < destination }
-        for index in offsets.reversed() { order.remove(at: index) }
-        order.insert(contentsOf: moving, at: insertion)
+    /// Puts exercises in the given order. Any that are left out keep their order and come first.
+    public func reorderExercises(in workout: Workout, to order: [WorkoutExercise.ID]) throws {
+        let places = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        let all = workout.orderedExercises
+        let sorted = all.filter { places[$0.id] == nil }
+            + all.filter { places[$0.id] != nil }.sorted { places[$0.id]! < places[$1.id]! }
         try edit(workout) { _ in
-            for (index, exercise) in order.enumerated() { exercise.sortIndex = index }
+            for (index, exercise) in sorted.enumerated() { exercise.sortIndex = index }
         }
     }
 

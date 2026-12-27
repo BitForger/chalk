@@ -9,10 +9,12 @@ final class PlanFlowTests: ChalkUITestCase {
         app.reveal(build)
         build.tapWhenThere()
 
-        let days = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Days per Week'")).firstMatch
+        let days = app.buttons["4 days"].firstMatch
         app.reveal(days)
         days.tapWhenThere()
-        app.buttons["4 days"].firstMatch.tapWhenThere()
+        XCTAssertTrue(days.becomesSelected())
+        // On iOS 18, scrolling from one of the answers once chose it as well.
+        app.reveal(app.buttons["Pick Your Own…"].firstMatch)
         app.buttons["Show Plan"].firstMatch.tapWhenThere()
         XCTAssertTrue(app.navigationBars["Your Plan"].appears())
         app.buttons["Save Plan"].firstMatch.tapWhenThere()
@@ -35,7 +37,7 @@ final class PlanFlowTests: ChalkUITestCase {
         let startSecond = app.buttons["Start Lower A"].firstMatch
         XCTAssertTrue(startSecond.appears(), "The next workout did not move on")
 
-        let open = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Next: Lower A'")).firstMatch
+        let open = app.buttons.matching(NSPredicate(format: "label CONTAINS ', Next: Lower A'")).firstMatch
         app.reveal(open, looking: .up)
         open.tapWhenThere()
         app.buttons["More"].firstMatch.tapWhenThere()

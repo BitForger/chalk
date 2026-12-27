@@ -79,6 +79,21 @@ extension XCUIApplication {
         }
         return tab
     }
+
+    /// Settings opens from the gear on Home.
+    @MainActor
+    func openSettings() {
+        buttons["Settings"].firstMatch.tapWhenThere()
+        XCTAssertTrue(navigationBars["Settings"].appears(), "Settings did not open")
+    }
+
+    /// Opens a new routine, from the plus on Home.
+    @MainActor
+    func openNewRoutine() {
+        buttons["New"].firstMatch.tapWhenThere()
+        buttons["New Routine"].firstMatch.tapWhenThere()
+        XCTAssertTrue(navigationBars["New Routine"].appears(), "New Routine did not open")
+    }
 }
 
 extension XCTestCase {

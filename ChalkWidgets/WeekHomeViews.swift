@@ -71,7 +71,7 @@ struct WeekCount: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(count, format: .number)
-                .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                .font(.largeTitle.bold())
                 .foregroundStyle(.chalk)
                 .widgetAccentable()
             Text(count == 1 ? "workout this week" : "workouts this week")

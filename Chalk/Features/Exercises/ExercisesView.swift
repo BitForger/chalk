@@ -22,6 +22,7 @@ struct ExercisesView: View {
                 }
             }
             .navigationTitle("Exercises")
+            .toolbarTitleDisplayMode(.inlineLarge)
             .navigationDestination(for: ExerciseRoute.self) { route in
                 switch route {
                 case .detail(let id): ExerciseDetailView(exerciseID: id)

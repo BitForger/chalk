@@ -12,16 +12,19 @@ import Testing
         let relaunched = RestTimer(defaults: defaults)
         #expect(relaunched.isRunning())
         #expect(relaunched.duration == 90)
+        #expect(relaunched.startDate != nil)
     }
 
     @Test func removingMoreThanIsLeftStopsIt() {
         let timer = RestTimer(defaults: defaults)
-        timer.start(seconds: 20)
-        timer.adjust(by: 30)
-        #expect(timer.duration == 50)
-        timer.adjust(by: -60)
+        let now = Date.now
+        timer.start(seconds: 20, at: now)
+        timer.adjust(by: 30, at: now)
+        #expect(timer.endDate == now.addingTimeInterval(50))
+        #expect(timer.startDate == now)
+        timer.adjust(by: -60, at: now)
         #expect(!timer.isRunning())
-        #expect(timer.endDate == nil)
+        #expect(timer.endDate == nil && timer.startDate == nil)
     }
 
     @Test func alertFollowsEveryChange() throws {
@@ -35,21 +38,36 @@ import Testing
         #expect(alerts.scheduled == nil)
     }
 
-    @Test func addingTimeRestartsAFinishedTimer() {
+    @Test func addingTimeRestartsAFinishedTimer() throws {
         let timer = RestTimer(defaults: defaults, alerts: alerts)
         timer.addTime(30)
         #expect(timer.duration == 30)
+        let end = try #require(timer.endDate)
         timer.addTime(30)
-        #expect(timer.duration == 60)
+        #expect(timer.endDate == end.addingTimeInterval(30))
     }
 
-    @Test func adjustingKeepsTheStartOfTheInterval() throws {
+    /// The bar once kept its place and only drained faster, because the whole rest became shorter too.
+    @Test func adjustingMovesTheBarByTheSameTime() throws {
         let timer = RestTimer(defaults: defaults)
-        timer.start(seconds: 60)
-        let start = try #require(timer.interval?.lowerBound)
-        timer.adjust(by: 15)
-        let moved = try #require(timer.interval?.lowerBound)
-        #expect(abs(moved.timeIntervalSince(start)) < 0.001)
+        let now = Date.now
+        func left() throws -> Double { try #require(timer.interval).fractionLeft(at: now) }
+
+        timer.start(seconds: 120, at: now)
+        timer.adjust(by: -15, at: now)
+        #expect(abs(try left() - 105.0 / 120) < 0.001)
+
+        timer.start(seconds: 120, at: now.addingTimeInterval(-60))
+        timer.adjust(by: -15, at: now)
+        #expect(abs(try left() - 45.0 / 120) < 0.001)
+        timer.adjust(by: 30, at: now)
+        #expect(abs(try left() - 75.0 / 120) < 0.001)
+
+        // More than the whole rest: full again, and it empties over the new time.
+        timer.adjust(by: 75, at: now)
+        #expect(abs(try left() - 1) < 0.001)
+        timer.adjust(by: -75, at: now)
+        #expect(abs(try left() - 0.5) < 0.001)
     }
 
     @Test(.timeLimit(.minutes(1))) func runningOutClearsItAndKeepsTheNotification() async {

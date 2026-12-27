@@ -21,6 +21,7 @@ struct ReplacementSection: View {
                 Button { onChoose(exercise) } label: {
                     ExerciseRow(exercise: exercise, isFavorite: library.isFavorite(exercise.id))
                 }
+                .accessibilityIdentifier("Replacement")
             }
             Button("Choose Another…", systemImage: "magnifyingglass") { isPicking = true }
                 .sheet(isPresented: $isPicking, onDismiss: choosePicked) {

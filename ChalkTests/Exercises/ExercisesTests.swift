@@ -145,9 +145,4 @@ import UIKit
         picks.keep { $0 != "b" }
         #expect(picks.ids == ["c", "a"])
     }
-
-    @Test(arguments: Equipment.allCases)
-    func equipmentSymbolExists(equipment: Equipment) {
-        #expect(UIImage(systemName: equipment.exerciseSymbol) != nil)
-    }
 }

@@ -52,10 +52,11 @@ struct PlanImportSheet: View {
             ContentUnavailableView {
                 Label(replaced ? "Plan Updated" : "Plan Added", systemImage: "checkmark.circle")
             } description: {
-                Text("“\(name)” is on the Workout tab. You’ll find your starting weights as you do each workout the first time.")
+                Text("“\(name)” is on Home. You’ll find your starting weights as you do each workout the first time.")
             } actions: {
-                Button("Go to Workout") {
-                    model.router.tab = .workout
+                Button("Go to Home") {
+                    model.router.homePath = []
+                    model.router.tab = .home
                     dismiss()
                 }
                 .buttonStyle(.borderedProminent)

@@ -2,7 +2,10 @@ import ChalkCore
 import SwiftUI
 import WatchConnectivity
 
+/// Opens from the gear on Home, as a sheet.
 struct SettingsView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(AppRouter.self) private var router
     @Environment(AppSettings.self) private var settings
     @Environment(RestTimer.self) private var restTimer
     @Environment(ExerciseLibrary.self) private var library
@@ -11,6 +14,7 @@ struct SettingsView: View {
 
     var body: some View {
         @Bindable var settings = settings
+        @Bindable var router = router
         NavigationStack {
             Form {
                 Section {
@@ -110,9 +114,23 @@ struct SettingsView: View {
                     } label: {
                         SettingsLabel("About Chalk", systemImage: "info", color: .accentColor)
                     }
+                    WebLink(url: "https://ko-fi.com/bitforger") {
+                        SettingsLabel("Tip the Developer", systemImage: "cup.and.saucer.fill", color: .brown)
+                    }
+                    // Colored like the other rows, not like a link in a text.
+                    .tint(.primary)
+                    .accessibilityHint("Opens Ko-fi in the browser")
+                } footer: {
+                    Text("Chalk is free. Tips are optional, go through Ko-fi and don’t unlock anything.")
                 }
             }
+            // Also opens from Home and from the first launch, together with Settings.
+            .navigationDestination(isPresented: $router.isImportOpen) { DataTransferView() }
             .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
             .onAppear { hadAvoided = !library.avoidedIDs.isEmpty }
         }
     }

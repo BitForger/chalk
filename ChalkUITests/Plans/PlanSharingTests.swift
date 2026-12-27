@@ -7,11 +7,11 @@ final class PlanSharingTests: ChalkUITestCase {
         let app = launchChalk(["-open-plan-sample"], onboarded: false)
         XCTAssertTrue(app.staticTexts["Welcome to Chalk"].appears())
         XCTAssertFalse(app.staticTexts["Shared Plan"].exists)
-        app.buttons["Skip"].tapWhenThere()
+        app.buttons["Get Started"].tapWhenThere()
 
         app.buttons["Add Plan"].tapWhenThere()
         XCTAssertTrue(app.staticTexts["Plan Added"].appears())
-        app.buttons["Go to Workout"].tapWhenThere()
-        XCTAssertTrue(app.staticTexts["Strong Start"].firstMatch.appears())
+        app.buttons["Go to Home"].tapWhenThere()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Strong Start'")).firstMatch.appears())
     }
 }

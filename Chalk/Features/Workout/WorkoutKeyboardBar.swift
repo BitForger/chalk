@@ -1,7 +1,7 @@
 import ChalkCore
 import SwiftUI
 
-/// Buttons above the keyboard: steps for numbers, plates for plate-loaded weights, and Next.
+/// Buttons above the keyboard: plates for plate-loaded weights, Next and Done.
 struct WorkoutKeyboardBar: View {
     let editor: WorkoutEditor
     let onNext: () -> Void
@@ -10,27 +10,14 @@ struct WorkoutKeyboardBar: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            // On a line of its own: beside the buttons there is no room on most iPhones.
-            RestCountdownLabel().transition(.opacity)
             HStack {
-                if editor.focused?.setValue != nil {
-                    Group {
-                        Button { editor.step(up: false) } label: {
-                            Label("Decrease", systemImage: "minus").frame(minWidth: 36, minHeight: 32)
-                        }
-                        Button { editor.step(up: true) } label: {
-                            Label("Increase", systemImage: "plus").frame(minWidth: 36, minHeight: 32)
-                        }
+                if let target = editor.focusedPlateTarget {
+                    Button { onShowPlates(target) } label: {
+                        Label("Plates", systemImage: "circle.circle").frame(minWidth: 36, minHeight: 32)
                     }
-                    .buttonRepeatBehavior(.enabled)
                     .labelStyle(.iconOnly)
-                    if let target = editor.focusedPlateTarget {
-                        Button { onShowPlates(target) } label: {
-                            Label("Plates", systemImage: "circle.circle").frame(minWidth: 36, minHeight: 32)
-                        }
-                        .labelStyle(.iconOnly)
-                    }
                 }
+                RestCountdownLabel()
                 Spacer()
                 if editor.nextField != nil {
                     Button(action: onNext) { Text("Next").frame(minHeight: 32) }

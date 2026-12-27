@@ -1,6 +1,6 @@
 import Foundation
 
-/// Everything the Home tab shows, calculated in one go.
+/// Everything the Progress tab shows, calculated in one go.
 public struct TrainingOverview: Sendable {
     public static let recentWeekCount = 12
     public static let muscleDayCount = 28
@@ -36,7 +36,6 @@ public struct TrainingOverview: Sendable {
 
     public var isEmpty: Bool { days.isEmpty }
     public var thisWeek: WeekStatistics? { weeks.last }
-    public var lastWeek: WeekStatistics? { weeks.dropLast().last }
 
     /// Oldest first. IDs of deleted workouts are skipped.
     public func workouts(withIDs ids: [UUID]) -> [LoggedWorkout] {

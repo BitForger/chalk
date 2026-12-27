@@ -7,43 +7,60 @@ struct ExerciseFigureView: View {
     let figure: ExerciseFigure
     /// The exercise, for VoiceOver.
     let name: String
+    var colors = FigureColors()
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if reduceMotion {
-            StillFigures(figure: figure)
+            StillFigures(figure: figure, colors: colors)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text("How to do \(name)"))
                 .accessibilityAddTraits(.isImage)
         } else {
-            MovingFigure(figure: figure, name: name)
+            MovingFigure(figure: figure, name: name, colors: colors).frame(height: 180)
         }
     }
 }
 
-private struct MovingFigure: View {
+/// The figure moving from start to end and back. A tap pauses it, or starts it.
+struct MovingFigure: View {
     let figure: ExerciseFigure
+    /// The exercise, for VoiceOver.
     let name: String
+    let colors: FigureColors
+    /// What is shown until it moves for the first time.
+    private let still: Double?
 
     @Environment(\.scenePhase) private var scenePhase
-    @State private var isPaused = false
+    @State private var isPaused: Bool
+    @State private var hasMoved = false
     @State private var isOnScreen = false
     @State private var clock = MovementClock()
+
+    /// - Parameter still: Waits for a tap, and shows this moment of the movement until then.
+    init(figure: ExerciseFigure, name: String, colors: FigureColors = FigureColors(), still: Double? = nil) {
+        self.figure = figure
+        self.name = name
+        self.colors = colors
+        self.still = still
+        _isPaused = State(initialValue: still != nil)
+    }
 
     var body: some View {
         let isRunning = !isPaused && isOnScreen && scenePhase == .active
         Button {
             isPaused.toggle()
+            hasMoved = true
         } label: {
             // Smooth enough for a slow movement, without drawing 120 times a second.
             TimelineView(.animation(minimumInterval: 1 / 60, paused: !isRunning)) { timeline in
-                FigureCanvas(figure: figure, progress: FigureMovement.progress(after: clock.seconds(at: timeline.date)))
+                let moment = FigureMovement.progress(after: clock.seconds(at: timeline.date))
+                FigureCanvas(figure: figure, progress: hasMoved ? moment : still ?? moment, colors: colors)
             }
-            .frame(height: 220)
             .overlay(alignment: .bottomTrailing) {
                 if isPaused {
-                    Image(systemName: "play.fill").foregroundStyle(.secondary)
+                    Image(systemName: "play.fill").foregroundStyle(colors.body.opacity(0.6))
                 }
             }
             .contentShape(.rect)
@@ -76,6 +93,7 @@ private struct MovementClock {
 
 private struct StillFigures: View {
     let figure: ExerciseFigure
+    let colors: FigureColors
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -91,8 +109,8 @@ private struct StillFigures: View {
 
     private func still(_ progress: Double, caption: Text, height: CGFloat) -> some View {
         VStack(spacing: 4) {
-            FigureCanvas(figure: figure, progress: progress).frame(height: height)
-            caption.font(.caption).foregroundStyle(.secondary)
+            FigureCanvas(figure: figure, progress: progress, colors: colors).frame(height: height)
+            caption.font(.caption).foregroundStyle(colors.body)
         }
     }
 }

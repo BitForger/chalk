@@ -28,7 +28,9 @@ public final class AppSettings {
     public var usesWatch: Bool { didSet { defaults.set(usesWatch, forKey: Key.watch) } }
     public var appearance: Appearance { didSet { defaults.set(appearance.rawValue, forKey: Key.appearance) } }
     public var hasFinishedOnboarding: Bool { didSet { defaults.set(hasFinishedOnboarding, forKey: Key.onboarding) } }
-    /// Exercises charted on Home, in display order.
+    /// Whether History opens as a month instead of a timeline.
+    public var showsHistoryAsMonth: Bool { didSet { defaults.set(showsHistoryAsMonth, forKey: Key.historyMonth) } }
+    /// Exercises followed on Progress, in display order.
     public var pinnedExerciseIDs: [String] { didSet { defaults.set(pinnedExerciseIDs, forKey: Key.pinned) } }
 
     /// The weight steps for the current unit.
@@ -56,6 +58,7 @@ public final class AppSettings {
         usesWatch = defaults.bool(forKey: Key.watch)
         appearance = defaults.string(forKey: Key.appearance).flatMap(Appearance.init) ?? .system
         hasFinishedOnboarding = defaults.bool(forKey: Key.onboarding)
+        showsHistoryAsMonth = defaults.bool(forKey: Key.historyMonth)
         pinnedExerciseIDs = defaults.stringArray(forKey: Key.pinned) ?? []
         kilogramSteps = Self.steps(.kilograms, in: defaults)
         poundSteps = Self.steps(.pounds, in: defaults)
@@ -79,6 +82,7 @@ public final class AppSettings {
         static let cycle = "usesCycleData"
         static let appearance = "appearance"
         static let onboarding = "hasFinishedOnboarding"
+        static let historyMonth = "showsHistoryAsMonth"
         static let pinned = "pinnedExerciseIDs"
         static func steps(_ unit: WeightUnit) -> String { "weightSteps.\(unit.rawValue)" }
     }

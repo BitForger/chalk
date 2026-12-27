@@ -7,7 +7,10 @@ import Observation
 @Observable
 final class RestTimer: WorkoutObserver {
     private(set) var endDate: Date?
+    /// The time left at which progress is full. Taking time away leaves it alone, so the bar drops by that much.
     private(set) var duration: TimeInterval = 0
+    /// When the rest began. Adding or removing time does not change it.
+    private(set) var startDate: Date?
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let alerts: (any RestAlerts)?
@@ -32,11 +35,12 @@ final class RestTimer: WorkoutObserver {
         if let end = self.defaults.object(forKey: "restTimerEnd") as? Date, end > .now {
             endDate = end
             duration = self.defaults.double(forKey: "restTimerDuration")
+            startDate = self.defaults.object(forKey: "restTimerStart") as? Date ?? end.addingTimeInterval(-duration)
             waitForEnd()
         }
     }
 
-    /// From when the rest started to when it ends, for drawing progress. `nil` when no timer runs.
+    /// For drawing the time left and progress: `duration` long, up to the end. `nil` when no timer runs.
     var interval: ClosedRange<Date>? {
         guard let endDate, isRunning() else { return nil }
         return endDate.addingTimeInterval(-max(duration, 0))...endDate
@@ -46,14 +50,15 @@ final class RestTimer: WorkoutObserver {
 
     func start(seconds: TimeInterval, at date: Date = .now) {
         guard seconds > 0 else { return stop() }
-        set(end: date.addingTimeInterval(seconds), duration: seconds)
+        set(end: date.addingTimeInterval(seconds), duration: seconds, start: date)
     }
 
     /// Adds or removes time. Stops when nothing is left.
     func adjust(by seconds: TimeInterval, at date: Date = .now) {
         guard let endDate, endDate > date else { return }
         let end = endDate.addingTimeInterval(seconds)
-        if end > date { set(end: end, duration: max(duration + seconds, 1)) } else { stop() }
+        guard end > date else { return stop() }
+        set(end: end, duration: max(duration, end.timeIntervalSince(date)), start: startDate)
     }
 
     /// Adds time to the running timer, or starts a new one if rest is already over.
@@ -61,7 +66,7 @@ final class RestTimer: WorkoutObserver {
         if isRunning() { adjust(by: seconds) } else { start(seconds: seconds) }
     }
 
-    func stop() { set(end: nil, duration: 0) }
+    func stop() { set(end: nil, duration: 0, start: nil) }
 
     /// Plays the newly chosen sound. A rest that is already running will end with it too.
     func soundDidChange() {
@@ -78,18 +83,20 @@ final class RestTimer: WorkoutObserver {
     func workoutDidFinish(_ workout: Workout) { stop() }
     func workoutDidDiscard(id: UUID) { stop() }
 
-    private func set(end: Date?, duration: TimeInterval) {
-        store(end: end, duration: duration)
+    private func set(end: Date?, duration: TimeInterval, start: Date?) {
+        store(end: end, duration: duration, start: start)
         if let end { alerts?.schedule(at: end) } else { alerts?.cancel() }
         waitForEnd()
         changeHandlers.forEach { $0() }
     }
 
-    private func store(end: Date?, duration: TimeInterval) {
+    private func store(end: Date?, duration: TimeInterval, start: Date?) {
         endDate = end
         self.duration = duration
+        startDate = start
         defaults.set(end, forKey: "restTimerEnd")
         defaults.set(duration, forKey: "restTimerDuration")
+        defaults.set(start, forKey: "restTimerStart")
     }
 
     private func waitForEnd() {
@@ -107,7 +114,7 @@ final class RestTimer: WorkoutObserver {
 
     /// Leaves the scheduled notification alone: it may be a moment from being delivered.
     private func timeRanOut(at end: Date) {
-        store(end: nil, duration: 0)
+        store(end: nil, duration: 0, start: nil)
         alerts?.restDidEnd(at: end)
         changeHandlers.forEach { $0() }
     }

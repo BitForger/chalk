@@ -25,7 +25,7 @@ final class RoutineEditorTests: ChalkUITestCase {
         XCTAssertTrue(label("Barbell Deadlift", in: app).appears())
         app.navigationBars["New Routine"].buttons["Save"].tapWhenThere()
         XCTAssertTrue(app.navigationBars["New Routine"].disappears())
-        XCTAssertTrue(app.buttons["Start Pull Day"].firstMatch.appears())
+        XCTAssertTrue(app.buttons["Pull Day, 2 exercises"].firstMatch.appears())
 
         // Once saved it must not come back.
         app.terminate()
@@ -36,9 +36,7 @@ final class RoutineEditorTests: ChalkUITestCase {
 
     @MainActor
     private func startRoutine(named name: String, in app: XCUIApplication) {
-        let new = app.buttons["New Routine"].firstMatch
-        app.reveal(new)
-        new.tapWhenThere()
+        app.openNewRoutine()
         let field = app.textFields["Name"].firstMatch
         XCTAssertTrue(field.appears())
         field.typeWhenFocused(name + "\n")

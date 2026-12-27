@@ -13,7 +13,7 @@
     "“%@” is not a whole number of reps." : {
 
     },
-    "“%@” is on the Workout tab. You’ll find your starting weights as you do each workout the first time." : {
+    "“%@” is on Home. You’ll find your starting weights as you do each workout the first time." : {
 
     },
     "%@ – %@" : {
@@ -59,6 +59,25 @@
         }
       }
     },
+    "%@ added" : {
+
+    },
+    "%@ complete" : {
+
+    },
+    "%@ done." : {
+
+    },
+    "%@ done. %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ done. %2$@."
+          }
+        }
+      }
+    },
     "%@ in %@" : {
       "localizations" : {
         "en" : {
@@ -69,19 +88,26 @@
         }
       }
     },
-    "%@ in a row" : {
+    "%@ in a row, your longest is %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ in a row, your longest is %2$lld."
+          }
+        }
+      }
+    },
+    "%@ in a row, your longest yet." : {
 
     },
-    "%@ is the closest: just the bar" : {
+    "%@ less than the week before." : {
 
     },
-    "%@ is the closest: load this" : {
+    "%@ lifted" : {
 
     },
-    "%@ is the closest: load this on each side" : {
-
-    },
-    "%@ is the closest: no plates" : {
+    "%@ more than the week before." : {
 
     },
     "%@ of %@ set" : {
@@ -110,16 +136,6 @@
     "%@ sets" : {
 
     },
-    "%@ Superset %lld · %lld of %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ Superset %2$lld · %3$lld of %4$lld"
-          }
-        }
-      }
-    },
     "%@, %@" : {
       "localizations" : {
         "en" : {
@@ -130,12 +146,22 @@
         }
       }
     },
-    "%@, %@, %@" : {
+    "%@, %@ in a row" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@, %2$@, %3$@"
+            "value" : "%1$@, %2$@ in a row"
+          }
+        }
+      }
+    },
+    "%@, with %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, with %2$@"
           }
         }
       }
@@ -150,22 +176,23 @@
         }
       }
     },
-    "%@: just the bar" : {
-
-    },
-    "%@: load this" : {
-
-    },
-    "%@: load this on each side" : {
-
-    },
-    "%@: no plates" : {
-
-    },
     "%lld days" : {
 
     },
+    "%lld days a week, %lld minutes each" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld days a week, %2$lld minutes each"
+          }
+        }
+      }
+    },
     "%lld exercises list no muscles." : {
+
+    },
+    "%lld min" : {
 
     },
     "%lld minutes" : {
@@ -173,6 +200,16 @@
     },
     "%lld Minutes" : {
 
+    },
+    "%lld of %lld sets done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld sets done"
+          }
+        }
+      }
     },
     "%lld reps" : {
 
@@ -190,14 +227,24 @@
         }
       }
     },
-    "%lld." : {
-
-    },
     "^[%lld custom exercise](inflect: true)" : {
 
     },
     "^[%lld day](inflect: true) a week" : {
 
+    },
+    "^[%lld exercise](inflect: true)" : {
+
+    },
+    "^[%lld exercise](inflect: true), ^[%lld set](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "^[%1$lld exercise](inflect: true), ^[%2$lld set](inflect: true)"
+          }
+        }
+      }
     },
     "^[%lld rep](inflect: true)" : {
 
@@ -220,6 +267,9 @@
           }
         }
       }
+    },
+    "^[%lld set](inflect: true) in this workout." : {
+
     },
     "^[%lld set](inflect: true) taken out. You can undo this." : {
 
@@ -257,12 +307,6 @@
       }
     },
     "→ %@" : {
-
-    },
-    "+15" : {
-
-    },
-    "−15" : {
 
     },
     "1 exercise lists no muscles." : {
@@ -334,16 +378,13 @@
     "abs" : {
 
     },
-    "Activity" : {
-
-    },
     "Add %lld Exercises" : {
 
     },
-    "Add 1 Exercise" : {
+    "Add %lld seconds" : {
 
     },
-    "Add 15 seconds" : {
+    "Add 1 Exercise" : {
 
     },
     "Add 30 Seconds" : {
@@ -358,6 +399,9 @@
     "Add Exercises" : {
 
     },
+    "Add exercises as you go" : {
+
+    },
     "Add Note" : {
 
     },
@@ -368,6 +412,9 @@
 
     },
     "Add Set" : {
+
+    },
+    "Add Set to %@" : {
 
     },
     "Add your first exercise to start logging sets." : {
@@ -391,6 +438,9 @@
     "Adjust Today" : {
 
     },
+    "After that" : {
+
+    },
     "Afternoon Workout" : {
 
     },
@@ -404,6 +454,12 @@
 
     },
     "All Muscles" : {
+
+    },
+    "All sets done" : {
+
+    },
+    "All Sets Done" : {
 
     },
     "All time" : {
@@ -437,6 +493,9 @@
 
     },
     "Also called %@" : {
+
+    },
+    "Answer a few questions and get workouts that fit your week." : {
 
     },
     "Answer the questions again for a new set of workouts." : {
@@ -533,6 +592,9 @@
     "Bodyweight Reps" : {
 
     },
+    "Bring your history from another app" : {
+
+    },
     "Build a Plan" : {
 
     },
@@ -564,6 +626,9 @@
 
     },
     "Chalk has no sure match for these, so it will create them. Tap one to use an existing exercise instead." : {
+
+    },
+    "Chalk is free. Tips are optional, go through Ko-fi and don’t unlock anything." : {
 
     },
     "Chalk is inspired by Iron, a workout tracker by Karim Abou Zeid." : {
@@ -663,22 +728,16 @@
         }
       }
     },
-    "Cobalt" : {
+    "Closest: %@" : {
 
     },
-    "Coming from Another App?" : {
+    "Cobalt" : {
 
     },
     "Completed" : {
 
     },
-    "Completed sets in the last 4 weeks, by main muscle" : {
-
-    },
-    "Continue" : {
-
-    },
-    "Copies these numbers" : {
+    "Copy Last Time (%@)" : {
 
     },
     "Couldn’t Load Your History" : {
@@ -696,9 +755,6 @@
     "Cycle" : {
 
     },
-    "D" : {
-      "comment" : "One letter for a drop set"
-    },
     "Dark" : {
 
     },
@@ -711,7 +767,7 @@
     "Days per Week" : {
 
     },
-    "Decrease" : {
+    "Decrease, %@" : {
 
     },
     "Default (%@)" : {
@@ -798,6 +854,9 @@
     "Done" : {
 
     },
+    "Done, %@" : {
+
+    },
     "Drop" : {
 
     },
@@ -810,9 +869,6 @@
     "Duplicate" : {
 
     },
-    "Duration" : {
-
-    },
     "Duration: %@" : {
 
     },
@@ -820,6 +876,9 @@
 
     },
     "Each set counts fully for the main muscles and half for the ones that help. Warm-ups don't count." : {
+
+    },
+    "each side" : {
 
     },
     "Each side: %@" : {
@@ -840,13 +899,22 @@
     "Edit Routine" : {
 
     },
+    "Edit the last set" : {
+
+    },
     "Edit Workout" : {
 
     },
     "Elapsed time" : {
 
     },
+    "Empty Workout" : {
+
+    },
     "End" : {
+
+    },
+    "Ends the rest" : {
 
     },
     "Enter a weight to see the plates" : {
@@ -879,10 +947,23 @@
     "Exercise" : {
 
     },
+    "Exercise %lld of %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Exercise %1$lld of %2$lld."
+          }
+        }
+      }
+    },
     "Exercise Data" : {
 
     },
     "Exercise Deleted" : {
+
+    },
+    "Exercise Details" : {
 
     },
     "Exercise names and instructions come from free-exercise-db (The Unlicense), based on exercises.json by wrkout." : {
@@ -912,9 +993,6 @@
     "Extra work for glutes and thighs. Everything else still gets trained." : {
 
     },
-    "F" : {
-      "comment" : "One letter for a set to failure"
-    },
     "Favorite" : {
 
     },
@@ -925,6 +1003,9 @@
 
     },
     "Finish" : {
+
+    },
+    "Finish a workout to see your weeks, muscles and lifts here." : {
 
     },
     "Finish a workout with this exercise to see your progress and records here." : {
@@ -939,7 +1020,7 @@
     "Finish workout?" : {
 
     },
-    "Finish your first workout and your weeks, streaks and progress will show up here." : {
+    "Finish your first workout and it will show up here." : {
 
     },
     "Finished workouts as strength training, with their title, start and end. Chalk never estimates calories." : {
@@ -979,6 +1060,9 @@
     "General Fitness" : {
 
     },
+    "Get Started" : {
+
+    },
     "Get Stronger" : {
 
     },
@@ -991,7 +1075,7 @@
     "Go Lighter" : {
 
     },
-    "Go to Workout" : {
+    "Go to Home" : {
 
     },
     "Goal" : {
@@ -1018,6 +1102,9 @@
     "Hide" : {
 
     },
+    "Hide Workout" : {
+
+    },
     "History" : {
 
     },
@@ -1027,10 +1114,16 @@
     "Hourglass" : {
 
     },
+    "How To" : {
+
+    },
     "How to do %@" : {
 
     },
     "How to do it" : {
+
+    },
+    "I Have History in Another App" : {
 
     },
     "If nothing is suggested, check that Chalk may read Cycle Tracking in Settings." : {
@@ -1060,7 +1153,7 @@
     "Incomplete rows" : {
 
     },
-    "Increase" : {
+    "Increase, %@" : {
 
     },
     "Inspiration" : {
@@ -1087,10 +1180,10 @@
     "Its workouts change to these. Workouts you’ve done stay in your history." : {
 
     },
-    "Just the bar" : {
+    "just the bar" : {
 
     },
-    "Keep an eye on your most important exercises." : {
+    "Just the bar" : {
 
     },
     "Keep Both" : {
@@ -1108,22 +1201,29 @@
     "Kilograms" : {
 
     },
-    "Kilograms or Pounds?" : {
-
-    },
     "Kilometers" : {
 
     },
     "Knock" : {
 
     },
-    "Last done %@" : {
-
+    "Last done: %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Last done: %1$@, %2$@"
+          }
+        }
+      }
     },
     "Last Problem" : {
 
     },
-    "Last week: %@" : {
+    "Last time %@." : {
+
+    },
+    "Last Week" : {
 
     },
     "Later" : {
@@ -1139,6 +1239,9 @@
 
     },
     "Licenses" : {
+
+    },
+    "Lifts" : {
 
     },
     "Lifts That Went Up" : {
@@ -1165,9 +1268,6 @@
     "Longest Time" : {
 
     },
-    "Longest: %@" : {
-
-    },
     "Looking for Your Watch" : {
 
     },
@@ -1181,6 +1281,9 @@
 
     },
     "Make New Plan" : {
+
+    },
+    "Make your own workout and start it with one tap" : {
 
     },
     "Makes Chalk match this file exactly. A copy of your current data is saved first, so you can go back." : {
@@ -1213,6 +1316,9 @@
     "Minutes" : {
 
     },
+    "Month" : {
+
+    },
     "More" : {
 
     },
@@ -1228,19 +1334,16 @@
     "Most Trained" : {
 
     },
-    "Move Down" : {
+    "Move Earlier" : {
 
     },
-    "Move Up" : {
+    "Move Later" : {
 
     },
     "Moving" : {
 
     },
     "Muscle" : {
-
-    },
-    "Muscle Balance" : {
 
     },
     "Muscles" : {
@@ -1250,6 +1353,9 @@
 
     },
     "Name" : {
+
+    },
+    "New" : {
 
     },
     "New answers make a new plan." : {
@@ -1262,6 +1368,9 @@
 
     },
     "New Plan" : {
+
+    },
+    "New record" : {
 
     },
     "New Record" : {
@@ -1288,6 +1397,9 @@
     "Next" : {
 
     },
+    "Next Exercise" : {
+
+    },
     "Next: %@" : {
 
     },
@@ -1312,6 +1424,9 @@
     "No exercise name" : {
 
     },
+    "No exercises yet. Choose Edit to add some." : {
+
+    },
     "No Favorites" : {
 
     },
@@ -1324,10 +1439,10 @@
     "No muscles to show yet" : {
 
     },
-    "No plates" : {
+    "no plates" : {
 
     },
-    "No previous set" : {
+    "No plates" : {
 
     },
     "No Progress Yet" : {
@@ -1336,10 +1451,10 @@
     "No Results for “%@”" : {
 
     },
-    "No Routines Yet" : {
+    "No sets" : {
 
     },
-    "No sets" : {
+    "No sets done yet" : {
 
     },
     "No sets taken out. You can undo this." : {
@@ -1357,7 +1472,7 @@
     "No Workout Selected" : {
 
     },
-    "No Workouts" : {
+    "No workouts this month." : {
 
     },
     "No Workouts Yet" : {
@@ -1399,6 +1514,16 @@
     "Nothing New" : {
 
     },
+    "Now, exercise %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Now, exercise %1$lld of %2$lld"
+          }
+        }
+      }
+    },
     "Number %lld" : {
 
     },
@@ -1429,7 +1554,7 @@
     "Open the Watch app on your iPhone, scroll to Chalk and tap Install." : {
 
     },
-    "Opens set options" : {
+    "Opens Ko-fi in the browser" : {
 
     },
     "Opens the plan" : {
@@ -1456,6 +1581,9 @@
     "Personal record" : {
 
     },
+    "Pick Your Own…" : {
+
+    },
     "Pin %@" : {
 
     },
@@ -1471,10 +1599,10 @@
     "Pinned Exercises" : {
 
     },
-    "Plan" : {
+    "Plan Added" : {
 
     },
-    "Plan Added" : {
+    "Plan Deleted" : {
 
     },
     "Plan File Guide" : {
@@ -1518,6 +1646,12 @@
         }
       }
     },
+    "Plates, %@ is the closest: just the bar" : {
+
+    },
+    "Plates, %@ is the closest: no plates" : {
+
+    },
     "Plates, %@, each side: %@" : {
       "localizations" : {
         "en" : {
@@ -1538,6 +1672,12 @@
         }
       }
     },
+    "Plates, %@: just the bar" : {
+
+    },
+    "Plates, %@: no plates" : {
+
+    },
     "Plates: %@" : {
 
     },
@@ -1547,10 +1687,7 @@
     "Preparing File…" : {
 
     },
-    "Previous" : {
-
-    },
-    "Previous: %@" : {
+    "Previous Exercise" : {
 
     },
     "Primary" : {
@@ -1592,7 +1729,16 @@
     "Recent Sessions" : {
 
     },
+    "Recently Done" : {
+
+    },
     "Recently Used" : {
+
+    },
+    "record" : {
+
+    },
+    "records" : {
 
     },
     "Records" : {
@@ -1607,7 +1753,7 @@
     "Remove %@?" : {
 
     },
-    "Remove 15 seconds" : {
+    "Remove %lld seconds" : {
 
     },
     "Remove Exercise" : {
@@ -1694,6 +1840,9 @@
     "Restore or Import" : {
 
     },
+    "Routine Deleted" : {
+
+    },
     "Routines" : {
 
     },
@@ -1716,9 +1865,6 @@
 
     },
     "Save Plan" : {
-
-    },
-    "Save the exercises and sets you do often, then start them with one tap." : {
 
     },
     "Save Workouts" : {
@@ -1770,7 +1916,10 @@
     "Send this plan to someone who has Chalk. They get its days, exercises, sets and reps." : {
 
     },
-    "Set" : {
+    "Session" : {
+
+    },
+    "set" : {
 
     },
     "Set %lld" : {
@@ -1778,6 +1927,16 @@
     },
     "Set %lld complete" : {
 
+    },
+    "Set %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Set %1$lld of %2$lld"
+          }
+        }
+      }
     },
     "Set %lld type" : {
 
@@ -1798,6 +1957,9 @@
     "Set Volume" : {
 
     },
+    "sets" : {
+
+    },
     "Sets" : {
 
     },
@@ -1805,6 +1967,9 @@
 
     },
     "Sets and reps stay the same. Weights start empty." : {
+
+    },
+    "Sets in 4 weeks" : {
 
     },
     "Sets with no numbers" : {
@@ -1828,16 +1993,46 @@
     "Sharp pain is a reason to stop and see a professional." : {
 
     },
+    "Show" : {
+
+    },
+    "Show All Muscles" : {
+
+    },
+    "Show Less" : {
+
+    },
     "Show Plan" : {
 
     },
+    "Show Weights In" : {
+
+    },
+    "Shows all exercises of this workout" : {
+
+    },
     "Shows exercise details" : {
+
+    },
+    "Shows its sets" : {
 
     },
     "Shows options" : {
 
     },
     "Shows the exercises" : {
+
+    },
+    "Shows the rest screen" : {
+
+    },
+    "Shows the workout" : {
+
+    },
+    "Shows this exercise" : {
+
+    },
+    "Shows this set" : {
 
     },
     "side shoulders" : {
@@ -1873,12 +2068,6 @@
     "Start Rest Automatically" : {
 
     },
-    "Start Using Chalk" : {
-
-    },
-    "Start Workout" : {
-
-    },
     "Starts At" : {
 
     },
@@ -1894,21 +2083,21 @@
     "Superset %lld" : {
 
     },
-    "Superset %lld, %lld of %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Superset %1$lld, %2$lld of %3$lld"
-          }
-        }
-      }
-    },
     "Superset with %@" : {
 
     },
     "Superset with Next" : {
 
+    },
+    "Superset, round %lld of %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Superset, round %1$lld of %2$lld."
+          }
+        }
+      }
     },
     "Swap" : {
 
@@ -1938,6 +2127,9 @@
     "System" : {
 
     },
+    "Takes the tick back" : {
+
+    },
     "Tap one to change the match." : {
 
     },
@@ -1965,6 +2157,9 @@
     "The notes you wrote in this plan and its exercises are included." : {
 
     },
+    "The ones you do most. Choose which to follow." : {
+
+    },
     "The replacement is used in every plan with this exercise. Weights start empty." : {
 
     },
@@ -1983,7 +2178,16 @@
     "The starting weight is %@ more than this weight." : {
 
     },
+    "The workout goes on" : {
+
+    },
+    "Then" : {
+
+    },
     "Then come back and turn on Save Workouts." : {
+
+    },
+    "Then go straight to %@." : {
 
     },
     "There are no workouts to export yet." : {
@@ -2034,6 +2238,12 @@
     "This won’t count against your progress." : {
 
     },
+    "Tick at least one set to save this workout, or discard it." : {
+
+    },
+    "time" : {
+
+    },
     "Time" : {
 
     },
@@ -2043,13 +2253,16 @@
     "Time Limit" : {
 
     },
+    "Timeline" : {
+
+    },
+    "Tip the Developer" : {
+
+    },
     "Title" : {
 
     },
     "Titles, notes and exercises" : {
-
-    },
-    "To bring your workout history with you, open Settings and choose Import & Backup." : {
 
     },
     "To failure" : {
@@ -2058,10 +2271,16 @@
     "To Failure" : {
 
     },
+    "to load" : {
+
+    },
+    "Today" : {
+
+    },
     "Tracks" : {
 
     },
-    "Train this week to start a streak" : {
+    "Train this week to start a streak." : {
 
     },
     "triceps" : {
@@ -2118,6 +2337,9 @@
     "Usual Bar" : {
 
     },
+    "Value" : {
+
+    },
     "Version %@ (%@)" : {
       "localizations" : {
         "en" : {
@@ -2128,23 +2350,36 @@
         }
       }
     },
-    "View Workout" : {
+    "View" : {
 
     },
-    "Volume" : {
+    "View Workout" : {
 
     },
     "Volume: %@" : {
 
     },
-    "W" : {
-      "comment" : "One letter for a warm-up set"
+    "W%lld" : {
+      "comment" : "A warm-up set, as short as possible"
     },
     "Warm-up" : {
 
     },
     "Warm-Up" : {
 
+    },
+    "Warm-up %lld" : {
+
+    },
+    "Warm-up set %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Warm-up set %1$lld of %2$lld"
+          }
+        }
+      }
     },
     "Week" : {
 
@@ -2194,6 +2429,9 @@
     "Working Set" : {
 
     },
+    "workout" : {
+
+    },
     "Workout" : {
 
     },
@@ -2206,9 +2444,6 @@
     "Workout Length" : {
 
     },
-    "Workout Options" : {
-
-    },
     "Workout Saved" : {
 
     },
@@ -2216,6 +2451,9 @@
 
     },
     "Workout Volume" : {
+
+    },
+    "workouts" : {
 
     },
     "Workouts" : {
@@ -2245,13 +2483,13 @@
     "Yes" : {
 
     },
+    "Yesterday" : {
+
+    },
     "You already have this plan as “%@”. Replace it, or keep both." : {
 
     },
     "You avoid this exercise" : {
-
-    },
-    "You can change this at any time in Settings." : {
 
     },
     "You can undo this." : {
@@ -2264,6 +2502,9 @@
 
     },
     "Your filters may be hiding it." : {
+
+    },
+    "Your first time." : {
 
     },
     "Your heaviest set in the same rep range, first time and latest." : {

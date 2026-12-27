@@ -5,8 +5,12 @@ import Foundation
 struct FinishedWorkoutSummary: Identifiable {
     struct ExerciseRecord: Identifiable {
         let id: UUID
+        let exerciseID: String
         let exerciseName: String
+        /// At least one, the most telling first.
         let kinds: [RecordKind]
+        /// The new record of the first kind, in stored units.
+        let value: Double
     }
 
     let id: UUID
@@ -15,6 +19,7 @@ struct FinishedWorkoutSummary: Identifiable {
     let volumeKilograms: Double
     let setCount: Int
     let records: [ExerciseRecord]
+    let muscles: MuscleLoadSummary
     /// Set when the finished workout is not in storage yet.
     let saveError: SaveError?
 
@@ -25,12 +30,25 @@ struct FinishedWorkoutSummary: Identifiable {
         duration = workout.duration ?? 0
         volumeKilograms = workout.totalVolumeKilograms
         setCount = workout.completedSets.count
+        muscles = MuscleLoadSummary(workout) { library.definition(for: $0) }
         records = workout.orderedExercises.compactMap { exercise in
-            let kinds = Set(exercise.orderedSets.flatMap { broken[$0.id] ?? [] })
-            guard !kinds.isEmpty else { return nil }
+            let sets = exercise.orderedSets
+            let broken = Set(sets.flatMap { broken[$0.id] ?? [] })
+            let kinds = RecordKind.allCases.filter(broken.contains)
+            guard let first = kinds.first else { return nil }
+            let value = sets.filter { $0.isCompleted && $0.kind != .warmUp }
+                .compactMap { LoggedSet($0).value(for: first) }.max()
             return ExerciseRecord(
-                id: exercise.id, exerciseName: library.definition(for: exercise).name,
-                kinds: RecordKind.allCases.filter(kinds.contains))
+                id: exercise.id, exerciseID: exercise.exerciseID, exerciseName: library.definition(for: exercise).name,
+                kinds: kinds, value: value ?? 0)
         }
+    }
+}
+
+extension LoggedSet {
+    nonisolated init(_ set: WorkoutSet) {
+        self.init(
+            weightKilograms: set.weightKilograms, reps: set.reps, durationSeconds: set.durationSeconds,
+            distanceMeters: set.distanceMeters)
     }
 }

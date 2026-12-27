@@ -16,6 +16,7 @@ struct WorkoutDetail: Equatable {
 
     struct Exercise: Equatable, Identifiable {
         let id: UUID
+        let exerciseID: String
         let name: String
         let notes: String
         let style: TrackingStyle
@@ -31,6 +32,8 @@ struct WorkoutDetail: Equatable {
 
     let title: String
     let notes: String
+    /// With the exercises, what decides the cover.
+    let routineID: UUID?
     let startedAt: Date
     let endedAt: Date
     let duration: TimeInterval
@@ -39,11 +42,14 @@ struct WorkoutDetail: Equatable {
     let muscles: MuscleLoadSummary
     let groups: [Group]
 
+    var exerciseIDs: [String] { groups.flatMap(\.exercises).map(\.exerciseID) }
+
     init(_ workout: Workout, library: ExerciseLibrary) {
         let exercises = workout.orderedExercises
         title = WorkoutTitle.text(
             title: workout.title, startedAt: workout.startedAt,
             primaryMuscles: exercises.flatMap { library.definition(for: $0).primaryMuscles })
+        routineID = workout.routineID
         notes = workout.notes.trimmingCharacters(in: .whitespacesAndNewlines)
         startedAt = workout.startedAt
         endedAt = workout.endedAt ?? workout.startedAt
@@ -109,7 +115,7 @@ extension WorkoutDetail.Exercise {
                 values: SetValues(set), isCompleted: set.isCompleted)
         }
         self.init(
-            id: exercise.id, name: definition.name,
+            id: exercise.id, exerciseID: exercise.exerciseID, name: definition.name,
             notes: exercise.notes.trimmingCharacters(in: .whitespacesAndNewlines),
             style: SetValues.style(for: sets.map(\.values), preferred: definition.tracking), sets: sets)
     }

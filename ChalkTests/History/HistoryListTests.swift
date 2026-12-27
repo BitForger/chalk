@@ -24,19 +24,66 @@ import Testing
         #expect(loaded[1].exerciseNames == ["Barbell Squat"])
     }
 
-    @Test func groupsByMonthWithoutMixingBoundaries() throws {
+    private func calendar() throws -> Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
-        let february = try #require(calendar.date(from: DateComponents(year: 2026, month: 2, day: 1)))
-        let dates = [february.addingTimeInterval(86_400), february, february.addingTimeInterval(-1)]
+        calendar.firstWeekday = 2
+        return calendar
+    }
+
+    @Test func groupsByWeekWithoutMixingBoundaries() throws {
+        let calendar = try calendar()
+        let monday = try #require(calendar.date(from: DateComponents(year: 2026, month: 2, day: 2)))
+        let dates = [monday.addingTimeInterval(86_400), monday, monday.addingTimeInterval(-1)]
         let id = try store.log(exercises: []).persistentModelID
         let workouts = dates.map {
             WorkoutSummary(
                 id: id, title: "", startedAt: $0, duration: 0, volumeKilograms: 0, exerciseNames: [], searchText: "")
         }
-        let months = HistoryMonth.group(workouts, query: "", calendar: calendar)
-        #expect(months.map(\.workouts.count) == [2, 1])
-        #expect(months.first?.start == february)
+        let weeks = HistoryWeek.group(workouts, query: "", calendar: calendar)
+        #expect(weeks.map(\.workouts.count) == [2, 1])
+        #expect(weeks.first?.start == monday)
+        #expect(weeks.last?.end == monday)
+    }
+
+    @Test func weeksAreNamedByHowLongAgoTheyWere() throws {
+        let calendar = try calendar()
+        func day(_ year: Int, _ month: Int, _ day: Int) throws -> Date {
+            try #require(calendar.date(from: DateComponents(year: year, month: month, day: day)))
+        }
+        let now = try day(2026, 12, 24)
+        func name(_ start: Date) throws -> String {
+            let end = try #require(calendar.date(byAdding: .day, value: 7, to: start))
+            return HistoryWeek(start: start, end: end, workouts: []).name(now: now, calendar: calendar)
+        }
+        #expect(try name(day(2026, 12, 21)) == "This Week")
+        #expect(try name(day(2026, 12, 14)) == "Last Week")
+        #expect(try !name(day(2026, 12, 7)).contains("2026"))
+        #expect(try name(day(2025, 12, 1)).contains("2025"))
+    }
+
+    @Test func marksExercisesThatBrokeARecordOnTheDay() async throws {
+        let squat = HistoryTestStore.squat
+        try store.log("First", exercises: [(squat, [store.lift(100, 5)])])
+        try store.log("Same", day: 2, exercises: [(squat, [store.lift(100, 5)])])
+        try store.log("Better", day: 4, exercises: [(squat, [store.lift(20, 5, .warmUp), store.lift(105, 5)])])
+        let loaded = try await load()
+        #expect(loaded.map(\.title) == ["Better", "Same", "First"])
+        // The very first time is nothing to beat.
+        #expect(loaded.map { $0.exercises.map(\.isRecord) } == [[true], [false], [false]])
+        #expect(loaded[0].setCount == 2)
+        #expect(loaded[0].exercises[0].sets.count == 1)
+    }
+
+    @Test func anExerciseIsSummedUpInOneLine() async throws {
+        try store.log(exercises: [
+            (HistoryTestStore.squat, [store.lift(100, 5), store.lift(100, 4)]),
+            (HistoryTestStore.bench, [store.lift(60, 8), store.lift(70, 5)]),
+        ])
+        let lines = try #require(try await load().first).exercises.map {
+            $0.line(weightUnit: .kilograms, distanceUnit: .kilometers)
+        }
+        #expect(lines == ["100 × 5 4", "60–70 × 8 5"])
     }
 
     @Test(arguments: [
@@ -46,8 +93,8 @@ import Testing
         try store.log("Push Day", exercises: [(HistoryTestStore.bench, [store.lift(60, 5)])])
         let legs = try store.log("Legs", day: 1, exercises: [(HistoryTestStore.squat, [store.lift(100, 5)])])
         try store.session.edit(legs) { $0.notes = "Knee felt fine" }
-        let months = HistoryMonth.group(try await load(), query: query)
-        #expect(months.flatMap(\.workouts).count == matches)
+        let weeks = HistoryWeek.group(try await load(), query: query)
+        #expect(weeks.flatMap(\.workouts).count == matches)
     }
 
     @Test func unnamedWorkoutsGetAUsefulTitle() throws {

@@ -30,6 +30,7 @@ extension View {
 
 private struct OpensTransferFiles: ViewModifier {
     @Environment(AppSettings.self) private var settings
+    @Environment(AppRouter.self) private var router
     #if DEBUG
     @Environment(AppModel.self) private var model
     #endif
@@ -47,14 +48,21 @@ private struct OpensTransferFiles: ViewModifier {
         .onOpenURL { url in
             if url.isFileURL { presenter.file = ChosenFile(url: url) }
         }
-        // A file opened before onboarding is finished waits for it.
-        .sheet(item: Binding(get: { settings.hasFinishedOnboarding ? presenter.file : nil }, set: { presenter.file = $0 })) {
+        .sheet(item: Binding(get: { canOpen ? presenter.file : nil }, set: { presenter.file = $0 })) {
             OpenedFileSheet(file: $0).confirmationHost()
         }
+        // Files are chosen in Settings, which has to make room for the preview.
+        .onChange(of: presenter.file?.id) { if presenter.file != nil { router.isSettingsOpen = false } }
+        .onChange(of: Replacement.shared.isRunning) { if Replacement.shared.isRunning { router.reset() } }
         #if DEBUG
         .task { PlanSample.open(in: model, with: presenter) }
         #endif
     }
+}
+
+private extension OpensTransferFiles {
+    /// A file opened before onboarding is finished waits for it.
+    var canOpen: Bool { settings.hasFinishedOnboarding && !router.isSettingsOnScreen }
 }
 
 /// Reads a file, shows what is in it, and restores or imports it once the user agrees.

@@ -27,6 +27,32 @@ nonisolated enum BodyShapes {
         return (muscle, drawing)
     })
 
+    /// One body with a muscle on it, and the square around that muscle.
+    struct CloseUp {
+        let body: Path
+        let muscle: Path
+        let frame: CGRect
+    }
+
+    /// Every muscle up close, from the side of the body that shows more of it.
+    static let closeUps: [Muscle: CloseUp] = Dictionary(uniqueKeysWithValues: Muscle.allCases.map { muscle in
+        let sides = [BodyArtwork.front, BodyArtwork.back].map { side in
+            (side[muscle] ?? []).reduce(into: Path()) { $0.addPath(path($1)) }
+        }
+        let half = sides.max { $0.boundingRect.area < $1.boundingRect.area } ?? Path()
+        // One arm fills the picture. Both of them would leave a chest in the middle.
+        let isArm = [.biceps, .triceps, .forearms].contains(muscle)
+        let shown = isArm ? half.boundingRect : half.boundingRect.union(half.boundingRect.mirrored)
+        let length = max(max(shown.width, shown.height) * 1.35, 64)
+        let right = path(BodyArtwork.silhouette).union(path(BodyArtwork.head))
+        let flip = CGAffineTransform(scaleX: -1, y: 1)
+        var whole = half
+        whole.addPath(half.applying(flip))
+        return (muscle, CloseUp(
+            body: right.union(right.applying(flip)), muscle: whole,
+            frame: CGRect(x: shown.midX - length / 2, y: shown.midY - length / 2, width: length, height: length)))
+    })
+
     /// Nil unless all of `data` is M, L, C and Z commands with absolute coordinates.
     static func parse(_ data: String) -> Path? {
         var path = Path()
@@ -68,6 +94,12 @@ nonisolated enum BodyShapes {
         whole.addPath(half.applying(CGAffineTransform(scaleX: -1, y: 1)))
         return whole.applying(CGAffineTransform(translationX: halfWidth + offset, y: 0))
     }
+}
+
+private extension CGRect {
+    nonisolated var area: CGFloat { width * height }
+    /// On the other side of the body's middle line.
+    nonisolated var mirrored: CGRect { CGRect(x: -maxX, y: minY, width: width, height: height) }
 }
 
 /// One part of the drawing, scaled from `BodyShapes.size` to the view.

@@ -28,6 +28,16 @@ struct SetEntryFormat: Equatable {
         }
     }
 
+    /// The word under a large number.
+    func unit(for value: SetEntryValue, style: TrackingStyle) -> String {
+        switch value {
+        case .weight: style == .bodyweightReps ? String(localized: "\(weightUnit.symbol) added") : weightUnit.symbol
+        case .reps: String(localized: "reps")
+        case .duration: String(localized: "time")
+        case .distance: distanceSymbol
+        }
+    }
+
     func accessibilityName(for value: SetEntryValue, style: TrackingStyle) -> String {
         switch value {
         case .weight:
@@ -120,9 +130,10 @@ struct SetEntryFormat: Equatable {
     // MARK: Steps
 
     /// `stored` moved one step up or down, never below zero.
-    func stepped(_ stored: Double?, for value: SetEntryValue, up: Bool) -> Double {
+    /// - Parameter weightStep: One step of weight in `weightUnit`. The usual one of a barbell when left out.
+    func stepped(_ stored: Double?, for value: SetEntryValue, up: Bool, weightStep: Double? = nil) -> Double {
         let step: Double = switch value {
-        case .weight: weightUnit.kilograms(from: weightUnit.barbellStep)
+        case .weight: weightUnit.kilograms(from: weightStep ?? weightUnit.barbellStep)
         case .reps: 1
         case .duration: 5
         case .distance: metersPerDistanceUnit / 10

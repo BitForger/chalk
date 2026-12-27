@@ -13,37 +13,38 @@ final class LiveWorkoutTests: ChalkUITestCase {
         exercise("Barbell Squat", in: app).tapWhenThere()
         app.buttons["Add 2 Exercises"].firstMatch.tapWhenThere()
 
-        // The deadlift was picked first, so its set comes first.
-        let weight = app.textFields.matching(NSPredicate(format: "label BEGINSWITH 'Set 1, Weight'")).firstMatch
-        XCTAssertTrue(weight.appears())
-        let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Options for '")).firstMatch
-        XCTAssertEqual(first.label, "Options for Barbell Deadlift")
-        // On a small screen the squat is below the edge, where the list doesn't have it yet.
-        let squat = app.buttons["Barbell Squat"].firstMatch
-        app.reveal(squat)
-        XCTAssertTrue(squat.exists)
-        app.reveal(weight, looking: .up)
+        // The deadlift was picked first, so it comes first.
+        XCTAssertTrue(app.buttons["Options for Barbell Deadlift"].firstMatch.appears())
+        app.buttons["Next Exercise"].firstMatch.tapWhenThere()
+        XCTAssertTrue(app.buttons["Options for Barbell Squat"].firstMatch.appears())
+        app.buttons["Previous Exercise"].firstMatch.tapWhenThere()
+        XCTAssertTrue(app.buttons["Options for Barbell Deadlift"].firstMatch.appears())
 
-        weight.tapWhenThere()
-        weight.typeWhenFocused("102.5")
+        weight(ofSet: 1, in: app).tapWhenThere()
+        weight(ofSet: 1, in: app).typeWhenFocused("102.5")
         app.buttons["Next"].firstMatch.tapWhenThere()
         app.textFields["Set 1, Reps"].firstMatch.typeWhenFocused("5")
+        app.buttons["Done"].firstMatch.tapWhenThere()
         app.buttons["Set 1 complete"].firstMatch.tapWhenThere()
 
         // Completing a set starts the rest timer, which asks about notifications the first time.
         allowNotifications()
-        XCTAssertTrue(app.buttons["Skip rest"].appears())
-        XCTAssertTrue(app.buttons["Set 1 complete"].firstMatch.becomesSelected())
-        XCTAssertEqual(weight.value as? String, "102.5")
+        XCTAssertTrue(text(containing: "102.5", in: app).appears())
+        XCTAssertTrue(text(containing: "Barbell Squat", in: app).appears())
+        XCTAssertTrue(app.buttons["Add 15 seconds"].firstMatch.appears())
 
         // Every tab opens and leads back to the running workout.
+        app.buttons["Hide Workout"].firstMatch.tapWhenThere()
         let bar = app.buttons["Workout in Progress"].firstMatch
-        for name in ["Home", "History", "Exercises", "Settings"] {
+        for name in ["History", "Progress", "Exercises", "Home"] {
             let tab = app.tab(name)
             tab.tapWhenThere()
             XCTAssertTrue(tab.becomesSelected(), "\(name) tab did not open")
             XCTAssertTrue(bar.appears(), "No running workout on \(name)")
         }
+        app.openSettings()
+        app.navigationBars["Settings"].buttons["Done"].tapWhenThere()
+        XCTAssertTrue(app.navigationBars["Settings"].disappears())
         bar.tapWhenThere()
 
         app.buttons["Finish"].firstMatch.tapWhenThere()
@@ -52,10 +53,10 @@ final class LiveWorkoutTests: ChalkUITestCase {
         XCTAssertTrue(app.staticTexts["Workout Saved"].appears())
         app.buttons["Done"].firstMatch.tapWhenThere()
         XCTAssertTrue(start.appears())
-        XCTAssertTrue(app.buttons["Skip rest"].disappears())
+        XCTAssertFalse(bar.exists)
 
         app.tab("History").tapWhenThere()
-        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Barbell Deadlift'")).firstMatch
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Barbell Deadlift'")).firstMatch
         XCTAssertTrue(row.appears())
 
         // A question that closes its own screen once left iOS 27 unable to open anything else.
@@ -73,23 +74,22 @@ final class LiveWorkoutTests: ChalkUITestCase {
         start.tapWhenThere()
 
         let options = app.buttons["Options for Barbell Squat"].firstMatch
-        XCTAssertTrue(options.appears())
-        app.buttons["Set 1, Working Set"].firstMatch.tapWhenThere()
+        XCTAssertTrue(app.buttons["Set 3"].firstMatch.appears())
+        options.tapWhenThere()
         app.buttons["Delete Set"].firstMatch.tapWhenThere()
         confirm("Delete Set", in: app)
+        XCTAssertTrue(app.buttons["Set 3"].firstMatch.disappears())
         options.tapWhenThere()
         app.buttons["Remove Exercise"].firstMatch.tapWhenThere()
         confirm("Remove Exercise", in: app)
         XCTAssertTrue(options.disappears())
 
-        let workoutOptions = app.buttons["Workout Options"].firstMatch
-        workoutOptions.tapWhenThere()
+        let others = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Options for '")).firstMatch
+        others.tapWhenThere()
         app.buttons["Discard Workout"].firstMatch.tapWhenThere()
         confirm("Discard Workout", in: app)
         XCTAssertTrue(start.appears())
-
-        app.buttons["New Routine"].firstMatch.tapWhenThere()
-        XCTAssertTrue(app.navigationBars["New Routine"].appears())
+        app.openNewRoutine()
     }
 
     /// A weight as long as 176.37 once sent the layout into an endless loop at this size.
@@ -102,9 +102,7 @@ final class LiveWorkoutTests: ChalkUITestCase {
         XCTAssertTrue(app.buttons["Start Empty Workout"].firstMatch.appears())
         app.reveal(start)
         start.tapWhenThere()
-        // While the screen comes in, the list briefly has rows far down that it then drops again.
-        app.textFields["Workout Title"].firstMatch.settle()
-        let weight = app.textFields.matching(NSPredicate(format: "label BEGINSWITH 'Set 1, Weight'")).firstMatch
+        let weight = weight(ofSet: 1, in: app)
         app.reveal(weight)
         weight.tapWhenThere()
         XCTAssertTrue(app.buttons["Next"].firstMatch.appears())
@@ -115,6 +113,16 @@ final class LiveWorkoutTests: ChalkUITestCase {
         let answer = app.alerts.buttons[button].firstMatch
         XCTAssertTrue(answer.appears(), "\(button) was not asked")
         answer.tapWhenThere()
+    }
+
+    @MainActor
+    private func weight(ofSet number: Int, in app: XCUIApplication) -> XCUIElement {
+        app.textFields.matching(NSPredicate(format: "label BEGINSWITH %@", "Set \(number), Weight")).firstMatch
+    }
+
+    @MainActor
+    private func text(containing part: String, in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
     }
 
     @MainActor

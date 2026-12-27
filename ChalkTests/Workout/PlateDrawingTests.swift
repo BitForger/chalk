@@ -20,7 +20,7 @@ import Testing
         #expect(PlateColor(7.5, .kilograms).height == PlateColor(5, .kilograms).height)
     }
 
-    @Test(arguments: [PlateStackDrawing.Size.regular, .compact], [1.0, 3.0])
+    @Test(arguments: [PlateStackDrawing.Size.regular, .mini], [1.0, 3.0])
     func tenPlatesNeverGetWiderThanTheSpace(size: PlateStackDrawing.Size, textScale: Double) {
         for unit in [WeightUnit.kilograms, .pounds] {
             for plate in unit.commonPlates {

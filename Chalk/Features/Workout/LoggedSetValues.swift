@@ -12,5 +12,10 @@ struct LoggedSetValues: Equatable {
         }
     }
 
+    init(isWarmUp: Bool, number: (SetEntryValue) -> Double?) {
+        self.isWarmUp = isWarmUp
+        for value in [SetEntryValue.weight, .reps, .duration, .distance] { numbers[value] = number(value) }
+    }
+
     subscript(value: SetEntryValue) -> Double? { numbers[value] }
 }

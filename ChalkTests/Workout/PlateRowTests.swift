@@ -119,19 +119,19 @@ import Testing
     }
 
     @Test func wording() {
-        #expect(load(82.5, .bar).summary == "82.5 kg: load this on each side")
-        #expect(load(90, .sides, start: 50).summary == "90 kg: load this on each side")
-        #expect(load(40, .single).summary == "40 kg: load this")
-        #expect(load(20, .bar).summary == "20 kg: just the bar")
-        #expect(load(50, .sides, start: 50).summary == "50 kg: no plates")
-        #expect(load(82, .bar).summary == "80 kg is the closest: load this on each side")
-        #expect(load(21, .bar).summary == "20 kg is the closest: just the bar")
-        #expect(load(41, .single).summary == "40 kg is the closest: load this")
+        #expect(load(82.5, .bar).shortSummary == "each side")
+        #expect(load(90, .sides, start: 50).shortSummary == "each side")
+        #expect(load(40, .single).shortSummary == "to load")
+        #expect(load(20, .bar).shortSummary == "just the bar")
+        #expect(load(50, .sides, start: 50).shortSummary == "no plates")
+        #expect(load(82, .bar).shortSummary == "Closest: 80 kg")
+        #expect(load(21, .bar).shortSummary == "Closest: 20 kg")
+        #expect(load(41, .single).shortSummary == "Closest: 40 kg")
     }
 
     @Test func aWeightUnderTheBarOrTheMachineIsNothingToLoad() {
-        #expect(load(10, .bar).summary == "20 kg: just the bar")
-        #expect(load(10, .sides, start: 50).summary == "50 kg: no plates")
+        #expect(load(10, .bar).shortSummary == "just the bar")
+        #expect(load(10, .sides, start: 50).shortSummary == "no plates")
     }
 
     @Test func voiceOverHearsThePlates() {
@@ -169,17 +169,7 @@ import Testing
     }
 
     @Test func noWeightAtAll() {
-        #expect(editor.plateKilograms(for: exercise) == nil)
-    }
-
-    @Test func theNextSetToDoThenTheLastOne() throws {
-        try store(60, in: 0)
-        try store(80, in: 1)
-        #expect(editor.plateKilograms(for: exercise) == 60)
-        _ = editor.toggle(exercise.orderedSets[0], in: exercise)
-        #expect(editor.plateKilograms(for: exercise) == 80)
-        _ = editor.toggle(exercise.orderedSets[1], in: exercise)
-        #expect(editor.plateKilograms(for: exercise) == 80)
+        #expect(editor.plateKilograms(for: exercise.orderedSets[0]) == nil)
     }
 
     @Test func aSuggestionCountsWhenNothingIsEntered() throws {
@@ -187,16 +177,24 @@ import Testing
         _ = editor.toggle(exercise.orderedSets[0], in: exercise)
         // The second set offers the weight of the one above.
         #expect(exercise.orderedSets[1].weightKilograms == nil)
-        #expect(editor.plateKilograms(for: exercise) == 70)
+        #expect(editor.plateKilograms(for: exercise.orderedSets[1]) == 70)
     }
 
     @Test func followsTypingInTheShownSetOnly() throws {
         try store(60, in: 0)
+        let shown = exercise.orderedSets[0]
         editor.type("100", in: .set(exercise.orderedSets[1].id, .weight))
-        #expect(editor.plateKilograms(for: exercise) == 60)
-        editor.type("90", in: .set(exercise.orderedSets[0].id, .weight))
-        #expect(editor.plateKilograms(for: exercise) == 90)
-        editor.type("", in: .set(exercise.orderedSets[0].id, .weight))
-        #expect(editor.plateKilograms(for: exercise) == nil)
+        #expect(editor.plateKilograms(for: shown) == 60)
+        editor.type("90", in: .set(shown.id, .weight))
+        #expect(editor.plateKilograms(for: shown) == 90)
+        editor.type("", in: .set(shown.id, .weight))
+        #expect(editor.plateKilograms(for: shown) == nil)
+    }
+
+    @Test func followsTheButtonsBesideTheWeight() throws {
+        try store(60, in: 0)
+        let shown = exercise.orderedSets[0]
+        editor.step(.weight, of: shown, up: true)
+        #expect(editor.plateKilograms(for: shown) == 62.5)
     }
 }
