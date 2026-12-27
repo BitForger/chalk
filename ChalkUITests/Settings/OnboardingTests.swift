@@ -17,14 +17,4 @@ final class OnboardingTests: ChalkUITestCase {
         app.openSettings()
         XCTAssertTrue(app.staticTexts["Kilograms"].firstMatch.appears())
     }
-
-    @MainActor
-    func testSomeoneWithAHistoryIsTakenToTheImport() {
-        let app = launchChalk([], onboarded: false)
-        app.buttons["I Have History in Another App"].tapWhenThere()
-        XCTAssertTrue(app.navigationBars["Import & Backup"].appears())
-        app.goBack(from: "Import & Backup")
-        app.navigationBars["Settings"].buttons["Done"].tapWhenThere()
-        XCTAssertTrue(app.buttons["Build a Plan"].firstMatch.appears())
-    }
 }

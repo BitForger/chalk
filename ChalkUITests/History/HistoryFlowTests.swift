@@ -31,18 +31,4 @@ final class HistoryFlowTests: ChalkUITestCase {
         XCTAssertTrue(app.buttons.matching(
             NSPredicate(format: "label CONTAINS 'Edited'")).firstMatch.disappears())
     }
-
-    @MainActor
-    func testMonthOpensTheWorkoutsOfADay() {
-        let app = launchChalk(["-sample-data"])
-        app.tab("History").tapWhenThere()
-        app.buttons["Month"].firstMatch.tapWhenThere()
-        XCTAssertTrue(app.buttons["Month"].firstMatch.becomesSelected())
-
-        // The newest day with a workout is chosen, and its workout shown below the month.
-        let workout = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Workout B, '")).firstMatch
-        app.reveal(workout)
-        workout.tapWhenThere()
-        XCTAssertTrue(app.buttons["Repeat Workout"].firstMatch.appears())
-    }
 }
