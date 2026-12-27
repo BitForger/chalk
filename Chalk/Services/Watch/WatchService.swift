@@ -343,9 +343,8 @@ final class WatchService: WorkoutObserver {
         case .setLighter(let isLighter):
             try setLighter(isLighter, command)
         case .skipRest:
-            guard let end = restTimer.endDate, session.active?.id == command.workoutID else { return }
+            guard let start = restTimer.startDate, session.active?.id == command.workoutID else { return }
             // A rest that started later is a different one.
-            let start = end.addingTimeInterval(-restTimer.duration)
             if start <= command.createdAt.addingTimeInterval(Self.clockTolerance) { restTimer.stop() }
         case .finish:
             if let workout = try workoutToEnd(command) {
@@ -417,7 +416,7 @@ final class WatchService: WorkoutObserver {
         guard session.active?.id == command.workoutID else { return }
         let start = min(command.createdAt, .now)
         guard seconds > 0, start.addingTimeInterval(seconds) > .now else { return }
-        if let end = restTimer.endDate, end > .now, end.addingTimeInterval(-restTimer.duration) > start { return }
+        if restTimer.isRunning(), let running = restTimer.startDate, running > start { return }
         restTimer.start(seconds: seconds, at: start)
     }
 

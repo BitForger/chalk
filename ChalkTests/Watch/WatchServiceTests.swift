@@ -81,6 +81,19 @@ import Testing
         #expect(try failure() == WatchCommandError.workoutContinued.errorDescription)
     }
 
+    /// Shortening a rest must not make it look like it started before the watch skipped the one before.
+    @Test mutating func lateSkipLeavesAShortenedRestAlone() throws {
+        let workout = try startWorkout()
+        restTimer.start(seconds: 90)
+        restTimer.adjust(by: -15)
+        watch.add(.skipRest, workoutID: workout.id, at: .now.addingTimeInterval(-10))
+        service.receive(watch.pending)
+        #expect(restTimer.isRunning())
+        watch.add(.skipRest, workoutID: workout.id)
+        service.receive(watch.pending)
+        #expect(!restTimer.isRunning())
+    }
+
     @Test mutating func reportsWhatItCannotDo() throws {
         let workout = try startWorkout()
         let set = try firstSet(workout)

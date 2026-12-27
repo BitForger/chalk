@@ -150,7 +150,7 @@ private struct RestRing: View {
 }
 
 extension ClosedRange<Date> {
-    /// From 1 at the start to 0 at the end.
+    /// From 1 at the lower bound to 0 at the end.
     func fractionLeft(at date: Date) -> Double {
         let length = upperBound.timeIntervalSince(lowerBound)
         guard length > 0 else { return 0 }
