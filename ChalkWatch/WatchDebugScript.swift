@@ -4,13 +4,19 @@ import Foundation
 
 /// Drives the app in the simulator, where the watch cannot be tapped from a script.
 ///
-/// `-demo 1` shows a sample workout without a phone.
+/// `-demo 1` shows a sample workout without a phone, `-demo store` the one in the App Store pictures.
 /// `-script "wait 5, complete, weight 2, reps -1, next, rest, skip, lighter, usual, finish"` performs actions.
 /// `-page controls|set|metrics` and `-list 1` choose what is open first.
 enum WatchDebugScript {
+    static var isForStorePictures: Bool { UserDefaults.standard.string(forKey: "demo") == "store" }
+
     static func runIfAsked(on model: WatchModel) {
         let defaults = UserDefaults.standard
-        if defaults.bool(forKey: "demo") { model.receive(demoState) }
+        if isForStorePictures {
+            model.receive(storeState)
+        } else if defaults.bool(forKey: "demo") {
+            model.receive(demoState)
+        }
         guard let script = defaults.string(forKey: "script") else { return }
         Task {
             for step in script.split(separator: ",") {
@@ -32,6 +38,31 @@ enum WatchDebugScript {
                 }
             }
         }
+    }
+
+    /// The same Leg Day as `SampleData.fillForStore`.
+    private static var storeState: WatchState {
+        func exercise(_ name: String, _ pounds: Double, sets: Int, reps: Int, done: Int = 0) -> WorkoutSnapshot.Exercise {
+            func values(_ pounds: Double, _ reps: Int?) -> WatchSetValues {
+                WatchSetValues(weightKilograms: pounds * WeightUnit.kilogramsPerPound, reps: reps)
+            }
+            return .init(
+                id: UUID(), name: name, tracking: .weightAndReps, restSeconds: 120,
+                sets: (0..<sets).map { index in
+                    .init(
+                        id: UUID(), values: values(pounds, reps), previous: values(pounds - 10, reps),
+                        targetRepsLower: reps, targetRepsUpper: reps, isCompleted: index < done)
+                })
+        }
+        return WatchState(revision: Int(Date.now.timeIntervalSince1970 * 1000), workout: WorkoutSnapshot(
+            id: UUID(), title: "Leg Day", startedAt: .now.addingTimeInterval(-760),
+            units: DisplayUnits(weight: .pounds, usesMiles: true), isLighter: false,
+            exercises: [
+                exercise("Barbell Squat", 225, sets: 4, reps: 5, done: 2),
+                exercise("Romanian Deadlift", 185, sets: 3, reps: 8),
+                exercise("Leg Press", 320, sets: 3, reps: 10),
+                exercise("Standing Calf Raises", 140, sets: 3, reps: 12),
+            ]))
     }
 
     private static var demoState: WatchState {

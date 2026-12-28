@@ -33,6 +33,10 @@ In the app, use `ChalkMark` (`Chalk/Shared/ChalkMark.swift`). It is the cobalt v
 
 In the app, use `Image(.wordmark)`, which is the small version. It takes the text color. Next to the mark, make the wordmark about half the mark's height and center both.
 
+## The lockup
+
+The mark and the wordmark together, already spaced: `Brand/lockup-on-cobalt.svg`, `lockup-on-white.svg` and `lockup-on-night.svg`. Use one of these rather than placing the two by hand.
+
 ## App icon
 
 | Appearance | Background | Ring | Block |
@@ -91,9 +95,16 @@ Cobalt is too dark to read on black, so dark mode uses lighter blues:
 
 ## Type
 
-- **Familjen Grotesk Bold** for the wordmark, headlines and share images, outside the app. Letters slightly tight (-4.5% at large sizes, -2% at small ones).
+- **Familjen Grotesk Bold** (`Brand/Fonts`, SIL Open Font License) for the wordmark, headlines and share images, outside the app. Letters slightly tight (-4.5% at large sizes, -2% at small ones).
 - **San Francisco** for everything in the app, with the system text styles so Dynamic Type works.
 - Use `.monospacedDigit()` where numbers change or line up.
+
+## Store and repository pictures
+
+`swift Brand/make-store-images.swift` draws the App Store screenshots, the README pictures, GitHub's social preview and the lockups from the captures in `Brand/Screens`. Do not edit the results by hand. `AppStore/README.md` explains how to take new captures.
+
+- One flat background from the palette, one short headline, one device. No shadows or gradients.
+- A headline says what the person can do, in at most two lines.
 
 ## Voice
 
