@@ -76,6 +76,8 @@ public enum Equipment: String, Codable, Sendable, CaseIterable, Identifiable {
 public enum PlateLoading: String, Sendable {
     /// A bar with plates on both ends.
     case bar
+    /// The bar of a Smith machine. Loaded like any bar, but what it weighs depends on the machine.
+    case smith
     /// A machine with plates on both sides and no bar.
     case sides
     /// One stack of plates, not split in two, as on a sled or a T-bar row.
@@ -109,7 +111,7 @@ public struct ExerciseDefinition: Identifiable, Hashable, Sendable {
 
     public var allNames: [String] { [name] + alternateNames }
 
-    enum CatalogPlates: String, Decodable, Sendable { case bar, sides, single, none }
+    enum CatalogPlates: String, Decodable, Sendable { case bar, smith, sides, single, none }
 
     /// `nil` when it takes no plates, as with a weight stack.
     public var plateLoading: PlateLoading? {

@@ -25,7 +25,7 @@ struct PlateLoadingSection: View {
         } footer: {
             if loading.missing < -0.01 {
                 let excess = PlateCalculatorSheet.label(-loading.missing, unit)
-                Text(load.style == .bar
+                Text(load.hasBar
                     ? "The bar alone is \(excess) heavier than this weight."
                     : "The starting weight is \(excess) more than this weight.")
             } else if !loading.isExact {

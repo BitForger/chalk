@@ -48,6 +48,35 @@ import Testing
         #expect(again.usualBar(.pounds) == 45)
     }
 
+    @Test func smithMachineExercisesShareOneBar() {
+        let plates = PlateSettings(defaults: defaults)
+        #expect(plates.base(for: .smith, exerciseID: "Smith_Machine_Squat", unit: .pounds) == 45)
+        plates.setBase(20, for: .smith, exerciseID: "Smith_Machine_Squat", unit: .pounds)
+
+        let restored = PlateSettings(defaults: UserDefaults(suiteName: "chalk.tests.\(UUID())"))
+        restored.restore(plates.record, mode: .replace)
+        for plates in [plates, PlateSettings(defaults: defaults), restored] {
+            #expect(plates.base(for: .smith, exerciseID: "Smith_Machine_Bench_Press", unit: .pounds) == 20)
+            #expect(plates.base(for: .bar, exerciseID: "Barbell_Squat", unit: .pounds) == 45)
+            #expect(plates.base(for: .smith, exerciseID: "Smith_Machine_Squat", unit: .kilograms) == 20)
+        }
+        let load = plates.load(
+            kilograms: WeightUnit.pounds.kilograms(from: 110), style: .smith, exerciseID: "Smith_Machine_Squat",
+            unit: .pounds)
+        #expect(load.loading.perSide == [45])
+        #expect(load.loading.isExact)
+        #expect(load.hasBar)
+    }
+
+    /// Smith machine exercises were ordinary bar exercises before, each with its own bar.
+    @Test func anOlderSmithBarCountsUntilTheSharedOneIsChosen() {
+        defaults.set(["Smith_Machine_Squat": 15.0], forKey: "plates.bar.exercise.pounds")
+        let plates = PlateSettings(defaults: defaults)
+        #expect(plates.base(for: .smith, exerciseID: "Smith_Machine_Squat", unit: .pounds) == 15)
+        plates.setBase(30, for: .smith, exerciseID: "Smith_Machine_Bench_Press", unit: .pounds)
+        #expect(plates.base(for: .smith, exerciseID: "Smith_Machine_Squat", unit: .pounds) == 30)
+    }
+
     // MARK: Backups
 
     /// Settings with a value of every sort.

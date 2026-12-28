@@ -11,7 +11,7 @@ struct PlateLoad: Equatable {
     let loading: PlateCalculator.Loading
 
     /// A machine has a peg and no shaft, and so has a bar that was set to "No Bar".
-    var hasBar: Bool { style == .bar && base > 0 }
+    var hasBar: Bool { (style == .bar || style == .smith) && base > 0 }
 
     /// Shown when there is no weight to work out.
     static var prompt: String { String(localized: "Enter a weight to see the plates") }
