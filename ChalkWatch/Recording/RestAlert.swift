@@ -33,6 +33,10 @@ final class RestAlert {
     }
 
     private func notify(at end: Date) {
+        #if DEBUG
+        // The question would cover the App Store pictures, and a script cannot answer it.
+        if WatchDebugScript.isForStorePictures { return }
+        #endif
         let generation = generation
         Task {
             let center = UNUserNotificationCenter.current()

@@ -90,6 +90,7 @@ final class AppModel {
 
     /// Debug launch arguments:
     /// `-in-memory` starts empty and saves nothing, `-sample-data` fills an empty store,
+    /// `-store-sample-data` fills it with the data in the App Store pictures instead,
     /// `-sample-plan` adds a plan with a workout already done,
     /// `-skip-onboarding` goes straight to the app,
     /// `-ui-testing` turns off UIKit's animations and the Live Activity,
@@ -106,6 +107,7 @@ final class AppModel {
         let isTemporary = arguments.contains("-in-memory")
         let container = isTemporary ? try ChalkStore.inMemory() : try ChalkStore.shared()
         if arguments.contains("-sample-data") { try SampleData.fill(container.mainContext) }
+        if arguments.contains("-store-sample-data") { try SampleData.fillForStore(container.mainContext) }
         if arguments.contains("-sample-plan") { try SampleData.fillPlan(container.mainContext) }
         try PlanReviewSample.fillIfAsked(container.mainContext)
         let settings = isTemporary
