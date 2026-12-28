@@ -18,6 +18,34 @@ final class PlanSharingTests: ChalkUITestCase {
         app.buttons["Go to Home"].tapWhenThere()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Strong Start'")).firstMatch.appears())
     }
+
+    /// The button in the Quick Look preview, which Messages shows for a plan, opens such a link.
+    @MainActor
+    func testPlanOpensFromALink() throws {
+        let app = launchChalk([])
+        XCTAssertTrue(app.tabBars.buttons["Home"].appears())
+        let plan = """
+            openset_version: "1.4"
+            type: program
+            name: Linked Plan
+            phases:
+              - name: Linked Plan
+                workouts:
+                  - name: Day A
+                    blocks:
+                      - series:
+                          - exercises:
+                              - exercise_id: Barbell_Squat
+                                sets:
+                                  - reps: {type: fixed, value: 5}
+            """
+        let file = Data(plan.utf8).base64EncodedString()
+        app.open(try XCTUnwrap(URL(string: "chalk://plan?file=\(file)")))
+
+        XCTAssertTrue(app.staticTexts["Linked Plan"].appears())
+        app.buttons["Add Plan"].tapWhenThere()
+        XCTAssertTrue(app.staticTexts["Plan Added"].appears())
+    }
 }
 
 private extension UIImage {

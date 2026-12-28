@@ -16,13 +16,16 @@ struct OpenedFileSheet: View {
         switch kind {
         case nil:
             ProgressView("Reading File…")
-                .task {
-                    kind = await TransferFileLoader.plan(at: file.url).map(Kind.plan) ?? .transfer
-                }
+                .task { kind = await read() }
         case .plan(let plan):
             PlanImportSheet(file: plan)
         case .transfer:
             TransferSheet(file: file)
         }
+    }
+
+    private func read() async -> Kind {
+        if let data = PlanLink.file(in: file.url) { return .plan(await TransferFileLoader.plan(in: data)) }
+        return await TransferFileLoader.plan(at: file.url).map(Kind.plan) ?? .transfer
     }
 }

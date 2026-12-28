@@ -4,6 +4,7 @@ import SwiftUI
 
 struct ChosenFile: Identifiable {
     let id = UUID()
+    /// Where the file is, or a `PlanLink` that holds it.
     let url: URL
 }
 
@@ -21,7 +22,8 @@ private final class Replacement {
 }
 
 extension View {
-    /// Shows the plan or import preview for files opened here, from Files or from another app. Put it on the tabs.
+    /// Shows the plan or import preview for files opened here, from Files, another app or a `PlanLink`. Put it on the
+    /// tabs.
     ///
     /// It also takes the tabs away while a backup replaces all data. A screen that still held a deleted
     /// workout would crash as soon as it read the sets. The tabs come back new, at their first screens.
@@ -46,7 +48,7 @@ private struct OpensTransferFiles: ViewModifier {
         }
         .environment(presenter)
         .onOpenURL { url in
-            if url.isFileURL { presenter.file = ChosenFile(url: url) }
+            if url.isFileURL || PlanLink.file(in: url) != nil { presenter.file = ChosenFile(url: url) }
         }
         .sheet(item: Binding(get: { canOpen ? presenter.file : nil }, set: { presenter.file = $0 })) {
             OpenedFileSheet(file: $0).confirmationHost()

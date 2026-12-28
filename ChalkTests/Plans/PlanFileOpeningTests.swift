@@ -93,6 +93,44 @@ struct PlanFileOpeningTests {
         return plan
     }
 
+    /// The Quick Look preview hands a plan to the app this way.
+    @Test func planOpensFromALink() async throws {
+        for data in [Data(Self.yaml().utf8), Data(Self.oldPlan.utf8)] {
+            let link = try #require(PlanLink.url(for: data))
+            #expect(PlanLink.file(in: link) == data)
+            var linked = try await TransferFileLoader.plan(in: data, languages: ["en"]).get()
+            let opened = try #require(await open(data, as: "Plan.workoutplan")).get()
+            // A plan written by hand has no ID and gets a new one each time.
+            linked.sharedID = opened.sharedID
+            #expect(linked == opened)
+        }
+        // Every byte, as base64 has signs that mean something else in a link.
+        let bytes = Data((0..<4096).map { UInt8(truncatingIfNeeded: $0 * 7 + $0 / 256) })
+        #expect(try PlanLink.file(in: #require(PlanLink.url(for: bytes))) == bytes)
+    }
+
+    /// Any app or website can open such a link, so it must not lead to replacing all data.
+    @Test func linkHoldsNothingButAPlan() async throws {
+        let backup = try await TransferStore(container: makeApp().container).backupData()
+        for data in [backup, Data("date,exercise".utf8), Data()] {
+            guard case .failure = await TransferFileLoader.plan(in: data) else {
+                Issue.record("Read \(data.count) bytes that are no plan")
+                continue
+            }
+        }
+        #expect(try PlanLink.file(in: #require(URL(string: "chalk://plan?file=%%"))) == Data())
+    }
+
+    @Test func otherLinksHoldNoPlan() throws {
+        for link in ["chalk://workout", "chalk://history", "https://plan?file=YQ==", "file:///plan"] {
+            #expect(try PlanLink.file(in: #require(URL(string: link))) == nil)
+        }
+        let router = AppRouter()
+        router.tab = .history
+        router.open(try #require(PlanLink.url(for: Data())), hasWorkout: true)
+        #expect(router.tab == .history && !router.isWorkoutOpen)
+    }
+
     @Test func sentFileOpensAgainWithoutWeightsOrHistory() async throws {
         let app = try makeApp()
         let plan = try storedPlan(in: app)

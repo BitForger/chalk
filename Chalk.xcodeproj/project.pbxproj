@@ -102,6 +102,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Features/DataTransfer/TransferDocument.swift,
+				Features/Plans/Sharing/PlanLink.swift,
 				Features/Plans/Sharing/PlanOutline.swift,
 				Features/Routines/RoutineExerciseSummary.swift,
 				Features/Routines/RoutineSupersetLabel.swift,
@@ -111,6 +112,7 @@
 				Shared/Covers/ExercisePicture.swift,
 				Shared/Figures/FigureCanvas.swift,
 				Shared/Formatting.swift,
+				Shared/Layout/BottomBar.swift,
 				Shared/MuscleMap/BodyArtwork.swift,
 				Shared/MuscleMap/BodyShapes.swift,
 			);
