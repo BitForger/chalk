@@ -23,7 +23,9 @@ final class RestNotifications: NSObject, RestAlerts, UNUserNotificationCenterDel
 
     private nonisolated static let identifier = "rest"
     private static let logger = Logger(subsystem: "dev.bitforger.chalk", category: "RestTimer")
-    private static let removalQueue = DispatchQueue(label: "dev.bitforger.chalk.rest-removal", qos: .userInitiated)
+    /// Removing a notification blocks its thread until the system answers, which can take minutes. Setting the
+    /// categories meanwhile blocks as well. Both froze the app on the main thread, so they take turns here.
+    private static let queue = DispatchQueue(label: "dev.bitforger.chalk.rest-notifications", qos: .userInitiated)
 
     private let center = UNUserNotificationCenter.current()
     /// When the alert should fire. Only the latest value counts, however slowly the system answers.
@@ -38,15 +40,18 @@ final class RestNotifications: NSObject, RestAlerts, UNUserNotificationCenterDel
         super.init()
         // Set while the app launches, so an action that launches it is delivered.
         center.delegate = self
-        center.setNotificationCategories([
-            UNNotificationCategory(
-                identifier: Self.identifier,
-                actions: [
-                    UNNotificationAction(identifier: "rest.add", title: String(localized: "Add 30 Seconds")),
-                    UNNotificationAction(identifier: "rest.stop", title: String(localized: "Stop")),
-                ],
-                intentIdentifiers: [])
-        ])
+        // Ready before the first notification, because `apply` waits for the same queue.
+        Self.queue.async {
+            UNUserNotificationCenter.current().setNotificationCategories([
+                UNNotificationCategory(
+                    identifier: Self.identifier,
+                    actions: [
+                        UNNotificationAction(identifier: "rest.add", title: String(localized: "Add 30 Seconds")),
+                        UNNotificationAction(identifier: "rest.stop", title: String(localized: "Stop")),
+                    ],
+                    intentIdentifiers: [])
+            ])
+        }
         for sound in RestSound.allCases {
             guard let url = Bundle.main.url(forResource: sound.fileName, withExtension: nil) else { continue }
             var id: SystemSoundID = 0
@@ -126,10 +131,9 @@ final class RestNotifications: NSObject, RestAlerts, UNUserNotificationCenterDel
         }
     }
 
-    /// Removing blocks its thread until the system answers. On the main thread that froze the app when a workout ended.
     private func remove(includingPending: Bool) async {
         await withCheckedContinuation { continuation in
-            Self.removalQueue.async {
+            Self.queue.async {
                 let center = UNUserNotificationCenter.current()
                 if includingPending { center.removePendingNotificationRequests(withIdentifiers: [Self.identifier]) }
                 center.removeDeliveredNotifications(withIdentifiers: [Self.identifier])
