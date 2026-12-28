@@ -22,28 +22,7 @@ struct PlanImportPreview: View {
         List {
             summary
             ForEach(Array(days.enumerated()), id: \.offset) { _, day in
-                Section(day.name) {
-                    if !day.notes.isEmpty {
-                        Text(day.notes)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    ForEach(day.exercises) { exercise in
-                        VStack(alignment: .leading, spacing: 6) {
-                            RoutineExerciseSummary(
-                                number: nil, exercise: exercise, supersetNumber: day.supersetNumber(of: exercise))
-                            if library.isAvoided(exercise.exerciseID) {
-                                // Not a `Label`, which would reserve a list's icon column.
-                                HStack(spacing: 4) {
-                                    Image(systemName: "hand.raised.fill").accessibilityHidden(true)
-                                    Text("You avoid this exercise")
-                                }
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.orange)
-                            }
-                        }
-                    }
-                }
+                PlanDaySection(day: day)
             }
             // At the largest text sizes a bar would cover the plan, so the buttons end the list instead.
             if typeSize.isAccessibilitySize {
@@ -59,18 +38,7 @@ struct PlanImportPreview: View {
 
     private var summary: some View {
         Section {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(file.name)
-                    .font(.title2.bold())
-                    .accessibilityAddTraits(.isHeader)
-                Text("^[\(days.count) day](inflect: true) a week")
-                    .font(.headline)
-                if let request = file.request {
-                    Text(request.goal.title)
-                    Text("About \(request.minutesPerWorkout) minutes each")
-                }
-            }
-            .accessibilityElement(children: .combine)
+            PlanHeading(file: file, dayCount: days.count)
             if avoided > 0 {
                 Label(
                     "This plan has ^[\(avoided) exercise](inflect: true) you avoid. You can swap after adding it.",
@@ -84,7 +52,7 @@ struct PlanImportPreview: View {
                     .font(.subheadline)
             }
         } footer: {
-            Text("Weights aren’t included. You’ll find your starting weights in the first workout.")
+            PlanWeightsNote()
         }
     }
 

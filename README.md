@@ -48,7 +48,7 @@ Choose the `Chalk` scheme and an iPhone simulator, then press Run. To start with
 
 To run it on your own device, change these to your own:
 
-- the team and the bundle identifiers of the app, widgets and watch app, in Xcode under Signing & Capabilities
+- the team and the bundle identifiers of the app, widgets, plan preview and watch app, in Xcode under Signing & Capabilities
 - the watch app's `WKCompanionAppBundleIdentifier` build setting, which must match the app's bundle identifier
 - the app group in `Config/*.entitlements` and in `ChalkStore.appGroup`
 - the iCloud container in `Config/Chalk.entitlements`
@@ -70,6 +70,7 @@ xcodebuild test -project Chalk.xcodeproj -scheme Chalk -destination 'platform=iO
 |---|---|
 | `Chalk` | The iPhone and iPad app |
 | `ChalkWatch`, `ChalkWidgets` | The watch app, and the widgets and Live Activity |
+| `ChalkPreview` | The Quick Look preview of plan files, which Messages needs to open them |
 | `Packages/ChalkCore` | Models, exercises, calculations and storage, without any UI |
 | `Brand`, [`BRAND.md`](BRAND.md) | The logo, colors, voice and the scripts that draw the artwork |
 | [`AppStore`](AppStore/README.md) | Screenshots for the App Store |

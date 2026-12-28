@@ -67,7 +67,7 @@ struct MuscleCloseUp: View {
 }
 
 #if DEBUG
-#Preview("Muscles", traits: .sampleData) {
+#Preview("Muscles") {
     ScrollView {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 80))]) {
             ForEach(Muscle.allCases) { muscle in
