@@ -39,7 +39,9 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.35), value: settings.hasFinishedOnboarding)
-        .background { WindowAppearance(appearance: settings.appearance) }
+        // Dark during onboarding, for light text in the status bar. Not with `preferredColorScheme`: a sheet that opens
+        // as onboarding closes, for a plan or an import, would stay dark.
+        .background { WindowAppearance(appearance: settings.hasFinishedOnboarding ? settings.appearance : .dark) }
         .sheet(isPresented: $router.isSettingsOpen, onDismiss: router.settingsDidClose) {
             SettingsView()
                 .confirmationHost()

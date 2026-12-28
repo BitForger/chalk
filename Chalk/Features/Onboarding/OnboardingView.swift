@@ -26,8 +26,6 @@ struct OnboardingView: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .background { Brand.cobalt.ignoresSafeArea() }
-        // Light text in the status bar.
-        .preferredColorScheme(.dark)
     }
 
     @ViewBuilder private var welcome: some View {
