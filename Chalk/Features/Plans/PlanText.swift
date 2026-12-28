@@ -1,16 +1,6 @@
 import ChalkCore
 import SwiftUI
 
-extension PlanGoal {
-    var title: LocalizedStringKey {
-        switch self {
-        case .buildMuscle: "Build Muscle"
-        case .getStronger: "Get Stronger"
-        case .generalFitness: "General Fitness"
-        }
-    }
-}
-
 extension PlanFocus {
     var title: LocalizedStringKey {
         switch self {

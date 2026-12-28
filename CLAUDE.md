@@ -14,6 +14,7 @@ Positioning: "A free workout tracker for your first set or your thousandth. Quic
 - `Chalk/Features/<Name>`: one folder per feature. `Chalk/Services/<Name>`: things that outlive a screen.
 - `Chalk/Shared`: small helpers used by several features.
 - `ChalkWidgets`, `ChalkWatch`, `Config` (Info.plist files and entitlements).
+- `ChalkPreview`: the Quick Look preview of plan files. Messages opens a file only if it has a preview. It also compiles some files of `Chalk`, listed as exceptions of that folder in the project: a new file they need has to be added there.
 
 Folders are synchronized with Xcode: adding a file never needs a project file change.
 

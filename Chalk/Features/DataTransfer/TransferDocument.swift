@@ -65,6 +65,13 @@ enum TransferFileLoader {
         }
     }
 
+    /// The plan in a link. Unlike a file, a link is never taken for a backup: any app or website can open one.
+    @concurrent nonisolated static func plan(
+        in data: Data, languages: [String] = Locale.preferredLanguages
+    ) async -> Result<PlanFile, any Error> {
+        Result { PlanFile.isPlan(data) ? try PlanFile(data: data) : try OpenSetPlan.decode(data, languages: languages) }
+    }
+
     @concurrent nonisolated static func read(
         _ data: Data, weightUnit: WeightUnit?, distanceUnit: DistanceUnit?
     ) async throws -> TransferFile {

@@ -99,6 +99,7 @@ jobs:
         run: |
           app="$RUNNER_TEMP/Chalk.xcarchive/Products/Applications/Chalk.app"
           codesign --force --sign - --entitlements Config/ChalkWidgets.entitlements "$app/PlugIns/ChalkWidgets.appex"
+          codesign --force --sign - "$app/PlugIns/ChalkPreview.appex"
           codesign --force --sign - --entitlements Config/ChalkWatch.entitlements "$app/Watch/ChalkWatch.app"
           codesign --force --sign - --entitlements Config/Chalk.entitlements "$app"
 

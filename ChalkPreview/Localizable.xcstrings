@@ -1,0 +1,73 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%lld reps" : {
+
+    },
+    "%lld sets" : {
+
+    },
+    "%lld–%lld reps" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld–%2$lld reps"
+          }
+        }
+      }
+    },
+    "^[%lld day](inflect: true) a week" : {
+
+    },
+    "1 rep" : {
+
+    },
+    "1 set" : {
+
+    },
+    "About %lld minutes each" : {
+
+    },
+    "Build Muscle" : {
+
+    },
+    "Can’t Open This Plan" : {
+
+    },
+    "Drop" : {
+
+    },
+    "General Fitness" : {
+
+    },
+    "Get Stronger" : {
+
+    },
+    "Open in Chalk" : {
+
+    },
+    "Superset %lld" : {
+
+    },
+    "To add this plan, tap Share, then Chalk. If you don’t see Chalk, tap More." : {
+
+    },
+    "To failure" : {
+
+    },
+    "Warm-up" : {
+
+    },
+    "Weights aren’t included. You’ll find your starting weights in the first workout." : {
+
+    },
+    "Working" : {
+
+    },
+    "You avoid this exercise" : {
+
+    }
+  },
+  "version" : "1.0"
+}
