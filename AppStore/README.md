@@ -9,6 +9,20 @@ Upload these in App Store Connect, in the order of their numbers. They are PNG f
 | `ipad-13` | iPad 13", required | 2064 × 2752 |
 | `watch-46mm` | Apple Watch Series 10 to 12, required | 416 × 496 |
 
+## Header and search results
+
+People on iOS 27 or later can see these on the product page and in search results. They are optional. In App Store Connect they go under Header and Search Results. Preview them there, because Apple crops them differently on each device.
+
+| File in `header-and-search` | Upload as | Size |
+|---|---|---|
+| `header.png` | Product page header | 3840 × 1646 |
+| `search-results.png` | Search results | 3840 × 2560 |
+| `universal.png` | Universal: one picture for both places, instead of the other two | 5244 × 2950 |
+
+Without a search picture, search results can show the first one to three screenshots, so the order of those matters. Sizes and safe areas are in Apple's [creative assets list](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications).
+
+## Keeping the sizes right
+
 Apple's sizes change. Check the [current list](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications) before a release. From April 2027 it also requires iPhone Duo screenshots.
 
 ## Making them again

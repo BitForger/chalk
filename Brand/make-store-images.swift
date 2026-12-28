@@ -184,6 +184,115 @@ for (index, screen) in ["set", "rest", "list"].enumerated() {
         }, "AppStore/watch-46mm/\(index + 1)-\(screen).png")
 }
 
+// MARK: App Store header and search results (iOS 27)
+
+typealias Joints = [String: CGPoint]
+
+/// The squat from the app at 0, 25, 50, 75 and 100% of the way down, as the figure tests record it.
+let squat: [Joints] = try {
+    let file = "Packages/ChalkCore/Tests/ChalkCoreTests/Resources/figure-positions.json"
+    let all = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as! [String: [[String: Any]]]
+    return all["Barbell_Squat"]!.map { pose in
+        pose.compactMapValues { ($0 as? [Double]).map { CGPoint(x: $0[0], y: $0[1]) } }
+    }
+}()
+
+/// Draws a squat like `FigureCanvas` does in the app. `x` is the heel, `floor` the ground, `unit` the pixels in one
+/// unit of the figure, which is about 100 tall when standing.
+func drawSquat(_ pose: Joints, x: Double, floor: Double, unit: Double, body: String, plate: String, on context: CGContext) {
+    func at(_ joint: String) -> CGPoint { pose[joint]! }
+    func circle(_ center: CGPoint, _ radius: Double) -> CGRect {
+        CGRect(x: center.x - radius, y: center.y - radius, width: 2 * radius, height: 2 * radius)
+    }
+    func stroke(_ points: [CGPoint], width: Double) {
+        context.setLineWidth(width)
+        context.addLines(between: points)
+        context.strokePath()
+    }
+    context.saveGState()
+    context.translateBy(x: x, y: floor)
+    context.scaleBy(x: unit, y: -unit)
+    // A layer of its own, so that the gaps show what is behind the figure.
+    context.beginTransparencyLayer(auxiliaryInfo: nil)
+    context.setLineCap(.round)
+    context.setLineJoin(.round)
+    context.setLineWidth(3)
+    context.setStrokeColor(color(plate))
+    context.strokeEllipse(in: circle(at("hand"), 11.5))
+    context.setStrokeColor(color(body))
+    let head = at("head"), neck = at("neck")
+    let part = 1 - 6 / hypot(head.x - neck.x, head.y - neck.y)
+    stroke(
+        [at("hip"), at("waist"), neck, CGPoint(x: neck.x + (head.x - neck.x) * part, y: neck.y + (head.y - neck.y) * part)],
+        width: 3)
+    context.setBlendMode(.destinationOut)
+    context.fillEllipse(in: circle(head, 6))
+    context.setBlendMode(.normal)
+    context.strokeEllipse(in: circle(head, 6))
+    stroke([at("hip"), at("knee"), at("foot"), at("toe")], width: 3)
+    let shoulder = at("shoulder"), elbow = at("elbow")
+    context.setBlendMode(.destinationOut)
+    stroke(
+        [CGPoint(x: shoulder.x + (elbow.x - shoulder.x) * 0.25, y: shoulder.y + (elbow.y - shoulder.y) * 0.25), elbow, at("hand")],
+        width: 5.6)
+    context.setBlendMode(.normal)
+    stroke([shoulder, elbow, at("hand")], width: 3)
+    context.endTransparencyLayer()
+    context.restoreGState()
+}
+
+func drawFloor(at y: Double, width: Double, unit: Double, color floorColor: String, on context: CGContext) {
+    context.setFillColor(color(floorColor))
+    context.fill(CGRect(x: 0, y: y, width: width, height: 1.1 * unit))
+}
+
+/// One squat, down in the middle and up again towards both sides. The figure in the middle is inside Apple's safe area.
+func squatRow(width: Double, height: Double, floor: Double, unit: Double) -> CGImage {
+    canvas(width, height, background: cobalt) { context in
+        drawFloor(at: floor, width: width, unit: unit, color: "#4A64E0", on: context)
+        let spacing = 68 * unit, count = Int((width / 2 / spacing).rounded(.up))
+        for step in -count...count where step != 0 {
+            let phase = abs(step) % 4
+            drawSquat(
+                squat[[4, 2, 0, 2][phase]], x: width / 2 + Double(step) * spacing, floor: floor, unit: unit,
+                body: "#4A64E0", plate: "#4A64E0", on: context)
+        }
+        // The bottom of a squat reaches from the hips, 17 behind the heel, to the toes, 10 in front of it.
+        drawSquat(squat[4], x: width / 2 + 3 * unit, floor: floor, unit: unit, body: white, plate: lilac, on: context)
+    }
+}
+
+/// The figure and the controls of a set, cut from the capture, with a headline. All of it inside Apple's safe area.
+func searchPicture() throws -> CGImage {
+    let safe = CGRect(x: 836, y: 765, width: 2168, height: 1030)
+    return try canvas(3840, 2560, background: lilac) { context in
+        draw(
+            "One tap to log a set", size: 220, color: night, x: safe.minX, top: safe.minY, width: safe.width,
+            isCentered: true, on: context)
+        let unit = 9.6, floor = safe.maxY - 1.1 * unit
+        drawFloor(at: floor, width: 3840, unit: unit, color: "#A18CDD", on: context)
+        drawSquat(squat[4], x: safe.minX + 410, floor: floor, unit: unit, body: night, plate: cobalt, on: context)
+
+        // In points on the captured phone: the sets, the weight, the reps and the button.
+        let part = CGRect(x: 0, y: 618, width: 440, height: 250)
+        let capture = try image("Brand/Screens/iphone/set.png").cropping(to: part.applying(.init(scaleX: 3, y: 3)))!
+        let width = 1280.0, height = width * part.height / part.width, padding = 36.0
+        let card = CGRect(
+            x: safe.maxX - width, y: safe.maxY - height - padding, width: width, height: height + padding)
+        context.setFillColor(color(white))
+        let shape = CGPath(roundedRect: card, cornerWidth: 90, cornerHeight: 90, transform: nil)
+        context.addPath(shape)
+        context.fillPath()
+        context.addPath(shape)
+        context.clip()
+        draw(capture, in: CGRect(x: card.minX, y: card.minY + padding, width: width, height: height), on: context)
+    }
+}
+
+try save(squatRow(width: 3840, height: 1646, floor: 1140, unit: 8.6), "AppStore/header-and-search/header.png")
+try save(searchPicture(), "AppStore/header-and-search/search-results.png")
+try save(squatRow(width: 5244, height: 2950, floor: 1612, unit: 8.6), "AppStore/header-and-search/universal.png")
+
 // MARK: Logo lockups
 
 func text(of file: String) throws -> String { try String(contentsOfFile: file, encoding: .utf8) }
