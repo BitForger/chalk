@@ -8,6 +8,8 @@ final class RestAlert {
     private var hasSession = false
     private var haptic: Task<Void, Never>?
     private var generation = 0
+    /// Whether a notification may be waiting. At first one from before the app was closed could be.
+    private var mayHaveNotification = true
     private static let notificationID = "rest"
 
     /// - Parameter hasSession: whether a workout session keeps the app running in the background.
@@ -18,8 +20,13 @@ final class RestAlert {
         self.hasSession = hasSession
         generation += 1
         haptic?.cancel()
-        let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: [Self.notificationID])
+        if mayHaveNotification {
+            // Blocks until the system answers, which can freeze the app, so only when needed. Never move it to the
+            // background: the app may be suspended right after this, and then a skipped rest would still alert.
+            UNUserNotificationCenter.current()
+                .removePendingNotificationRequests(withIdentifiers: [Self.notificationID])
+            mayHaveNotification = false
+        }
         guard let end, end > .now else { return }
 
         haptic = Task {
@@ -48,8 +55,11 @@ final class RestAlert {
             content.body = String(localized: "Time for your next set.")
             content.sound = .default
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: end.timeIntervalSinceNow, repeats: false)
+            mayHaveNotification = true
             try? await center.add(
                 UNNotificationRequest(identifier: Self.notificationID, content: content, trigger: trigger))
+            // Once more, because a change in the meantime may have removed it before it was there.
+            mayHaveNotification = true
         }
     }
 }
