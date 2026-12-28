@@ -4,17 +4,20 @@ import Observation
 
 /// What the plate calculator and the plate row of a workout know about the gym. The plates are the same for
 /// every exercise. The bar, or what a machine weighs empty, belongs to the exercise; a barbell exercise without
-/// a bar of its own uses the usual one.
+/// a bar of its own uses the usual one. Smith machine exercises share one bar, since they share the machine.
 @Observable
 final class PlateSettings {
     @ObservationIgnored private let defaults: UserDefaults
     private var usualBars: [WeightUnit: Double] = [:]
-    /// By exercise ID. An exercise without a value follows the usual bar.
+    /// By exercise ID, or `smithMachine`. An exercise without a value follows the usual bar.
     private var bars: [WeightUnit: [String: Double]] = [:]
     /// By exercise ID. An exercise without a value starts at 0.
     private var startWeights: [WeightUnit: [String: Double]] = [:]
     /// Plates the user's gym does not have. Nil until the user changes one.
     private var missing: [WeightUnit: Set<Double>] = [:]
+
+    /// Stands for all Smith machine exercises in `bars`, and so in backups too. Saved, so it must not change.
+    private static let smithMachine = "Smith_Machine"
 
     init(defaults: UserDefaults? = .standard) {
         let defaults = defaults ?? .standard
@@ -38,15 +41,20 @@ final class PlateSettings {
 
     /// What weighs something before any plates go on: the exercise's bar, or its empty machine.
     func base(for style: PlateLoading, exerciseID: String, unit: WeightUnit) -> Double {
-        guard style == .bar else { return startWeights[unit]?[exerciseID] ?? 0 }
-        return bars[unit]?[exerciseID] ?? usualBar(unit)
+        switch style {
+        case .bar: bars[unit]?[exerciseID] ?? usualBar(unit)
+        // Smith machine exercises used to have a bar each. Those count until the shared one is chosen.
+        case .smith: bars[unit]?[Self.smithMachine] ?? bars[unit]?[exerciseID] ?? usualBar(unit)
+        case .sides, .single: startWeights[unit]?[exerciseID] ?? 0
+        }
     }
 
     func setBase(_ weight: Double, for style: PlateLoading, exerciseID: String, unit: WeightUnit) {
-        if style == .bar {
-            bars[unit, default: [:]][exerciseID] = weight
+        switch style {
+        case .bar, .smith:
+            bars[unit, default: [:]][style == .smith ? Self.smithMachine : exerciseID] = weight
             defaults.set(bars[unit], forKey: Key.bar(unit))
-        } else {
+        case .sides, .single:
             startWeights[unit, default: [:]][exerciseID] = weight
             defaults.set(startWeights[unit], forKey: Key.start(unit))
         }

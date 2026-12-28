@@ -80,4 +80,10 @@ extension WeightUnit {
     public var commonBars: [Double] {
         self == .kilograms ? [20, 15, 10, 0] : [45, 35, 15, 0]
     }
+
+    /// What the bar of a Smith machine may weigh, heaviest first. Makers publish anything from 6 lb, with a
+    /// counterweight, to 45 lb. 13.6 and 11.3 kg are the 30 and 25 lb machines as labeled in kilograms.
+    public var commonSmithBars: [Double] {
+        self == .kilograms ? [20, 15, 13.6, 11.3, 10, 7, 5, 3, 0] : [45, 35, 30, 25, 20, 15, 10, 6, 0]
+    }
 }

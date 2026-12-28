@@ -2013,7 +2013,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Smith Machine Hip Thrust",
-  "plates": "bar",
+  "plates": "smith",
   "primaryMuscles": [
    "glutes"
   ],
@@ -6505,7 +6505,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Decline Smith Press",
-  "plates": "bar",
+  "plates": "smith",
   "primaryMuscles": [
    "chest"
   ],
@@ -11828,7 +11828,7 @@
   "level": "intermediate",
   "mechanic": "compound",
   "name": "Lunge Sprint",
-  "plates": "bar",
+  "plates": "smith",
   "primaryMuscles": [
    "quadriceps"
   ],
@@ -17851,6 +17851,7 @@
   "level": "beginner",
   "mechanic": "isolation",
   "name": "Smith Incline Shoulder Raise",
+  "plates": "smith",
   "primaryMuscles": [
    "shoulders"
   ],
@@ -17873,7 +17874,7 @@
   "level": "beginner",
   "mechanic": "isolation",
   "name": "Smith Machine Behind the Back Shrug",
-  "plates": "bar",
+  "plates": "smith",
   "primaryMuscles": [
    "traps"
   ],
@@ -17896,7 +17897,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Smith Machine Bench Press",
-  "plates": "bar",
+  "plates": "smith",
   "primaryMuscles": [
    "chest"
   ],
@@ -17921,7 +17922,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Smith Machine Bent Over Row",
-  "plates": "bar",
+  "plates": "smith",
   "primaryMuscles": [
    "middle back"
   ],
@@ -17946,7 +17947,7 @@
   "level": "beginner",
   "mechanic": "isolation",
   "name": "Smith Machine Calf Raise",
-  "plates": "bar",
+  "plates": "smith",
   "primaryMuscles": [
    "calves"
   ],
@@ -17967,7 +17968,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Smith Machine Close-Grip Bench Press",
-  "plates": "bar",
+  "plates": "smith",
   "primaryMuscles": [
    "triceps"
   ],
@@ -17991,7 +17992,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Smith Machine Decline Press",
-  "plates": "bar",
+  "plates": "smith",
   "primaryMuscles": [
    "chest"
   ],
@@ -18016,7 +18017,7 @@
   "level": "intermediate",
   "mechanic": "compound",
   "name": "Smith Machine Hang Power Clean",
-  "plates": "bar",
+  "plates": "smith",
   "primaryMuscles": [
    "hamstrings"
   ],
@@ -18042,7 +18043,7 @@
   "level": "beginner",
   "mechanic": "isolation",
   "name": "Smith Machine Hip Raise",
-  "plates": "bar",
+  "plates": "smith",
   "primaryMuscles": [
    "abdominals"
   ],
@@ -18063,7 +18064,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Smith Machine Incline Bench Press",
-  "plates": "bar",
+  "plates": "smith",
   "primaryMuscles": [
    "chest"
   ],
@@ -18085,7 +18086,7 @@
   "level": "intermediate",
   "mechanic": "compound",
   "name": "Smith Machine Leg Press",
-  "plates": "bar",
+  "plates": "smith",
   "primaryMuscles": [
    "quadriceps"
   ],
@@ -18110,7 +18111,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Smith Machine One-Arm Upright Row",
-  "plates": "bar",
+  "plates": "smith",
   "primaryMuscles": [
    "shoulders"
   ],
@@ -18134,7 +18135,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Smith Machine Overhead Shoulder Press",
-  "plates": "bar",
+  "plates": "smith",
   "primaryMuscles": [
    "shoulders"
   ],
@@ -18157,7 +18158,7 @@
   "level": "intermediate",
   "mechanic": "compound",
   "name": "Smith Machine Pistol Squat",
-  "plates": "bar",
+  "plates": "smith",
   "primaryMuscles": [
    "quadriceps"
   ],
@@ -18183,7 +18184,7 @@
   "level": "beginner",
   "mechanic": "isolation",
   "name": "Smith Machine Reverse Calf Raises",
-  "plates": "bar",
+  "plates": "smith",
   "primaryMuscles": [
    "calves"
   ],
@@ -18205,7 +18206,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Smith Machine Squat",
-  "plates": "bar",
+  "plates": "smith",
   "primaryMuscles": [
    "quadriceps"
   ],
@@ -18231,7 +18232,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Smith Machine Stiff-Legged Deadlift",
-  "plates": "bar",
+  "plates": "smith",
   "primaryMuscles": [
    "hamstrings"
   ],
@@ -18255,7 +18256,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Smith Machine Upright Row",
-  "plates": "bar",
+  "plates": "smith",
   "primaryMuscles": [
    "traps"
   ],
@@ -18285,7 +18286,7 @@
   "level": "beginner",
   "mechanic": "compound",
   "name": "Smith Single-Leg Split Squat",
-  "plates": "bar",
+  "plates": "smith",
   "primaryMuscles": [
    "quadriceps"
   ],

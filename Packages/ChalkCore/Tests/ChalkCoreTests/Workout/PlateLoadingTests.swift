@@ -6,7 +6,10 @@ import Testing
 /// Barbell and EZ bar exercises are loaded as bars, so only the exceptions among those are written out.
 private let expected: [PlateLoading: Set<String>] = [
     .bar: ids("""
-        Axle_Deadlift Chair_Squat Decline_Smith_Press Log_Lift Lunge_Sprint Rickshaw_Deadlift
+        Axle_Deadlift Chair_Squat Log_Lift Rickshaw_Deadlift Trap_Bar_Deadlift
+        """),
+    .smith: ids("""
+        Decline_Smith_Press Lunge_Sprint Smith_Incline_Shoulder_Raise
         Smith_Machine_Behind_the_Back_Shrug Smith_Machine_Bench_Press Smith_Machine_Bent_Over_Row
         Smith_Machine_Calf_Raise Smith_Machine_Close-Grip_Bench_Press Smith_Machine_Decline_Press
         Smith_Machine_Hang_Power_Clean Smith_Machine_Hip_Raise Smith_Machine_Hip_Thrust
@@ -14,7 +17,6 @@ private let expected: [PlateLoading: Set<String>] = [
         Smith_Machine_Leg_Press Smith_Machine_One-Arm_Upright_Row Smith_Machine_Overhead_Shoulder_Press
         Smith_Machine_Pistol_Squat Smith_Machine_Reverse_Calf_Raises Smith_Machine_Squat
         Smith_Machine_Stiff-Legged_Deadlift Smith_Machine_Upright_Row Smith_Single-Leg_Split_Squat
-        Trap_Bar_Deadlift
         """),
     .sides: ids("""
         Belt_Squat Calf_Press_On_The_Leg_Press_Machine Hack_Squat Hip_Thrust_Machine Leg_Press Leverage_Chest_Press Leverage_Deadlift
@@ -42,7 +44,7 @@ private func ids(_ text: String) -> Set<String> { Set(text.split(whereSeparator:
 @MainActor @Suite struct PlateLoadingTests {
     private let catalog = ExerciseCatalog.bundled.exercises
 
-    @Test(arguments: [PlateLoading.bar, .sides, .single])
+    @Test(arguments: [PlateLoading.bar, .smith, .sides, .single])
     func catalogExercisesByStyle(style: PlateLoading) {
         let found = Set(catalog.filter { exercise in
             exercise.plateLoading == style
@@ -54,7 +56,7 @@ private func ids(_ text: String) -> Set<String> { Set(text.split(whereSeparator:
     @Test func barbellsTakePlatesOnABarUnlessListed() {
         let others = catalog.filter {
             ($0.equipment == .barbell || $0.equipment == .ezBar) && $0.tracking == .weightAndReps
-                && $0.plateLoading != .bar && $0.plateLoading != .single
+                && ![.bar, .smith, .single].contains($0.plateLoading)
         }
         #expect(Set(others.map(\.id)) == barbellsWithoutABar)
     }

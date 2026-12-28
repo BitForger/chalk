@@ -21,16 +21,28 @@ struct PlateCalculatorSheet: View {
             List {
                 PlateLoadingSection(load: load)
                 Section {
-                    if target.style == .bar {
+                    switch target.style {
+                    case .bar:
                         Picker("Bar", selection: base) {
                             BarChoices(selection: load.base, unit: unit)
                         }
-                    } else {
+                    case .smith:
+                        Picker("Smith Machine Bar", selection: base) {
+                            // A saved value may not be one of the choices.
+                            ForEach(Set(unit.commonSmithBars + [load.base]).sorted(by: >), id: \.self) { weight in
+                                Text(Self.label(weight, unit)).tag(weight)
+                            }
+                        }
+                    case .sides, .single:
                         Picker(target.style == .sides ? "Machine Starts At" : "Starts At", selection: base) {
                             ForEach(unit.commonStartWeights, id: \.self) { weight in
                                 Text(Self.label(weight, unit)).tag(weight)
                             }
                         }
+                    }
+                } footer: {
+                    if target.style == .smith {
+                        Text("Smith machine bars vary from gym to gym. The weight is often on a label on the machine, sometimes called starting weight. Your choice is used for all Smith machine exercises.")
                     }
                 }
                 Section("Available Plates") {
