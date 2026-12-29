@@ -21,11 +21,15 @@ struct SetView: View {
                 ScrollView { content(exercise, index, set, workout.units, isCompact: false) }
             }
             .padding(.bottom, 6)
+            // The system leaves more room below the clock than the rows can spare.
+            .padding(.top, -8)
             .ignoresSafeArea(edges: .bottom)
             .onAppear { focus = focus ?? exercise.tracking.fields.last }
             .onChange(of: exercise.id) { focus = exercise.tracking.fields.last }
             // Another layout above may take over, which would lose the crown.
-            .onChange(of: advice(for: exercise) == nil) { focus = focus ?? exercise.tracking.fields.last }
+            .onChange(of: [advice(for: exercise) == nil, workout.rest == nil]) {
+                focus = focus ?? exercise.tracking.fields.last
+            }
             .sheet(isPresented: $isShowingExercises) { ExerciseListView() }
         } else {
             ContentUnavailableView(
@@ -37,7 +41,9 @@ struct SetView: View {
         _ exercise: WorkoutSnapshot.Exercise, _ index: Int, _ set: WorkoutSnapshot.Set, _ units: DisplayUnits,
         isCompact: Bool, advice: String? = nil
     ) -> some View {
-        VStack(spacing: isCompact ? 1 : 3) {
+        // The rows share the height that is left, so none of it stays empty below the clock.
+        let gap = Spacer(minLength: isCompact ? 1 : 5)
+        return VStack(spacing: 0) {
             Button { isShowingExercises = true } label: {
                 HStack(spacing: 4) {
                     Text(exercise.name).font(.headline).lineLimit(1)
@@ -49,6 +55,8 @@ struct SetView: View {
             .accessibilityHint("Shows all exercises")
 
             SetStepper(title: set.title(at: index, of: exercise.sets), height: isCompact ? 20 : 24)
+
+            gap
 
             HStack(spacing: 6) {
                 ForEach(exercise.tracking.fields) { field in
@@ -64,6 +72,8 @@ struct SetView: View {
                 }
             }
 
+            gap
+
             SetFootnote(
                 reference: set.reference(exercise.tracking, units), rest: model.workout?.rest)
 
@@ -74,6 +84,8 @@ struct SetView: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
+
+            gap
 
             Button(action: model.toggleCompleted) {
                 Label(
@@ -118,7 +130,7 @@ private struct CrownClicks: ViewModifier {
     func body(content: Content) -> some View {
         content
             .digitalCrownRotation(
-                $position, from: -100_000, through: 100_000, by: 1, sensitivity: .medium,
+                $position, from: -100_000, through: 100_000, by: 1, sensitivity: .low,
                 isContinuous: false, isHapticFeedbackEnabled: true)
             .onChange(of: position) {
                 let clicks = Int(position.rounded())
@@ -153,13 +165,21 @@ private struct SetStepper: View {
     }
 }
 
-/// The running rest, or else last time's numbers and the target.
+/// The running rest, or else last time's numbers or the target. Always equally high, so a rest moves nothing.
 private struct SetFootnote: View {
     @Environment(WatchModel.self) private var model
     let reference: String?
     let rest: WorkoutSnapshot.Rest?
 
     var body: some View {
+        ZStack {
+            Text(verbatim: " ").font(.headline).hidden()
+            content
+        }
+        .padding(.horizontal, 8)
+    }
+
+    @ViewBuilder private var content: some View {
         if let rest, rest.end > .now {
             HStack {
                 RestCountdown(rest: rest).font(.headline)
@@ -167,7 +187,7 @@ private struct SetFootnote: View {
                 Button("Skip", action: model.skipRest)
                     .buttonStyle(.plain)
                     .foregroundStyle(.tint)
-                    .padding(.horizontal, 8)
+                    .padding(.leading, 12)
                     .contentShape(.rect)
                     .accessibilityLabel("Skip rest")
             }

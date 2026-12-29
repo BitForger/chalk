@@ -32,7 +32,7 @@ struct WorkoutView: View {
                     .font(.callout)
                     .padding(.leading, 24)
                     .frame(height: 20)
-                    .offset(y: -proxy.safeAreaInsets.top / 2 - 10)
+                    .offset(y: -proxy.safeAreaInsets.top / 2 - 12)
             }
         }
     }
