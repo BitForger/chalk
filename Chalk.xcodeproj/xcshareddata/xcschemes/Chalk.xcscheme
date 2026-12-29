@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Scheme
-   LastUpgradeVersion = "1600"
+   LastUpgradeVersion = "2730"
    version = "1.3">
    <BuildAction
       parallelizeBuildables = "YES"
@@ -48,8 +48,14 @@
                ReferencedContainer = "container:Chalk.xcodeproj">
             </BuildableReference>
          </TestableReference>
-         <TestableReference skipped = "NO">
-            <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "ChalkCoreTests" BuildableName = "ChalkCoreTests" BlueprintName = "ChalkCoreTests" ReferencedContainer = "container:Packages/ChalkCore">
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "ChalkCoreTests"
+               BuildableName = "ChalkCoreTests"
+               BlueprintName = "ChalkCoreTests"
+               ReferencedContainer = "container:Packages/ChalkCore">
             </BuildableReference>
          </TestableReference>
       </Testables>
