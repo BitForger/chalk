@@ -2,6 +2,7 @@ import ChalkCore
 import Foundation
 import HealthKit
 import Observation
+import OSLog
 import SwiftData
 
 /// The phone's side of the Apple Watch connection.
@@ -48,6 +49,7 @@ final class WatchService: WorkoutObserver {
 
     static var isSupported: Bool { WatchLink.isSupported }
     private static let logKey = "watchSyncLog"
+    private static let logger = Logger(subsystem: "dev.bitforger.chalk", category: "Watch")
 
     init(
         session: WorkoutSessionStore, library: ExerciseLibrary, restTimer: RestTimer,
@@ -176,8 +178,9 @@ final class WatchService: WorkoutObserver {
             do {
                 try await HKHealthStore().startWatchApp(toHandle: .strengthTraining)
             } catch {
-                // The workout goes on without the watch, and the user can still open the app there.
-                problem = error
+                // Not a `problem`: a watch that is locked, off or out of reach refuses this, which is normal when it is
+                // not worn. The workout goes on without it, and the user can still open the app there.
+                Self.logger.error("Could not open the watch app: \(error)")
             }
         }
     }
