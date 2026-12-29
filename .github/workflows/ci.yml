@@ -103,6 +103,8 @@ jobs:
           codesign --force --sign - --entitlements Config/ChalkWatch.entitlements "$app/Watch/ChalkWatch.app"
           codesign --force --sign - --entitlements Config/Chalk.entitlements "$app"
 
+      # Apple sometimes does not answer when asked for a provisioning profile, and then the export gives up after
+      # about 10 minutes. That is tried again.
       - name: Sign and upload
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
@@ -112,7 +114,17 @@ jobs:
           key="$RUNNER_TEMP/AuthKey.p8"
           trap 'rm -f "$key"' EXIT
           (umask 077 && printf '%s\n' "$ASC_KEY_P8" > "$key")
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Chalk.xcarchive" \
-            -exportOptionsPlist .github/ExportOptions.plist -exportPath "$RUNNER_TEMP/export" \
-            -allowProvisioningUpdates -authenticationKeyPath "$key" \
-            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          set -o pipefail
+          for attempt in 1 2 3; do
+            log="$RUNNER_TEMP/export-$attempt.log"
+            if xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Chalk.xcarchive" \
+              -exportOptionsPlist .github/ExportOptions.plist -exportPath "$RUNNER_TEMP/export-$attempt" \
+              -allowProvisioningUpdates -authenticationKeyPath "$key" \
+              -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee "$log"
+            then exit 0; fi
+            # Anything else, such as a build Apple refuses, would only fail again.
+            grep -qE 'request timed out|network connection was lost|Could not connect to the server' "$log" || exit 1
+            echo "::warning::Apple did not answer (attempt $attempt of 3)"
+            sleep 30
+          done
+          exit 1
