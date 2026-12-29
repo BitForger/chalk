@@ -16,9 +16,9 @@ struct ValueTile: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
-            Text(field.unitName(units)).font(.caption2).foregroundStyle(.secondary)
+            Text(field.unitName(units)).font(isCompact ? .footnote : .caption2).foregroundStyle(.secondary)
         }
-        .padding(.vertical, 1)
+        .padding(.vertical, isCompact ? 2 : 3)
         .padding(.horizontal, 5)
         .frame(maxWidth: .infinity)
         .background(.fill.tertiary, in: .rect(cornerRadius: 10))
