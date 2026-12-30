@@ -79,10 +79,12 @@ Found a problem? [Open an issue](https://github.com/BitForger/chalk/issues). Iss
 
 ## Credits
 
-Chalk is inspired by [Iron](https://github.com/karimknaebel/Iron), a workout tracker by Karim Abou Zeid.
-
 Exercise names and instructions come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (The Unlicense), which is based on [exercises.json](https://github.com/wrkout/exercises.json). Its photos are not included.
 
 Shared plans follow [OpenSet](https://github.com/getdiby/openset), written as YAML. [openset-yaml](https://github.com/BitForger/openset-yaml) describes the files. They are read and written with [Yams](https://github.com/jpsim/Yams) (MIT).
 
 The headlines in the pictures are set in [Familjen Grotesk](https://github.com/Familjen-Sthlm/Familjen-Grotesk) (SIL Open Font License).
+
+## License Notes
+
+We commit not to pursue any license violation that results solely from the conflict between GPLv3 and the Apple App Store terms of service, provided you comply with the GPL in all other respects. Clones and significantly similar works are the exception to this.
