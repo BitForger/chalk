@@ -220,6 +220,7 @@ struct TransferSheet: View {
         } catch {
             self.error = error
         }
+        model.sharing.sync()
     }
 }
 

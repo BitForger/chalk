@@ -19,6 +19,8 @@ final class AppModel {
     let cyclePrompt: CyclePrompt
     let liveActivity: LiveActivityService?
     let watch: WatchService
+    let sharing: SharingService
+    let following: FollowingService
     let unsavedRoutines: UnsavedRoutineStore
     /// What was being edited when the app was closed. Home opens it once.
     var routineToResume: UnsavedRoutine.Source?
@@ -27,12 +29,14 @@ final class AppModel {
 
     /// Without a `cycleReader`, cycle data is read from Apple Health.
     /// Without `unsavedRoutines`, a temporary store gets a folder of its own for them.
+    /// Without a `sharingCloud`, workouts are shared through iCloud, but never those of a temporary store.
     /// The Live Activity is off unless asked for, and tests must not ask. On a new simulator iOS starts an app that
     /// uses them once more, to hand it a push token. A test that launches the app at that moment gets that copy
     /// of it, without its arguments, or hangs.
     init(
         container: ModelContainer, settings: AppSettings, cycleReader: (any CycleReading)? = nil,
-        showsLiveActivity: Bool = false, unsavedRoutines: UnsavedRoutineStore? = nil
+        showsLiveActivity: Bool = false, unsavedRoutines: UnsavedRoutineStore? = nil,
+        sharingCloud: (any SharingCloud)? = nil
     ) throws {
         self.container = container
         self.settings = settings
@@ -60,11 +64,19 @@ final class AppModel {
         liveActivity = showsLiveActivity
             ? LiveActivityService(session: session, restTimer: restTimer, settings: settings) : nil
         watch = WatchService(session: session, library: library, restTimer: restTimer, settings: settings, health: health)
+        let cloud: any SharingCloud = sharingCloud ?? (isTemporary ? SignedOutCloud() : CloudKitSharing())
+        let sharingFolder = isTemporary
+            ? URL.temporaryDirectory.appending(path: "Sharing \(UUID())", directoryHint: .isDirectory)
+            : URL.applicationSupportDirectory.appending(path: "Sharing", directoryHint: .isDirectory)
+        sharing = SharingService(container: container, cloud: cloud, folder: sharingFolder)
+        following = FollowingService(
+            cloud: cloud, folder: sharingFolder.appending(path: "Partners", directoryHint: .isDirectory))
         session.add(observer: restTimer)
         session.add(observer: watch)
         session.add(observer: health)
         if let liveActivity { session.add(observer: liveActivity) }
         session.add(observer: cyclePrompt)
+        session.add(observer: sharing)
     }
 
     // MARK: Starting a workout
@@ -96,7 +108,8 @@ final class AppModel {
     /// `-ui-testing` turns off UIKit's animations and the Live Activity,
     /// `-figure-gallery` shows every exercise figure instead of the app (see `ChalkApp`),
     /// `-unsaved-routines <name>`, with `-in-memory`, keeps routines being edited for the next launch with that name,
-    /// `-cycle-sample period` or `soon`, with `-in-memory`, turns cycle suggestions on with made-up data.
+    /// `-cycle-sample period` or `soon`, with `-in-memory`, turns cycle suggestions on with made-up data,
+    /// `-sharing-sample`, with `-in-memory`, follows a made-up training partner and shares without iCloud.
     static func launch() throws -> AppModel {
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
@@ -122,9 +135,17 @@ final class AppModel {
             unsavedRoutines = UnsavedRoutineStore(
                 folder: .temporaryDirectory.appending(path: "Unsaved Routines \(arguments[index + 1])"))
         }
-        return try AppModel(
+        // The store is the real one in unit tests, but iCloud must stay out of them.
+        var sharingCloud: (any SharingCloud)? = isUnitTesting ? SignedOutCloud() : nil
+        let isSharingSample = isTemporary && arguments.contains("-sharing-sample")
+        if isSharingSample { sharingCloud = SampleSharingCloud() }
+        let model = try AppModel(
             container: container, settings: settings, cycleReader: cycleReader,
-            showsLiveActivity: !isUITesting && !isUnitTesting, unsavedRoutines: unsavedRoutines)
+            showsLiveActivity: !isUITesting && !isUnitTesting, unsavedRoutines: unsavedRoutines,
+            sharingCloud: sharingCloud)
+        // As if the partner had been followed for a while.
+        if isSharingSample { Task { await model.following.refresh() } }
+        return model
         #else
         return try AppModel(container: ChalkStore.shared(), settings: AppSettings(), showsLiveActivity: true)
         #endif
