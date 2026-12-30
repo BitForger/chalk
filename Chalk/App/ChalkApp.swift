@@ -4,6 +4,7 @@ import SwiftUI
 
 @main
 struct ChalkApp: App {
+    @UIApplicationDelegateAdaptor private var delegate: ChalkAppDelegate
     @Environment(\.scenePhase) private var scenePhase
     @State private var launch: Result<AppModel, any Error>
 
