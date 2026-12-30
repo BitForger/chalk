@@ -360,6 +360,9 @@
     "A routine needs a name and at least one exercise." : {
 
     },
+    "a training partner" : {
+
+    },
     "A workout needs at least one exercise. To remove it from your history, delete the workout." : {
 
     },
@@ -463,6 +466,9 @@
 
     },
     "All Workouts Are in Health" : {
+
+    },
+    "All your finished workouts, including past ones: titles, dates, exercises, sets, weights, reps, times and distances. They can’t change anything." : {
 
     },
     "Allow" : {
@@ -616,6 +622,9 @@
     "Chalk" : {
 
     },
+    "Chalk can’t reach iCloud. Check your internet connection, then try again." : {
+
+    },
     "Chalk Can’t Save to Health" : {
 
     },
@@ -655,6 +664,9 @@
     "Chalk then saves what is waiting." : {
 
     },
+    "Chalk uploads a workout when you finish or change it, and removes the copy when you delete it." : {
+
+    },
     "Chalk won’t suggest it again. You can undo this in Settings." : {
 
     },
@@ -680,6 +692,9 @@
 
     },
     "Check the spelling, or add it as your own exercise." : {
+
+    },
+    "Checking iCloud…" : {
 
     },
     "chest" : {
@@ -1026,6 +1041,9 @@
     "Focus" : {
 
     },
+    "Following" : {
+
+    },
     "free-exercise-db" : {
 
     },
@@ -1123,6 +1141,12 @@
     "I Have History in Another App" : {
 
     },
+    "iCloud is busy right now. Try again in a few minutes." : {
+
+    },
+    "iCloud isn’t allowed on this device. Check the restrictions in Screen Time." : {
+
+    },
     "If nothing is suggested, check that Chalk may read Cycle Tracking in Settings." : {
 
     },
@@ -1144,6 +1168,9 @@
     "In This File" : {
 
     },
+    "In your own iCloud. Only people you invite can see them." : {
+
+    },
     "Includes a workout that was still in progress" : {
 
     },
@@ -1157,6 +1184,12 @@
 
     },
     "Instructions" : {
+
+    },
+    "Invite a Training Partner" : {
+
+    },
+    "Invite or Remove People" : {
 
     },
     "Iron" : {
@@ -1220,7 +1253,13 @@
     "Last time %@." : {
 
     },
+    "Last Upload" : {
+
+    },
     "Last Week" : {
+
+    },
+    "Last workout: %@" : {
 
     },
     "Later" : {
@@ -1430,6 +1469,9 @@
     "No Hidden Exercises" : {
 
     },
+    "No Longer Shared" : {
+
+    },
     "No Matching Exercises" : {
 
     },
@@ -1463,6 +1505,9 @@
     "No Time Limit" : {
 
     },
+    "No Training Partners" : {
+
+    },
     "No values" : {
 
     },
@@ -1472,10 +1517,19 @@
     "No workouts this month." : {
 
     },
+    "No workouts yet" : {
+
+    },
     "No Workouts Yet" : {
 
     },
     "None" : {
+
+    },
+    "None yet" : {
+
+    },
+    "Not accepted yet" : {
 
     },
     "Not completed" : {
@@ -1551,6 +1605,9 @@
     "Open the Watch app on your iPhone, scroll to Chalk and tap Install." : {
 
     },
+    "Opening Invitation…" : {
+
+    },
     "Opens Ko-fi in the browser" : {
 
     },
@@ -1567,6 +1624,9 @@
 
     },
     "Pair a watch in the Watch app on your iPhone." : {
+
+    },
+    "Partners who share their workouts with you appear here." : {
 
     },
     "Past Workouts" : {
@@ -1978,6 +2038,12 @@
     "Settings" : {
 
     },
+    "Share from This Device Too" : {
+
+    },
+    "Share My Workouts" : {
+
+    },
     "Share Plan" : {
 
     },
@@ -1985,6 +2051,9 @@
 
     },
     "Shared plans are text files that follow OpenSet, an open format for workouts, written as YAML. Chalk reads and writes them with Yams." : {
+
+    },
+    "Sharing is off. Inviting someone copies your workouts to your iCloud." : {
 
     },
     "Sharp pain is a reason to stop and see a professional." : {
@@ -2035,6 +2104,9 @@
     "side shoulders" : {
 
     },
+    "Sign in to iCloud in the Settings app and allow Chalk to use it, then try again." : {
+
+    },
     "Skip" : {
 
     },
@@ -2050,7 +2122,16 @@
     "Smith machine bars vary from gym to gym. The weight is often on a label on the machine, sometimes called starting weight. Your choice is used for all Smith machine exercises." : {
 
     },
+    "Some workouts were saved with a newer version of Chalk. Update Chalk to see them." : {
+
+    },
+    "Someone you invited" : {
+
+    },
     "Something Went Wrong" : {
+
+    },
+    "Something went wrong with iCloud. Try again later. (Error %lld)" : {
 
     },
     "Source Code" : {
@@ -2075,6 +2156,18 @@
 
     },
     "Stop" : {
+
+    },
+    "Stop Following" : {
+
+    },
+    "Stop Following?" : {
+
+    },
+    "Stop Sharing" : {
+
+    },
+    "Stop Sharing Your Workouts?" : {
 
     },
     "Suggested: %@" : {
@@ -2202,6 +2295,15 @@
     "There’s little to swap in this plan, so there’s nothing to freshen." : {
 
     },
+    "These workouts are no longer shared with you. Ask your training partner for a new invitation." : {
+
+    },
+    "These workouts are removed from Chalk. To see them again, you need a new invitation." : {
+
+    },
+    "This deletes all copies from your iCloud, and your partners can no longer see them. Your own history doesn’t change." : {
+
+    },
     "This device has no Apple Health data. Your workouts are still saved in Chalk." : {
 
     },
@@ -2215,6 +2317,9 @@
 
     },
     "This file doesn’t say which units it uses. Choose the ones you had set in %@." : {
+
+    },
+    "This is your own invitation. Send it to the person who should see your workouts." : {
 
     },
     "This only changes how weights are shown. The weights you have logged stay the same." : {
@@ -2277,6 +2382,9 @@
     "to load" : {
 
     },
+    "To see someone’s workouts, ask them to invite you from this screen in their Chalk. Then open their invitation on this device." : {
+
+    },
     "Today" : {
 
     },
@@ -2284,6 +2392,12 @@
 
     },
     "Train this week to start a streak." : {
+
+    },
+    "Training Partner" : {
+
+    },
+    "Training Partners" : {
 
     },
     "triceps" : {
@@ -2320,6 +2434,12 @@
 
     },
     "Up Next" : {
+
+    },
+    "Updated %@" : {
+
+    },
+    "Updated just now" : {
 
     },
     "upper back" : {
@@ -2414,6 +2534,15 @@
     "What Chalk Uses" : {
 
     },
+    "What Is Shared" : {
+
+    },
+    "What Partners See" : {
+
+    },
+    "What Stays Private" : {
+
+    },
     "What you fill in for each set." : {
 
     },
@@ -2421,6 +2550,9 @@
 
     },
     "When a period is logged or may be due soon, it may ask whether you’d like a lighter workout." : {
+
+    },
+    "Where the Copies Are" : {
 
     },
     "White" : {
@@ -2447,6 +2579,9 @@
     "Workout Length" : {
 
     },
+    "Workout Not Available" : {
+
+    },
     "Workout Saved" : {
 
     },
@@ -2465,6 +2600,12 @@
     "Workouts are not saved to Apple Health. You can change that in the Apple Health settings." : {
 
     },
+    "Workouts in Chalk" : {
+
+    },
+    "Workouts No Longer Shared" : {
+
+    },
     "Workouts per Week" : {
 
     },
@@ -2480,7 +2621,13 @@
     "Workouts you finish appear here." : {
 
     },
+    "Workouts you finish on this device are not shared until you turn it on here too." : {
+
+    },
     "Workouts you logged with it keep their sets." : {
+
+    },
+    "Workouts your partner finishes appear here." : {
 
     },
     "Yes" : {
@@ -2492,10 +2639,28 @@
     "You already have this plan as “%@”. Replace it, or keep both." : {
 
     },
+    "You aren’t following anyone." : {
+
+    },
     "You avoid this exercise" : {
 
     },
+    "You can also open their workouts from History." : {
+
+    },
+    "You can no longer see workouts from %@. They have been removed from Chalk." : {
+
+    },
     "You can undo this." : {
+
+    },
+    "You can’t see these workouts anymore. Ask your training partner for a new invitation." : {
+
+    },
+    "You haven’t invited anyone yet." : {
+
+    },
+    "You share your workouts from another device." : {
 
     },
     "Your body weight, if you allow it, and cycle data if you turn that on. It stays on this device. Chalk never changes it." : {
@@ -2513,7 +2678,16 @@
     "Your heaviest set in the same rep range, first time and latest." : {
 
     },
+    "Your iCloud storage is full. Free up some space, then try again." : {
+
+    },
     "Your main lifts stay, so progress on them carries on. New exercises start without a weight." : {
+
+    },
+    "Your notes, your effort ratings (RPE) and everything from Apple Health." : {
+
+    },
+    "Your partner has deleted this workout or no longer shares it." : {
 
     },
     "Your period may be due soon. How are you feeling?" : {
@@ -2526,6 +2700,9 @@
 
     },
     "Your weights and history are not included." : {
+
+    },
+    "Your workouts are no longer shared. Turn sharing on again to continue." : {
 
     },
     "Your workouts are stored on this device." : {

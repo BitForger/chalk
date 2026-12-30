@@ -102,6 +102,11 @@ struct SettingsView: View {
                         }
                     }
                     NavigationLink {
+                        TrainingPartnersView()
+                    } label: {
+                        SettingsLabel("Training Partners", systemImage: "person.2.fill", color: .green)
+                    }
+                    NavigationLink {
                         DataTransferView()
                     } label: {
                         SettingsLabel("Import & Backup", systemImage: "arrow.up.arrow.down", color: .teal)
@@ -133,6 +138,8 @@ struct SettingsView: View {
             }
             .onAppear { hadAvoided = !library.avoidedIDs.isEmpty }
         }
+        // The app shows this too, but only once Settings has closed.
+        .tellsOfFormerPartners()
     }
 }
 

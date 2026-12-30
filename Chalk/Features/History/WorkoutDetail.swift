@@ -6,17 +6,24 @@ import Foundation
 struct WorkoutDetail: Equatable {
     struct Line: Equatable, Identifiable {
         let id: UUID
-        /// Position among the sets that are not warm-ups. `nil` for a warm-up.
-        let number: Int?
+        /// Position among the sets that are not warm-ups. `nil` for a warm-up. See `numbered`.
+        fileprivate(set) var number: Int?
         let kind: SetKind
         let rpe: Double?
         let values: SetValues
         let isCompleted: Bool
     }
 
+    /// What stands for an exercise. Pictures of exercises are looked up in the user's own library, which must not
+    /// be asked about an exercise that a training partner created.
+    enum Picture: Equatable {
+        case exercise(id: String)
+        case muscle(Muscle?)
+    }
+
     struct Exercise: Equatable, Identifiable {
         let id: UUID
-        let exerciseID: String
+        let picture: Picture
         let name: String
         let notes: String
         let style: TrackingStyle
@@ -42,38 +49,24 @@ struct WorkoutDetail: Equatable {
     let muscles: MuscleLoadSummary
     let groups: [Group]
 
-    var exerciseIDs: [String] { groups.flatMap(\.exercises).map(\.exerciseID) }
+    /// Those that can be on the cover.
+    var exerciseIDs: [String] {
+        groups.flatMap(\.exercises).compactMap { if case .exercise(let id) = $0.picture { id } else { nil } }
+    }
 
-    init(_ workout: Workout, library: ExerciseLibrary) {
-        let exercises = workout.orderedExercises
-        title = WorkoutTitle.text(
-            title: workout.title, startedAt: workout.startedAt,
-            primaryMuscles: exercises.flatMap { library.definition(for: $0).primaryMuscles })
-        routineID = workout.routineID
-        notes = workout.notes.trimmingCharacters(in: .whitespacesAndNewlines)
-        startedAt = workout.startedAt
-        endedAt = workout.endedAt ?? workout.startedAt
-        duration = workout.duration ?? 0
-        volumeKilograms = workout.totalVolumeKilograms
-        completedSetCount = workout.completedSets.count
-        // Only what was done, as in the numbers above the card. An imported workout can hold sets that were not.
-        muscles = MuscleLoadSummary(exercises: exercises.map { exercise in
-            (definition: library.definition(for: exercise),
-             sets: exercise.orderedSets.filter(\.isCompleted).map { (kind: $0.kind, isCompleted: true) })
-        })
-
+    /// Puts neighbours with the same superset together.
+    static func group(_ exercises: [(supersetID: UUID?, exercise: Exercise)]) -> [Group] {
         var groups: [Group] = []
         var previousSuperset: UUID?
-        for exercise in exercises {
-            let shown = Exercise(exercise, definition: library.definition(for: exercise))
-            if let superset = exercise.supersetID, superset == previousSuperset {
-                groups[groups.count - 1].exercises.append(shown)
+        for (superset, exercise) in exercises {
+            if let superset, superset == previousSuperset {
+                groups[groups.count - 1].exercises.append(exercise)
             } else {
-                groups.append(Group(exercises: [shown]))
+                groups.append(Group(exercises: [exercise]))
             }
-            previousSuperset = exercise.supersetID
+            previousSuperset = superset
         }
-        self.groups = groups
+        return groups
     }
 
     /// Readable plain text for sharing.
@@ -105,23 +98,55 @@ struct WorkoutDetail: Equatable {
     }
 }
 
+extension WorkoutDetail {
+    init(_ workout: Workout, library: ExerciseLibrary) {
+        let exercises = workout.orderedExercises
+        self.init(
+            title: WorkoutTitle.text(
+                title: workout.title, startedAt: workout.startedAt,
+                primaryMuscles: exercises.flatMap { library.definition(for: $0).primaryMuscles }),
+            notes: workout.notes.trimmingCharacters(in: .whitespacesAndNewlines),
+            routineID: workout.routineID,
+            startedAt: workout.startedAt, endedAt: workout.endedAt ?? workout.startedAt,
+            duration: workout.duration ?? 0,
+            volumeKilograms: workout.totalVolumeKilograms,
+            completedSetCount: workout.completedSets.count,
+            // Only what was done, as in the numbers above the card. An imported workout can hold sets that were not.
+            muscles: MuscleLoadSummary(exercises: exercises.map { exercise in
+                (definition: library.definition(for: exercise),
+                 sets: exercise.orderedSets.filter(\.isCompleted).map { (kind: $0.kind, isCompleted: true) })
+            }),
+            groups: Self.group(exercises.map {
+                ($0.supersetID, Exercise($0, definition: library.definition(for: $0)))
+            }))
+    }
+}
+
 extension WorkoutDetail.Exercise {
     init(_ exercise: WorkoutExercise, definition: ExerciseDefinition) {
-        var number = 0
-        let sets = exercise.orderedSets.map { set in
-            if set.kind != .warmUp { number += 1 }
-            return WorkoutDetail.Line(
-                id: set.id, number: set.kind == .warmUp ? nil : number, kind: set.kind, rpe: set.rpe,
-                values: SetValues(set), isCompleted: set.isCompleted)
-        }
+        let sets = WorkoutDetail.Line.numbered(exercise.orderedSets.map { set in
+            WorkoutDetail.Line(
+                id: set.id, kind: set.kind, rpe: set.rpe, values: SetValues(set), isCompleted: set.isCompleted)
+        })
         self.init(
-            id: exercise.id, exerciseID: exercise.exerciseID, name: definition.name,
+            id: exercise.id, picture: .exercise(id: exercise.exerciseID), name: definition.name,
             notes: exercise.notes.trimmingCharacters(in: .whitespacesAndNewlines),
             style: SetValues.style(for: sets.map(\.values), preferred: definition.tracking), sets: sets)
     }
 }
 
 extension WorkoutDetail.Line {
+    static func numbered(_ lines: [Self]) -> [Self] {
+        var number = 0
+        return lines.map { line in
+            guard line.kind != .warmUp else { return line }
+            number += 1
+            var line = line
+            line.number = number
+            return line
+        }
+    }
+
     /// The small print of a set: its type if special, effort, and any records. `nil` when there is none.
     func captions(records: [RecordKind]) -> String? {
         var parts: [String] = []

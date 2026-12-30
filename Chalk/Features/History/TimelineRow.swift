@@ -11,39 +11,13 @@ struct TimelineRow: View {
     @Environment(AppModel.self) private var app
     @Environment(WorkoutSessionStore.self) private var session
     @Environment(\.workoutCovers) private var covers
-    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.confirm) private var confirm
     @State private var failure = ErrorThenAction()
 
-    private static let coverSize = 44.0
-
     var body: some View {
-        NavigationLink(value: workout.id) {
-            HStack(alignment: .top, spacing: 14) {
-                if !typeSize.isAccessibilitySize {
-                    CoverView(
-                        cover: covers.cover(routineID: workout.routineID, exerciseIDs: workout.exercises.map(\.id)),
-                        size: Self.coverSize)
-                }
-                VStack(alignment: .leading, spacing: 8) {
-                    WorkoutSummaryHeading(workout: workout)
-                    WorkoutSummaryLines(workout: workout)
-                }
-                .padding(.bottom, 18)
-            }
-        }
-        .listRowSeparator(.hidden)
-        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 0, trailing: 16))
-        .listRowBackground(alignment: .topLeading) {
-            if !typeSize.isAccessibilitySize {
-                Rectangle()
-                    .fill(Color(.systemFill))
-                    .frame(width: 2)
-                    .padding(.leading, 16 + Self.coverSize / 2 - 1)
-                    .padding(.top, 8)
-                    .padding(.bottom, isLast ? 12 : 0)
-            }
-        }
+        TimelineLink(
+            workout: workout, isLast: isLast,
+            cover: covers.cover(routineID: workout.routineID, exerciseIDs: workout.exercises.map(\.id)))
         .swipeActions(edge: .trailing) {
             // Not `.destructive`: that role removes the row before the user has confirmed.
             Button("Delete", systemImage: "trash", action: requestDelete)
@@ -84,6 +58,43 @@ struct TimelineRow: View {
     }
 }
 
+/// A workout with its cover on the line. Opens it.
+struct TimelineLink<Workout: TimelineWorkout>: View {
+    let workout: Workout
+    /// The line ends with the week.
+    let isLast: Bool
+    let cover: WorkoutCover
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private let coverSize = 44.0
+
+    var body: some View {
+        NavigationLink(value: workout.id) {
+            HStack(alignment: .top, spacing: 14) {
+                if !typeSize.isAccessibilitySize { CoverView(cover: cover, size: coverSize) }
+                VStack(alignment: .leading, spacing: 8) {
+                    WorkoutSummaryHeading(workout: workout)
+                    WorkoutSummaryLines(workout: workout)
+                }
+                .padding(.bottom, 18)
+            }
+        }
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 0, trailing: 16))
+        .listRowBackground(alignment: .topLeading) {
+            if !typeSize.isAccessibilitySize {
+                Rectangle()
+                    .fill(Color(.systemFill))
+                    .frame(width: 2)
+                    .padding(.leading, 16 + coverSize / 2 - 1)
+                    .padding(.top, 8)
+                    .padding(.bottom, isLast ? 12 : 0)
+            }
+        }
+    }
+}
+
 private extension View {
     /// The usual background, which shows the selection on iPad, with something of the row's own on top.
     func listRowBackground(alignment: Alignment, @ViewBuilder _ content: () -> some View) -> some View {
@@ -95,8 +106,8 @@ private extension View {
 }
 
 /// The title, day and length of a workout.
-struct WorkoutSummaryHeading: View {
-    let workout: WorkoutSummary
+struct WorkoutSummaryHeading<Workout: TimelineWorkout>: View {
+    let workout: Workout
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -118,8 +129,8 @@ struct WorkoutSummaryHeading: View {
 }
 
 /// Every exercise of a workout with its sets on one line, and a trophy for records.
-struct WorkoutSummaryLines: View {
-    let workout: WorkoutSummary
+struct WorkoutSummaryLines<Workout: TimelineWorkout>: View {
+    let workout: Workout
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -145,7 +156,7 @@ struct WorkoutSummaryLines: View {
                             Text(exercise.line(weightUnit: settings.weightUnit, distanceUnit: distanceUnit))
                                 .fontWeight(.semibold)
                                 .monospacedDigit()
-                                .lineLimit(1)
+                                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                         }
                     }
                     // The numbers matter more than the end of a long name.
