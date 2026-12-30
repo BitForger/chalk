@@ -9,6 +9,10 @@ Upload these in App Store Connect, in the order of their numbers. They are PNG f
 | `ipad-13` | iPad 13", required | 2064 × 2752 |
 | `watch-46mm` | Apple Watch Series 10 to 12, required | 416 × 496 |
 
+## App preview
+
+`app-preview/iphone.mp4` is the video on the product page. Upload it under the large iPhone with Dynamic Island. App Store Connect scales it for the other iPhones. It is 886 × 1920, 29.6 seconds (30 is the most Apple allows), H.264 at 30 frames per second, with a silent stereo track. Apple's rules are in the [app preview specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/app-preview-specifications/).
+
 ## Header and search results
 
 People on iOS 27 or later can see these on the product page and in search results. They are optional. In App Store Connect they go under Header and Search Results. Preview them there, because Apple crops them differently on each device.
