@@ -4,7 +4,7 @@ import SwiftData
 
 /// Everything the history list shows or searches for one workout. A plain value, so scrolling and
 /// searching never touch the database.
-nonisolated struct WorkoutSummary: Identifiable, Hashable, Sendable {
+nonisolated struct WorkoutSummary: TimelineWorkout, Sendable {
     let id: PersistentIdentifier
     let title: String
     let startedAt: Date

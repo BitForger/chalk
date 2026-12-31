@@ -21,7 +21,6 @@ struct WorkoutDetailView: View {
     @State private var revision = 0
     @State private var draft: WorkoutDraft?
     @State private var isSavingAsRoutine = false
-    @State private var isShowingMuscles = false
     @State private var isClosed = false
     @State private var failure = ErrorThenAction()
 
@@ -30,8 +29,7 @@ struct WorkoutDetailView: View {
     var body: some View {
         ScrollView {
             if let detail {
-                VStack(alignment: .leading, spacing: 18) {
-                    WorkoutDetailHeader(detail: detail, recordCount: records.count)
+                WorkoutDetailContent(detail: detail, records: records) {
                     HStack(spacing: 10) {
                         Button(action: startAgain) {
                             Label("Repeat", systemImage: "arrow.clockwise").frame(maxWidth: .infinity, minHeight: 32)
@@ -44,20 +42,7 @@ struct WorkoutDetailView: View {
                     .font(.headline)
                     .buttonBorderShape(.capsule)
                     .controlSize(.large)
-                    ForEach(detail.groups) { group in
-                        WorkoutDetailGroup(group: group, records: records, distanceUnit: distanceUnit)
-                    }
-                    if detail.muscles.plannedSets > 0 {
-                        MuscleSummaryCard(summary: detail.muscles, showsProgress: false) { isShowingMuscles = true }
-                            .padding(16)
-                            .background(.fill.quaternary, in: .rect(cornerRadius: 24))
-                    }
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 4)
-                .padding(.bottom, 24)
-                .frame(maxWidth: 700)
-                .frame(maxWidth: .infinity)
             }
         }
         .navigationTitleWhenScrolled(detail?.title ?? "", past: 60)
@@ -85,9 +70,6 @@ struct WorkoutDetailView: View {
             FinishedWorkoutEditor(workout: workout, draft: draft) { revision += 1 }
         }
         .sheet(isPresented: $isSavingAsRoutine) { RoutineEditorView(workout: workout) }
-        .sheet(isPresented: $isShowingMuscles) {
-            if let detail { MuscleSheet(summary: detail.muscles, showsProgress: false) }
-        }
         .errorAlert($failure)
     }
 

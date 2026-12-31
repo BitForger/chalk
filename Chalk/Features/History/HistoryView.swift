@@ -3,6 +3,12 @@ import SwiftData
 import SwiftUI
 
 struct HistoryView: View {
+    /// What covers the list.
+    private enum Page: Hashable {
+        case workout(WorkoutSummary.ID)
+        case partners(PartnersPage)
+    }
+
     @Environment(WorkoutSessionStore.self) private var session
     @Environment(ExerciseLibrary.self) private var library
     @Environment(AppRouter.self) private var router
@@ -24,14 +30,20 @@ struct HistoryView: View {
                     .navigationTitle("History")
                     // In the bar itself, which is otherwise an empty row above the title.
                     .toolbarTitleDisplayMode(.inlineLarge)
-                    // Without room for two columns, the workout covers the list.
-                    .navigationDestination(item: showsDetail ? .constant(nil) : $selection) { detail(for: $0) }
+                    .navigationDestination(item: page) { page in
+                        switch page {
+                        case .workout(let id): detail(for: id)
+                        case .partners(let partners): content(of: partners)
+                        }
+                    }
             }
             .frame(width: showsDetail ? 340 : nil)
             if showsDetail {
                 Divider().ignoresSafeArea()
                 NavigationStack {
-                    if let selection {
+                    if let partnerWorkout = router.partnerWorkout {
+                        PartnerWorkoutView(id: partnerWorkout).id(partnerWorkout)
+                    } else if let selection, router.partners == nil {
                         detail(for: selection)
                     } else {
                         ContentUnavailableView(
@@ -58,6 +70,36 @@ struct HistoryView: View {
     /// Whether there is room for a workout beside the list. A phone on its side is wide too, but not tall enough.
     private var showsDetail: Bool { isWide && sizeClass == .regular }
 
+    /// One value for both, so that partners can take the place of an open workout when an invitation arrives.
+    private var page: Binding<Page?> {
+        Binding {
+            if let partners = router.partners { return .partners(partners) }
+            // Without room for two columns, the workout covers the list.
+            return showsDetail ? nil : selection.map(Page.workout)
+        } set: { page in
+            guard page == nil else { return }
+            router.closePartners()
+            if !showsDetail { selection = nil }
+        }
+    }
+
+    @ViewBuilder private func content(of partners: PartnersPage) -> some View {
+        @Bindable var router = router
+        switch partners {
+        case .all:
+            PartnersView()
+                .navigationDestination(item: $router.chosenPartner) { workouts(of: $0) }
+        case .partner(let id):
+            workouts(of: id)
+        }
+    }
+
+    private func workouts(of partner: Partner.ID) -> some View {
+        @Bindable var router = router
+        return PartnerWorkoutsView(
+            id: partner, selection: $router.partnerWorkout, showsWorkoutBeside: showsDetail).id(partner)
+    }
+
     @ViewBuilder private func detail(for id: WorkoutSummary.ID) -> some View {
         if let workout = try? session.workout(id) {
             WorkoutDetailView(workout: workout) { didDelete(id) }
@@ -83,6 +125,7 @@ private struct HistoryContent: View {
     @Binding var selection: WorkoutSummary.ID?
     let onDelete: (WorkoutSummary.ID) -> Void
 
+    @Environment(AppModel.self) private var app
     @Environment(AppRouter.self) private var router
     @Environment(AppSettings.self) private var settings
 
@@ -118,6 +161,13 @@ private struct HistoryContent: View {
             }
         }
         .toolbar {
+            if let partner = app.following.partners.first {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Training Partners", systemImage: "person.2") {
+                        router.open(app.following.partners.count == 1 ? .partner(partner.id) : .all)
+                    }
+                }
+            }
             if #available(iOS 26, *) {
                 // The picker has a background of its own.
                 ToolbarItem(placement: .topBarTrailing) { viewPicker($settings.showsHistoryAsMonth) }

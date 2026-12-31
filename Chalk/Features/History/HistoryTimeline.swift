@@ -34,8 +34,9 @@ struct HistoryTimeline: View {
     }
 }
 
-private struct WeekHeader: View {
-    let week: HistoryWeek
+/// The name of a week and what was done in it.
+struct WeekHeader<Workout: TimelineWorkout>: View {
+    let week: TimelineWeek<Workout>
 
     var body: some View {
         ViewThatFits(in: .horizontal) {

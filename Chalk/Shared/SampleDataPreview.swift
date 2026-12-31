@@ -10,7 +10,9 @@ struct SampleDataPreview: PreviewModifier {
         try SampleData.fill(container.mainContext)
         let settings = AppSettings(defaults: UserDefaults(suiteName: "chalk.preview"))
         settings.hasFinishedOnboarding = true
-        return try AppModel(container: container, settings: settings)
+        let model = try AppModel(container: container, settings: settings, sharingCloud: SampleSharingCloud())
+        await model.following.refresh()
+        return model
     }
 
     func body(content: Content, context: AppModel) -> some View {

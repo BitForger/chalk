@@ -51,6 +51,7 @@ struct RootView: View {
         .onOpenURL { router.open($0, hasWorkout: model.session.active != nil) }
         .opensTransferFiles()
         .errorAlert($watch.problem)
+        .receivesInvitations()
         .confirmationHost()
         .toggleStyle(.accented)
         .providesWorkoutCovers()

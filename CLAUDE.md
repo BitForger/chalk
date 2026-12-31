@@ -30,6 +30,7 @@ Folders are synchronized with Xcode: adding a file never needs a project file ch
 - A `#Predicate` must not reach through two optional relationships (`$0.exercise?.workout?.startedAt`). It crashes on iOS 18 and works on 27, so always test queries on both.
 - Read children through `orderedExercises` and `orderedSets`, which are empty once a model is deleted. A row can be drawn once more after that, and reading the relationship itself crashes iOS 18. `wasDeleted` tells.
 - Models must stay ready for iCloud sync. The rules are at the top of `ChalkSchemaV1.swift`.
+- Training partners see only what `SharedWorkout` lists. The copies go to iCloud, never the store itself. Temporary stores and tests must never reach CloudKit. Changing the record in `SharedRecord` means deploying the CloudKit schema to production before a release.
 - Built-in exercises are referenced by catalog ID and never stored in the database.
 - Confirm before deleting anything, with `@Environment(\.confirm)`. Never attach a dialog to a row or screen that its own button removes: on iOS 27 every later popup is then dead until relaunch. A sheet that asks needs its own `.confirmationHost()`.
 - Never put `minimumScaleFactor` on a `TextField`. At the largest text size it can freeze iOS 27.
@@ -41,6 +42,6 @@ Folders are synchronized with Xcode: adding a file never needs a project file ch
 
 - Core tests: `cd Packages/ChalkCore && swift test`
 - Everything: `xcodebuild test -project Chalk.xcodeproj -scheme Chalk -destination 'id=<simulator>'`
-- Debug launch arguments: `-sample-data` (fills an empty store), `-store-sample-data` (the data in the App Store pictures, see `AppStore/README.md`), `-in-memory` (saves nothing), `-skip-onboarding`.
+- Debug launch arguments: `-sample-data` (fills an empty store), `-store-sample-data` (the data in the App Store pictures, see `AppStore/README.md`), `-in-memory` (saves nothing), `-skip-onboarding`, `-sharing-sample` (with `-in-memory`: follows a made-up training partner, Alex, and shares without iCloud).
 - Tests must not use Live Activities or animations: `launchChalk` passes `-ui-testing`, and `AppModel` leaves the Live Activity off unless asked. Try changes to tests on a newly created simulator, which is what Xcode Cloud uses.
 - Previews: `#Preview(traits: .sampleData)`.

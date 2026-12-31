@@ -16,7 +16,7 @@ struct WorkoutDetailGroup: View {
             }
             ForEach(group.exercises) { exercise in
                 HStack(spacing: 12) {
-                    if !typeSize.isAccessibilitySize { ExerciseTile(exerciseID: exercise.exerciseID) }
+                    if !typeSize.isAccessibilitySize { ExercisePictureTile(picture: exercise.picture) }
                     VStack(alignment: .leading, spacing: 1) {
                         Text(exercise.name).font(.headline)
                         let broken = Set(exercise.sets.flatMap { records[$0.id] ?? [] })
@@ -49,6 +49,25 @@ struct WorkoutDetailGroup: View {
     private func columns(for style: TrackingStyle) -> Int {
         if typeSize.isAccessibilitySize { return 1 }
         return style == .distanceAndDuration || typeSize >= .xLarge ? 2 : 3
+    }
+}
+
+private struct ExercisePictureTile: View {
+    let picture: WorkoutDetail.Picture
+
+    var body: some View {
+        switch picture {
+        case .exercise(let id):
+            ExerciseTile(exerciseID: id)
+        case .muscle(let muscle?):
+            // As `ExerciseTile` draws an exercise without a figure.
+            MuscleCloseUp(muscle: muscle)
+                .frame(width: 52, height: 52)
+                .background(CoverStyle.plain.background)
+                .clipShape(.rect(cornerRadius: 52 * 0.24))
+        case .muscle(nil):
+            CoverView(cover: WorkoutCover())
+        }
     }
 }
 
