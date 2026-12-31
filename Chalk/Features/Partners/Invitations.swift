@@ -22,7 +22,9 @@ private struct ReceivesInvitations: ViewModifier {
     @State private var invited: Partner.ID?
     @State private var canOpen = false
     @State private var error: (any Error)?
-    @State private var canShowError = false
+    /// Whether an invitation was accepted, but iCloud does not have the workouts ready.
+    @State private var isTooEarly = false
+    @State private var canShowAlert = false
 
     func body(content: Content) -> some View {
         let hasInvitation = settings.hasFinishedOnboarding && InvitationInbox.shared.pending != nil
@@ -43,8 +45,17 @@ private struct ReceivesInvitations: ViewModifier {
                 router.open(.partner(invited))
                 self.invited = nil
             }
-            .whenUncovered(isWaiting: isAlertAllowed && error != nil, $canShowError)
-            .errorAlert(Binding(get: { canShowError ? error : nil }, set: { error = $0 }))
+            .whenUncovered(isWaiting: isAlertAllowed && (error != nil || isTooEarly), $canShowAlert)
+            .errorAlert(Binding(get: { canShowAlert ? error : nil }, set: { error = $0 }))
+            .alert(
+                "Invitation Accepted",
+                isPresented: Binding(
+                    get: { canShowAlert && error == nil && isTooEarly }, set: { if !$0 { isTooEarly = false } })
+            ) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("iCloud is still preparing the workouts. They will appear shortly in Settings, under Training Partners.")
+            }
             .tellsOfFormerPartners(isAllowed: isAlertAllowed)
             #if DEBUG
             .task { InvitationSample.open() }
@@ -58,15 +69,13 @@ private struct ReceivesInvitations: ViewModifier {
         Task {
             defer { accepting -= 1 }
             do {
-                let known = Set(app.following.partners.map(\.id))
                 try await app.following.accept(invitation)
-                let partners = app.following.partners.map(\.id)
-                // The one from the invitation, or whoever is new.
-                if let partner = partners.first(where: { $0 == invitation.partnerID })
-                    ?? partners.first(where: { !known.contains($0) }) {
-                    if !router.isWorkoutOpen { invited = partner }
+                if app.following.partners.contains(where: { $0.id == invitation.partnerID }) {
+                    if !router.isWorkoutOpen { invited = invitation.partnerID }
+                } else if let problem = app.following.lastError {
+                    error = problem
                 } else {
-                    error = app.following.lastError
+                    isTooEarly = true
                 }
             } catch {
                 self.error = error
@@ -95,19 +104,6 @@ private struct TellsOfFormerPartners: ViewModifier {
             } message: {
                 Text("You can no longer see workouts from \(names.formatted(.list(type: .and))). They have been removed from Chalk.")
             }
-    }
-}
-
-private extension SharingInvitation {
-    var partnerID: Partner.ID {
-        switch self {
-        case .cloudKit(let metadata):
-            let zone = metadata.share.recordID.zoneID
-            return Partner.ID(zoneName: zone.zoneName, ownerName: zone.ownerName)
-        #if DEBUG
-        case .sample(let partner): return partner.id
-        #endif
-        }
     }
 }
 

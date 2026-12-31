@@ -218,6 +218,25 @@ import Testing
         #expect(try sharedTitles == ["One"])
     }
 
+    @Test func aCopyWhoseArrivalWasNeverConfirmedIsStillDeleted() async throws {
+        let workout = try log("One")
+        cloud.losesAnswers = true
+        try await start()
+        #expect(try sharedTitles == ["One"])
+        #expect(sharing.lastError == .offline)
+        // It is deleted without a connection, and Chalk quits before there is one.
+        cloud.failures[.accountID] = .offline
+        try session.delete(workout)
+        await sharing.finishWork()
+        cloud.failures = [:]
+        cloud.losesAnswers = false
+
+        let next = relaunched()
+        next.appDidBecomeActive()
+        await next.finishWork()
+        #expect(cloud.copies == [:] && next.lastError == nil)
+    }
+
     // MARK: Ending
 
     @Test func stoppingDeletesTheCopiesAndEndsTheUploadUnderWay() async throws {
@@ -259,13 +278,117 @@ import Testing
         cloud.copies = nil
         try log("One")
         await sharing.finishWork()
-        #expect(isOff(sharing) && sharing.lastError == .notShared && !isOn(relaunched()))
+        #expect(isOff(sharing) && sharing.ending == .notShared && !isOn(relaunched()))
         // The zone was not made again.
         #expect(cloud.copies == nil && cloud.count(.start) == 1)
         // Still told when the settings open.
         await sharing.refresh()
-        #expect(isOff(sharing) && sharing.lastError == .notShared)
+        #expect(isOff(sharing) && sharing.ending == .notShared)
     }
+
+    @Test func whySharingEndedIsKeptUntilTheUserHasSeenIt() async throws {
+        try await start()
+        cloud.copies = nil
+        await sharing.refresh()
+        cloud.failures[.accountID] = .offline
+        await sharing.refresh()
+        #expect(sharing.ending == .notShared && sharing.lastError == .offline)
+
+        let next = relaunched()
+        await next.refresh()
+        #expect(next.ending == .notShared && next.lastError == .offline)
+        next.forgetEnding()
+        #expect(next.ending == nil && relaunched().ending == nil)
+        #expect(next.lastError == .offline)
+    }
+
+    @Test func startingAgainForgetsWhySharingEnded() async throws {
+        try await start()
+        cloud.copies = nil
+        await sharing.refresh()
+        cloud.failures[.start] = .offline
+        await #expect(throws: SharingError.offline) { try await sharing.start() }
+        #expect(sharing.ending == .notShared && relaunched().ending == .notShared)
+        cloud.failures = [:]
+        try await start()
+        #expect(sharing.ending == nil && relaunched().ending == nil)
+    }
+
+    // MARK: A zone without its share
+
+    @Test func aZoneWithoutItsShareIsDeleted() async throws {
+        try log("One")
+        try await start()
+        cloud.zones["me"]?.isShared = false
+        cloud.failures[.stop] = .offline
+        await sharing.refresh()
+        // Remembered, so that it is tried again.
+        #expect(isOn(sharing) && isOn(relaunched()) && sharing.lastError == .offline)
+
+        cloud.failures = [:]
+        await sharing.refresh()
+        #expect(cloud.zones.isEmpty && isOff(sharing) && !isOn(relaunched()))
+        #expect(sharing.ending == .notShared && sharing.lastError == nil)
+    }
+
+    @Test func startingReplacesAZoneWithoutItsShare() async throws {
+        let old = try log("Old")
+        try await start()
+        cloud.zones["me"]?.isShared = false
+        cloud.failures = [.start: .offline, .upload: .offline]
+        try session.delete(old)
+        await #expect(throws: SharingError.offline) { try await sharing.start() }
+        // Still knows that something is left there to delete.
+        #expect(isOn(relaunched()))
+
+        cloud.failures = [:]
+        try log("New")
+        try await start()
+        #expect(try sharedTitles == ["New"])
+        #expect(cloud.zones["me"]?.isShared == true)
+    }
+
+    /// It can be of another device that is starting right now.
+    @Test func aZoneWithoutAShareIsLeftAloneIfThisDeviceDoesNotShare() async throws {
+        cloud.zones["me"] = .init(isShared: false)
+        await sharing.refresh()
+        #expect(isOff(sharing) && cloud.zones["me"] != nil && cloud.count(.stop) == 0)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func startingDuringThatDeletionSharesAfterwards() async throws {
+        try log("One")
+        try await start()
+        cloud.zones["me"]?.isShared = false
+        cloud.stall(.stop)
+        async let refresh: Void = sharing.refresh()
+        await cloud.waitUntilStalled(.stop)
+        async let share = sharing.start()
+        // Enough for all that starting does if nothing holds it back.
+        for _ in 1...50 { await Task.yield() }
+        cloud.release(.stop)
+        _ = try await (refresh, share)
+        await sharing.finishWork()
+        #expect(isOn(sharing))
+        #expect(try sharedTitles == ["One"])
+    }
+
+    // MARK: Starting twice
+
+    @Test(.timeLimit(.minutes(1))) func startingTwiceAtOnceStartsOnce() async throws {
+        try log("One")
+        cloud.stall(.start)
+        async let first = sharing.start()
+        await cloud.waitUntilStalled(.start)
+        async let second = sharing.start()
+        for _ in 1...50 { await Task.yield() }
+        cloud.release(.start)
+        _ = try await (first, second)
+        await sharing.finishWork()
+        #expect(cloud.count(.start) == 1 && isOn(sharing))
+        #expect(try sharedTitles == ["One"])
+    }
+
+    // MARK: Another account
 
     /// The old record must not claim that the copies are there.
     @Test func startingAfterItEndedElsewhereUploadsEverythingAgain() async throws {
@@ -285,14 +408,62 @@ import Testing
         try log("Two")
         await sharing.finishWork()
         #expect(cloud.copies == [:] && isOff(sharing) && !isOn(relaunched()))
+        // The earlier account still shares, and the user is told so.
+        #expect(cloud.zones["me"]?.copies.count == 1)
+        #expect(sharing.ending == .otherAccount && relaunched().ending == .otherAccount)
     }
 
-    @Test func stoppingLeavesAnotherAccountAlone() async throws {
+    @Test func refreshTellsThatTheAccountIsAnotherOne() async throws {
+        try await start()
+        cloud.account = "someone else"
+        await sharing.refresh()
+        #expect(isOff(sharing) && sharing.ending == .otherAccount && sharing.lastError == nil)
+        #expect(cloud.zones.keys.sorted() == ["me"])
+    }
+
+    @Test func stoppingLeavesAnotherAccountAloneAndSaysSo() async throws {
         try await start()
         cloud.account = "someone else"
         cloud.copies = [:]
-        try await sharing.stop()
-        #expect(cloud.copies == [:] && isOff(sharing))
+        await #expect(throws: SharingError.otherAccount) { try await sharing.stop() }
+        #expect(cloud.copies == [:] && cloud.zones["me"] != nil)
+        #expect(isOff(sharing) && sharing.ending == .otherAccount)
+    }
+
+    /// The button may still say that the user invites more people to what they share.
+    @Test func invitingFromAnotherAccountFirstSaysSo() async throws {
+        try log("One")
+        try await start()
+        cloud.account = "someone else"
+        await #expect(throws: SharingError.otherAccount) { try await sharing.start() }
+        #expect(isOff(sharing) && cloud.zones.keys.sorted() == ["me"])
+        // Now they know.
+        try await start()
+        #expect(isOn(sharing) && sharing.ending == nil)
+        #expect(cloud.zones.mapValues(\.copies.count) == ["me": 1, "someone else": 1])
+    }
+
+    @Test func returningToTheEarlierAccountCarriesOn() async throws {
+        let first = try log("One")
+        try await start()
+        cloud.account = "someone else"
+        try log("Two")
+        await sharing.finishWork()
+        cloud.account = "me"
+
+        let next = relaunched()
+        await next.refresh()
+        await next.finishWork()
+        #expect(isOn(next) && next.ending == nil)
+        #expect(try sharedTitles == ["One", "Two"])
+        // It still knows what it had uploaded.
+        #expect(cloud.uploads.map(\.saved.count) == [1, 1])
+        try session.delete(first)
+        next.sync()
+        await next.finishWork()
+        #expect(try sharedTitles == ["Two"])
+        try await next.stop()
+        #expect(cloud.zones.isEmpty && !isOn(relaunched()))
     }
 
     // MARK: Looking up
@@ -321,12 +492,12 @@ import Testing
     }
 
     @Test func anOldAnswerDoesNotTurnOffWhatWasJustStarted() async throws {
-        cloud.stall(.ownShare)
+        cloud.stall(.ownZone)
         async let refresh: Void = sharing.refresh()
-        await cloud.waitUntilStalled(.ownShare)
+        await cloud.waitUntilStalled(.ownZone)
         try await start()
         cloud.copies = nil
-        cloud.release(.ownShare)
+        cloud.release(.ownZone)
         await refresh
         #expect(isOn(sharing))
     }

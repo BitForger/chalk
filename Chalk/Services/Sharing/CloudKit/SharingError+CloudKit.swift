@@ -53,7 +53,7 @@ nonisolated extension SharingError {
         case nil: (0, 0)
         case .noAccount: (1, 0)
         case .restricted: (2, 0)
-        case .notShared, .accessRemoved, .ownInvitation: (3, 0)
+        case .notShared, .otherAccount, .accessRemoved, .ownInvitation: (3, 0)
         case .storageFull: (4, 0)
         // The longest wait first.
         case .busy(let retryAfter): (5, -(retryAfter ?? 0))

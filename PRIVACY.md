@@ -18,7 +18,7 @@ Copies never contain your notes, your effort ratings (RPE), your body weight or 
 
 Only people you invite can read the copies, and they cannot change them. The developer cannot read them. Apple stores them and handles the invitations. You and the people you invite may see each other's name, or the email address or phone number used for the invitation.
 
-You can remove one person, or stop sharing altogether, on the same screen. Stop Sharing deletes all copies from your iCloud. Your partner's Chalk removes the workouts from their device the next time it connects to iCloud. Your partner may already have seen them or taken screenshots, and Chalk cannot undo that.
+You can remove one person, or stop sharing altogether, on the same screen. Stop Sharing deletes all copies from your iCloud. If you switch to another iCloud account, Chalk stops updating the copies, but they stay in the earlier account, where your partners can still read them. To delete them, sign in to that account again and choose Stop Sharing. Your partner's Chalk removes the workouts from their device the next time it connects to iCloud. Your partner may already have seen them or taken screenshots, and Chalk cannot undo that.
 
 If you follow someone, Chalk keeps their workouts on your device so that you can read them offline. They are not part of your history, your backups or your exports. They are removed when you stop following, when that person stops sharing with you, or when Chalk finds that you use another iCloud account. The person you follow can see that you accepted their invitation.
 

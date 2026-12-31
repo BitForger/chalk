@@ -13,9 +13,9 @@ nonisolated protocol SharingCloud: Sendable {
 
     // MARK: Sharing one's own workouts
 
-    /// `nil` when this account shares nothing.
-    func ownShare() async throws -> OwnShare?
-    /// Creates the zone and its share, or returns those that exist.
+    /// What this account shares.
+    func ownZone() async throws -> OwnZone
+    /// Returns the share if there is one. Otherwise creates it with an empty zone, in place of one without a share.
     func startSharing() async throws -> OwnShare
     /// Deletes the zone, and with it the share and every copy.
     func stopSharing() async throws
@@ -37,6 +37,15 @@ nonisolated protocol SharingCloud: Sendable {
     func changes(from partner: Partner.ID, since token: Data?) async throws -> PartnerChanges
     /// Stops following. The partner's own copies are not touched.
     func leave(_ partner: Partner.ID) async throws
+}
+
+/// The zone with the user's copies, as found in iCloud.
+nonisolated enum OwnZone: Sendable {
+    /// This account shares nothing.
+    case missing
+    /// The copies are there, but nobody else can see them: ending sharing was cut short.
+    case withoutShare
+    case shared(OwnShare)
 }
 
 /// The user's own share.
@@ -84,6 +93,17 @@ nonisolated enum SharingInvitation: Sendable {
     /// For fakes: CloudKit's own cannot be made by hand.
     case sample(Partner)
     #endif
+
+    var partnerID: Partner.ID {
+        switch self {
+        case .cloudKit(let metadata):
+            let zone = metadata.share.recordID.zoneID
+            return Partner.ID(zoneName: zone.zoneName, ownerName: zone.ownerName)
+        #if DEBUG
+        case .sample(let partner): return partner.id
+        #endif
+        }
+    }
 }
 
 nonisolated enum SharingError: Error, Equatable {
@@ -97,6 +117,8 @@ nonisolated enum SharingError: Error, Equatable {
     case storageFull
     /// The user's zone does not exist, or not any more.
     case notShared
+    /// The user is signed in to another iCloud account than the one this device shares from. That one still shares.
+    case otherAccount
     /// The partner stopped sharing or removed the user.
     case accessRemoved
     /// The invitation was opened by the person who sent it.

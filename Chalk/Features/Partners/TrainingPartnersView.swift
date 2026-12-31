@@ -31,6 +31,8 @@ struct TrainingPartnersView: View {
             await app.sharing.refresh()
             await app.following.refresh()
         }
+        // It is at the top of this screen, so now the user has seen it.
+        .onDisappear { app.sharing.forgetEnding() }
         .navigationTitle("Training Partners")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

@@ -18,7 +18,7 @@ actor SampleSharingCloud: SharingCloud {
 
     func accountID() -> String { "sample" }
 
-    func ownShare() -> OwnShare? { isSharing ? share : nil }
+    func ownZone() -> OwnZone { isSharing ? .shared(share) : .missing }
 
     func startSharing() -> OwnShare {
         isSharing = true

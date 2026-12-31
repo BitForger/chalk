@@ -22,6 +22,8 @@ nonisolated extension SharingError: LocalizedError {
             String(localized: "Your iCloud storage is full. Free up some space, then try again.")
         case .notShared:
             String(localized: "Your workouts are no longer shared. Turn sharing on again to continue.")
+        case .otherAccount:
+            String(localized: "You’re signed in to another iCloud account now, so sharing is off here. Partners can still see the workouts in your earlier account. To end that, sign in to it again and choose Stop Sharing.")
         case .accessRemoved:
             String(localized: "These workouts are no longer shared with you. Ask your training partner for a new invitation.")
         case .ownInvitation:

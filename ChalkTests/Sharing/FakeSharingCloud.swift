@@ -6,7 +6,15 @@ import Foundation
 /// iCloud in memory. It can fail, stall, and tells what it was asked.
 @MainActor final class FakeSharingCloud: nonisolated SharingCloud {
     enum Call: Hashable {
-        case accountID, ownShare, start, stop, upload, accept, partners, changes, leave
+        case accountID, ownZone, start, stop, upload, accept, partners, changes, leave
+    }
+
+    /// The user's zone in one iCloud account.
+    struct Zone {
+        /// The payloads.
+        var copies: [UUID: Data] = [:]
+        /// `false` when ending sharing was cut short.
+        var isShared = true
     }
 
     /// Someone who shares with the user. `history` only grows, and a token is a position in it.
@@ -23,15 +31,24 @@ import Foundation
     }
 
     var account = "me"
-    /// The payloads in the user's zone. `nil` when there is no zone.
-    var copies: [UUID: Data]?
+    /// By account.
+    var zones: [String: Zone] = [:]
+    /// The payloads in the zone of the account signed in. `nil` when there is no zone.
+    var copies: [UUID: Data]? {
+        get { zones[account]?.copies }
+        set { zones[account] = newValue.map { Zone(copies: $0) } }
+    }
     var sharers: [Sharer] = []
+    /// Accepted, but iCloud does not list them yet.
+    var unlisted: Set<Partner.ID> = []
     /// Whether this Chalk is as new as the one that wrote the `newer` workouts.
     var readsNewer = false
     var hasExpiredTokens = false
     var batchSize = 400
     /// These calls fail until removed.
     var failures: [Call: SharingError] = [:]
+    /// Uploads are stored, but the connection ends before Chalk hears of it.
+    var losesAnswers = false
     /// Uploads fail with this once so many batches have arrived.
     var failsAfterBatches: (count: Int, error: SharingError)?
 
@@ -89,20 +106,21 @@ import Foundation
         return account
     }
 
-    @MainActor func ownShare() async throws -> OwnShare? {
-        try await receive(.ownShare)
-        return copies == nil ? nil : share
+    @MainActor func ownZone() async throws -> OwnZone {
+        try await receive(.ownZone)
+        guard let zone = zones[account] else { return .missing }
+        return zone.isShared ? .shared(share) : .withoutShare
     }
 
     @MainActor func startSharing() async throws -> OwnShare {
         try await receive(.start)
-        copies = copies ?? [:]
+        if zones[account]?.isShared != true { zones[account] = Zone() }
         return share
     }
 
     @MainActor func stopSharing() async throws {
         try await receive(.stop)
-        copies = nil
+        zones[account] = nil
     }
 
     @MainActor func upload(
@@ -114,16 +132,17 @@ import Foundation
         var deletes = ids[...]
         var batches = 0
         while !saves.isEmpty || !deletes.isEmpty {
-            guard self.copies != nil else { throw SharingError.notShared }
+            guard zones[account] != nil else { throw SharingError.notShared }
             if let failsAfterBatches, batches == failsAfterBatches.count { throw failsAfterBatches.error }
             let saved = Array(saves.prefix(batchSize))
             let deleted = Array(deletes.prefix(batchSize - saved.count))
             saves = saves.dropFirst(saved.count)
             deletes = deletes.dropFirst(deleted.count)
-            for copy in saved { self.copies?[copy.id] = copy.data }
-            for id in deleted { self.copies?[id] = nil }
+            for copy in saved { zones[account]?.copies[copy.id] = copy.data }
+            for id in deleted { zones[account]?.copies[id] = nil }
             uploads.append((saved.map(\.id), deleted))
             batches += 1
+            if losesAnswers { throw SharingError.offline }
             await didStore(saved, deleted)
         }
     }
@@ -136,7 +155,7 @@ import Foundation
 
     @MainActor func partners() async throws -> [Partner] {
         try await receive(.partners)
-        return sharers.map(\.partner)
+        return sharers.map(\.partner).filter { !unlisted.contains($0.id) }
     }
 
     @MainActor func changes(from partner: Partner.ID, since token: Data?) async throws -> PartnerChanges {

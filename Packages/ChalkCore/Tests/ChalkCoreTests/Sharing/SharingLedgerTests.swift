@@ -26,7 +26,7 @@ import Testing
 
         ledger.didStore(saved: changes.saves, deleted: changes.deletions)
         #expect(ledger.changes(to: [new, edited, kept]).isEmpty)
-        #expect(ledger.uploaded == [new.id: new.digest, edited.id: edited.digest, kept.id: kept.digest])
+        #expect(ledger.changes(to: []).deletions == [new.id, edited.id, kept.id].sorted())
     }
 
     @Test func aDeletionAloneIsAChange() throws {
@@ -62,12 +62,41 @@ import Testing
         #expect(ledger == once)
     }
 
+    /// The answer to an upload can get lost after iCloud has stored it.
+    @Test func whatWasSentButNotConfirmedIsSentAgainOrDeleted() throws {
+        let new = try copy("New")
+        var ledger = SharingLedger(accountID: "me")
+        ledger.willSend(ledger.changes(to: [new]))
+        #expect(ledger.changes(to: [new]).saves == [new])
+        #expect(ledger.changes(to: []).deletions == [new.id])
+
+        ledger.didStore(saved: [new], deleted: [])
+        #expect(ledger.changes(to: [new]).isEmpty)
+    }
+
+    /// iCloud may hold either version, so neither counts as uploaded.
+    @Test func anEditThatIsUndoneBeforeItWasConfirmedIsSent() throws {
+        let old = try copy("Old")
+        var ledger = ledger(holding: [old])
+        ledger.willSend(ledger.changes(to: [try copy("Edited", id: old.id)]))
+        #expect(ledger.changes(to: [old]).saves == [old])
+    }
+
+    @Test func aWorkoutRestoredBeforeItsDeletionWasConfirmedIsSent() throws {
+        let workout = try copy("Restored")
+        var ledger = ledger(holding: [workout])
+        ledger.willSend(ledger.changes(to: []))
+        #expect(ledger.changes(to: []).deletions == [workout.id])
+        #expect(ledger.changes(to: [workout]).saves == [workout])
+    }
+
     @Test func survivesBeingStored() throws {
         let copies = try [copy("A"), copy("B")]
-        let ledger = ledger(holding: copies)
+        var ledger = ledger(holding: copies)
+        ledger.willSend(ledger.changes(to: copies + [try copy("C")]))
         let read = try JSONDecoder().decode(SharingLedger.self, from: JSONEncoder().encode(ledger))
         #expect(read == ledger)
         #expect(read.accountID == "me")
-        #expect(read.changes(to: copies).isEmpty)
+        #expect(read.changes(to: copies).saves.isEmpty && read.changes(to: copies).deletions.count == 1)
     }
 }

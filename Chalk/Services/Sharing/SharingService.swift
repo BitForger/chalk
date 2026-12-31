@@ -9,7 +9,7 @@ import UIKit
 /// There is no queue of changes. Every sync compares the stored workouts with what this device has uploaded, and
 /// sends the difference, so a sync that was missed or cut short is made up for by the next one.
 ///
-/// Without a record this device does not share, and nothing here calls iCloud unless the user asks.
+/// While this device does not share, nothing here calls iCloud unless the user asks.
 @Observable
 final class SharingService: WorkoutObserver {
     enum State {
@@ -28,7 +28,7 @@ final class SharingService: WorkoutObserver {
     }
 
     var state: State {
-        switch (record, lookup) {
+        switch (memory.current, lookup) {
         case (.some, .share(let share)): .on(share)
         case (.some, _): .on(nil)
         case (nil, .notYet): .unknown
@@ -38,24 +38,28 @@ final class SharingService: WorkoutObserver {
     }
 
     /// When something last arrived in iCloud.
-    var lastUpload: Date? { record?.lastUpload }
-    /// `.notShared` after sharing ended without the user ending it here. Other errors go once things work again.
+    var lastUpload: Date? { memory.current?.lastUpload }
+    /// Why sharing ended without the user ending it here, until `forgetEnding()` or until they share again.
+    var ending: SharingEnding? { memory.ending }
+    /// What went wrong last. Goes once things work again.
     private(set) var lastError: SharingError?
     var isWorking: Bool { activities > 0 }
 
-    private var record: SharingRecord?
+    private var memory = SharingMemory()
     private var lookup = Lookup.notYet
     private var activities = 0
 
     @ObservationIgnored private let container: ModelContainer
     @ObservationIgnored private let cloud: any SharingCloud
-    @ObservationIgnored private let file: SharingRecordFile
+    @ObservationIgnored private let file: SharingFile
     @ObservationIgnored private let wait: (TimeInterval) async -> Void
+    /// Whether `memory` is newer than its file.
+    @ObservationIgnored private var isUnsaved = false
+    /// For what creates or deletes the zone. At the same time, one could delete what another has just created.
+    @ObservationIgnored private let zoneChanges = TaskQueue()
     @ObservationIgnored private var worker: Task<Void, Never>?
     @ObservationIgnored private var isSyncNeeded = false
-    @ObservationIgnored private var isStopping = false
-    /// Whether `record` is newer than its file.
-    @ObservationIgnored private var isRecordUnsaved = false
+    @ObservationIgnored private var isUploadingPaused = false
     /// Goes up when sharing starts or ends, which makes an answer still on its way outdated.
     @ObservationIgnored private var generation = 0
 
@@ -75,8 +79,8 @@ final class SharingService: WorkoutObserver {
         self.container = container
         self.cloud = cloud
         self.wait = wait
-        file = SharingRecordFile(folder: folder)
-        record = file.load()
+        file = SharingFile(folder: folder)
+        memory = file.load() ?? SharingMemory()
     }
 
     // MARK: Sharing
@@ -85,18 +89,33 @@ final class SharingService: WorkoutObserver {
     func refresh() async {
         activities += 1
         defer { activities -= 1 }
-        let before = generation
+        var before = generation
         do {
             let account = try await cloud.accountID()
-            let share = try await cloud.ownShare()
+            let zone = try await cloud.ownZone()
             guard generation == before else { return }
-            if let record, record.ledger.accountID != account || share == nil {
-                endHere()
-                lastError = .notShared
+            let isOtherAccount = pause(unlessSharingFrom: account)
+            before = generation
+
+            let isSharing = memory[account] != nil
+            switch zone {
+            case .shared(let share):
+                if isSharing, memory.account == nil {
+                    // Back in an earlier account. If the one in between shares too, the user still has to hear of that.
+                    turnOn {
+                        $0.share(from: account)
+                        if !isOtherAccount { $0.ending = nil }
+                    }
+                }
+                lookup = .share(share)
+            case .withoutShare:
+                lookup = .nothing
+                if isSharing { try await deleteLeftovers(of: account) }
+            case .missing:
+                if isSharing { end(account, because: .notShared) }
+                lookup = .nothing
             }
-            lookup = share.map(Lookup.share) ?? .nothing
-            // The user has to hear about that one, even if they open the settings much later.
-            if lastError != .notShared { lastError = nil }
+            lastError = nil
             sync()
         } catch {
             if generation == before, !Task.isCancelled { lastError = SharingError(error) }
@@ -104,69 +123,145 @@ final class SharingService: WorkoutObserver {
     }
 
     /// Turns sharing on, or returns the share if it is on. The uploads go on in the background.
+    /// Throws `.otherAccount` if this device shared from another account until now. Then nothing is shared from this one
+    /// unless the user asks again.
     @discardableResult
     func start() async throws -> OwnShare {
         activities += 1
         defer { activities -= 1 }
-        let account = try await cloud.accountID()
-        if let record, record.ledger.accountID == account, let share = try await cloud.ownShare() {
-            lookup = .share(share)
-            sync()
-            return share
-        }
-        // The old record would claim that copies are there which went with the old zone or account.
-        if record != nil { endHere() }
-        await worker?.value
-        // Saved first: should Chalk quit right after the zone exists, this device still knows that it shares.
-        let started = SharingRecord(ledger: SharingLedger(accountID: account))
-        try file.save(started)
-        do {
-            let share = try await cloud.startSharing()
-            generation += 1
-            record = started
+        return try await zoneChanges.add { [self] in
+            let account = try await cloud.accountID()
+            guard !pause(unlessSharingFrom: account) else { throw SharingError.otherAccount }
+            let share: OwnShare
+            if memory[account] != nil, case .shared(let existing) = try await cloud.ownZone() {
+                share = existing
+                turnOn {
+                    $0.share(from: account)
+                    $0.ending = nil
+                }
+            } else {
+                share = try await createShare(for: account)
+            }
             lookup = .share(share)
             lastError = nil
             sync()
             return share
-        } catch {
-            file.remove()
-            throw error
-        }
+        }.value
     }
 
     /// Ends sharing on all devices of the user, and deletes every copy from iCloud.
+    /// Throws `.otherAccount` if this device shares from another account, whose copies cannot be deleted now.
     func stop() async throws {
         activities += 1
-        isStopping = true
+        defer { activities -= 1 }
+        try await zoneChanges.add { [self] in
+            // If it fails, sharing goes on.
+            try await withoutUploads {
+                let account = try await cloud.accountID()
+                guard !pause(unlessSharingFrom: account) else { throw SharingError.otherAccount }
+                try await cloud.stopSharing()
+                end(account, because: nil)
+            }
+        }.value
+    }
+
+    /// Call once the user has seen why sharing ended.
+    func forgetEnding() {
+        if ending != nil { change { $0.ending = nil } }
+    }
+
+    private func createShare(for account: String) async throws -> OwnShare {
+        try await withoutUploads {
+            // An old record would claim that copies are there which went with the old zone.
+            var started = memory
+            started.forget(account)
+            started.share(from: account)
+            started.ending = nil
+            // Saved first: should Chalk quit right after the zone exists, this device still knows that it shares.
+            try file.save(started)
+            do {
+                let share = try await cloud.startSharing()
+                turnOn { $0 = started }
+                return share
+            } catch {
+                // Back to what it was. An old record is needed to delete what is left of the old zone.
+                change { _ in }
+                throw error
+            }
+        }
+    }
+
+    /// Ending sharing was cut short. If this fails too, the record stays, so that the next refresh tries again.
+    private func deleteLeftovers(of account: String) async throws {
+        let before = generation
+        try await zoneChanges.add { [self] in
+            try await withoutUploads {
+                // Otherwise sharing was started or stopped in the meantime.
+                guard generation == before else { return }
+                try await cloud.stopSharing()
+                end(account, because: .notShared)
+            }
+        }.value
+    }
+
+    /// Ends the upload under way, and catches up once `work` is done.
+    private func withoutUploads<Answer>(_ work: () async throws -> Answer) async throws -> Answer {
+        isUploadingPaused = true
         defer {
-            activities -= 1
-            isStopping = false
-            // If it failed, sharing goes on.
+            isUploadingPaused = false
             sync()
         }
         worker?.cancel()
         await worker?.value
-        // With another account signed in, this would delete what that one shares.
-        let account = try await cloud.accountID()
-        if record == nil || record?.ledger.accountID == account {
-            do {
-                try await cloud.stopSharing()
-            } catch SharingError.notShared {
-                // Another device was faster.
-            }
-        }
-        endHere()
-        lastError = nil
+        return try await work()
     }
 
-    /// This device no longer shares. Whatever is in iCloud stays as it is.
-    private func endHere() {
+    // MARK: What this device remembers
+
+    private func turnOn(_ edit: (inout SharingMemory) -> Void) {
+        generation += 1
+        change(edit)
+    }
+
+    /// Stops uploading if this device shares from another account than the one signed in, and returns whether it did.
+    /// The copies stay in the earlier account, so the user has to hear about it.
+    @discardableResult
+    private func pause(unlessSharingFrom account: String) -> Bool {
+        guard let current = memory.account, current != account else { return false }
+        turnOff {
+            $0.pause()
+            $0.ending = .otherAccount
+        }
+        return true
+    }
+
+    /// For when nothing is shared from this account any more.
+    private func end(_ account: String, because reason: SharingEnding?) {
+        turnOff {
+            $0.forget(account)
+            $0.ending = reason
+        }
+    }
+
+    private func turnOff(_ edit: (inout SharingMemory) -> Void) {
         generation += 1
         worker?.cancel()
-        record = nil
-        isRecordUnsaved = false
-        file.remove()
         lookup = .nothing
+        lastError = nil
+        change(edit)
+    }
+
+    private func change(_ edit: (inout SharingMemory) -> Void) {
+        edit(&memory)
+        isUnsaved = true
+        // Tried again before every upload, which reports it, and when the app becomes active.
+        try? save()
+    }
+
+    private func save() throws {
+        guard isUnsaved else { return }
+        try file.save(memory)
+        isUnsaved = false
     }
 
     // MARK: Uploading
@@ -176,15 +271,19 @@ final class SharingService: WorkoutObserver {
     func finishedWorkoutDidDelete(id: UUID, healthKitID: UUID?) { sync() }
 
     @objc func appDidBecomeActive() {
-        // iOS can start Chalk before the device was first unlocked, when files cannot be read yet.
-        if record == nil, activities == 0 { record = file.load() }
+        if isUnsaved {
+            try? save()
+        } else if memory.isEmpty, activities == 0 {
+            // iOS can start Chalk before the device was first unlocked, when files cannot be read yet.
+            memory = file.load() ?? SharingMemory()
+        }
         sync()
     }
 
     /// Uploads what has changed. Returns at once. Does nothing while this device does not share.
     /// During a sync, any number of calls lead to one more.
     func sync() {
-        guard record != nil, !isStopping else { return }
+        guard memory.account != nil, !isUploadingPaused else { return }
         isSyncNeeded = true
         guard worker == nil else { return }
         worker = Task {
@@ -198,55 +297,55 @@ final class SharingService: WorkoutObserver {
                 }
             }
             worker = nil
+            // Sharing may have been turned on again while this one was being cancelled.
+            if isSyncNeeded { sync() }
         }
     }
 
     /// Waits until everything that can be uploaded now is uploaded.
-    func finishWork() async { await worker?.value }
+    func finishWork() async {
+        while let worker { await worker.value }
+    }
 
     /// Returns the seconds to wait if iCloud wants to be asked again later.
     private func upload() async -> TimeInterval? {
-        guard let ledger = record?.ledger else { return nil }
+        guard let account = memory.account, let ledger = memory.current?.ledger else { return nil }
         activities += 1
         defer { activities -= 1 }
         do {
-            try saveRecord()
+            try save()
             let difference = ledger.changes(to: try await SharedCopy.all(in: container))
             if !difference.isEmpty {
-                guard try await cloud.accountID() == ledger.accountID else { throw SharingError.notShared }
+                let signedIn = try await cloud.accountID()
                 try Task.checkCancellation()
+                guard !pause(unlessSharingFrom: signedIn) else { return nil }
+                change { $0.update(account) { $0.ledger.willSend(difference) } }
+                try save()
                 try await cloud.upload(difference.saves, deleting: difference.deletions) { [weak self] saved, deleted in
-                    await self?.didStore(saved, deleted)
+                    await self?.didStore(saved, deleted, in: account)
                 }
-                try saveRecord()
+                try save()
             }
             if !Task.isCancelled { lastError = nil }
         } catch {
             guard !Task.isCancelled else { return nil }
-            let problem = SharingError(error)
-            lastError = problem
-            switch problem {
-            // Ended on another device, or the account is another one. Never start again without the user.
-            case .notShared: endHere()
-            case .busy(let seconds?): return max(seconds, 1)
-            default: break
+            switch SharingError(error) {
+            // Ended on another device. Never start again without the user.
+            case .notShared: end(account, because: .notShared)
+            case let problem:
+                lastError = problem
+                if case .busy(let seconds?) = problem { return max(seconds, 1) }
             }
         }
         return nil
     }
 
-    private func didStore(_ saved: [SharedCopy], _ deleted: [UUID]) {
-        guard record != nil else { return }
-        record?.ledger.didStore(saved: saved, deleted: deleted)
-        record?.lastUpload = .now
-        isRecordUnsaved = true
-        // `upload` tries again at the end, and reports it.
-        try? saveRecord()
-    }
-
-    private func saveRecord() throws {
-        guard isRecordUnsaved, let record else { return }
-        try file.save(record)
-        isRecordUnsaved = false
+    private func didStore(_ saved: [SharedCopy], _ deleted: [UUID], in account: String) {
+        change {
+            $0.update(account) {
+                $0.ledger.didStore(saved: saved, deleted: deleted)
+                $0.lastUpload = .now
+            }
+        }
     }
 }

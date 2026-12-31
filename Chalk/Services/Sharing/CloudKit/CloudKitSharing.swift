@@ -29,24 +29,21 @@ nonisolated struct CloudKitSharing: SharingCloud {
 
     // MARK: Sharing one's own workouts
 
-    func ownShare() async throws -> OwnShare? {
-        do {
-            return try await mapping(.own) {
+    func ownZone() async throws -> OwnZone {
+        try await OwnZone.find {
+            try await mapping(.own) { _ = try await perform(in: .private) { try await $0.recordZone(for: Self.zoneID) } }
+        } share: {
+            try await mapping(.own) {
                 let record = try await perform(in: .private) { try await $0.record(for: Self.shareID(in: Self.zoneID)) }
-                return (record as? CKShare).map(OwnShare.init)
+                guard let share = record as? CKShare else { throw CKError(.internalError) }
+                return OwnShare(share)
             }
-        } catch SharingError.notShared {
-            return nil
         }
     }
 
     func startSharing() async throws -> OwnShare {
-        if let existing = try await ownShare() { return existing }
-        // A zone without a share was left behind when ending sharing was cut short. Its copies may be of workouts
-        // the user has deleted since, so they must not be shared with whoever is invited now.
-        try await stopSharing()
-        do {
-            return try await mapping(.own) {
+        try await OwnZone.start(find: ownZone, delete: stopSharing) {
+            try await mapping(.own) {
                 let share = CKShare(recordZoneID: Self.zoneID)
                 share.publicPermission = .none
                 share[CKShare.SystemFieldKey.title] = Self.title
@@ -57,10 +54,6 @@ nonisolated struct CloudKitSharing: SharingCloud {
                 guard let saved = saved as? CKShare else { throw CKError(.internalError) }
                 return OwnShare(saved)
             }
-        } catch {
-            // Another device may have started at the same moment, and a zone has only one share. Then that one counts.
-            guard case SharingError.failed = error, let existing = try await ownShare() else { throw error }
-            return existing
         }
     }
 

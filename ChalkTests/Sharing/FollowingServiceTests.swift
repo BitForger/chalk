@@ -82,6 +82,46 @@ import Testing
         #expect(files.count == 1)
     }
 
+    @Test func anAcceptedPartnerIsLookedForUntilICloudListsThem() async throws {
+        cloud.unlisted = [Self.alex.id]
+        try await follow([.workout(workout("One", day: 1))])
+        #expect(following.partners.isEmpty && following.lastError == nil)
+
+        // Also after a relaunch.
+        let next = relaunched()
+        await next.refreshIfFollowing()
+        #expect(next.partners.isEmpty)
+        // Without waiting for the interval.
+        cloud.unlisted = []
+        await next.refreshIfFollowing()
+        #expect(titles(next) == ["One"])
+
+        let fetches = cloud.count(.partners)
+        await next.refreshIfFollowing()
+        #expect(cloud.count(.partners) == fetches && files.count == 1)
+    }
+
+    @Test func otherPartnersDoNotEndTheSearchForAnAcceptedOne() async throws {
+        try await follow([.workout(workout("K", day: 1))], partner: Self.kim)
+        cloud.unlisted = [Self.alex.id]
+        try await follow([.workout(workout("A", day: 1))])
+        #expect(following.partners.map(\.name) == ["Kim"])
+        cloud.unlisted = []
+        await following.refresh()
+        #expect(following.partners.map(\.name) == ["Alex", "Kim"])
+    }
+
+    /// They may have ended sharing before iCloud ever listed them.
+    @Test func theSearchForAnAcceptedPartnerEnds() async throws {
+        cloud.unlisted = [Self.alex.id]
+        try await follow([])
+        time.now += FollowingService.patience + 1
+        await relaunched().refreshIfFollowing()
+        let calls = cloud.calls
+        await relaunched().refreshIfFollowing()
+        #expect(cloud.calls == calls && files.isEmpty)
+    }
+
     @Test func laterChangesAreMerged() async throws {
         let edited = UUID(), deleted = UUID()
         try await follow([
@@ -183,9 +223,40 @@ import Testing
         try await follow([.workout(workout("One", day: 1))])
         cloud.sharers = []
         await following.refresh(force: true)
-        #expect(following.partners.isEmpty && following.formerPartners == [Self.alex] && files.isEmpty)
+        #expect(following.partners.isEmpty && following.formerPartners == [Self.alex])
         following.forgetFormerPartners()
-        #expect(following.formerPartners.isEmpty)
+        #expect(following.formerPartners.isEmpty && files.isEmpty)
+    }
+
+    @Test func aFormerPartnerIsRememberedUntilTheUserWasTold() async throws {
+        try await follow([.workout(workout("Secret", day: 1))])
+        cloud.sharers = []
+        await following.refresh(force: true)
+        // Nothing of the workouts is kept.
+        for file in files { #expect(!String(decoding: try Data(contentsOf: file), as: UTF8.self).contains("Secret")) }
+
+        let next = relaunched()
+        let calls = cloud.calls
+        await next.refreshIfFollowing()
+        #expect(next.formerPartners == [Self.alex])
+        // A former partner is no reason to ask iCloud.
+        #expect(cloud.calls == calls)
+        next.forgetFormerPartners()
+        let last = relaunched()
+        await last.refreshIfFollowing()
+        #expect(last.formerPartners.isEmpty)
+    }
+
+    @Test func aFormerPartnerWhoSharesAgainIsNotNamed() async throws {
+        try await follow([])
+        cloud.sharers = []
+        await following.refresh(force: true)
+        let next = relaunched()
+        try await next.accept(.sample(Self.alex))
+        #expect(next.partners.map(\.id) == [Self.alex.id] && next.formerPartners.isEmpty)
+        let last = relaunched()
+        await last.refreshIfFollowing()
+        #expect(last.formerPartners.isEmpty)
     }
 
     @Test func leavingRemovesThePartnerWithoutAMessage() async throws {

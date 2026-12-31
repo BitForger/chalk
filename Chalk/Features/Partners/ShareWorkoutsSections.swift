@@ -15,7 +15,8 @@ struct ShareWorkoutsSections: View {
         switch sharing.state {
         case .unknown:
             Section("Share My Workouts") {
-                if sharing.lastError == nil { ProgressView("Checking iCloud…") } else { problem }
+                problem
+                if sharing.lastError == nil { ProgressView("Checking iCloud…") }
             }
         case .off:
             Section {
@@ -72,14 +73,16 @@ struct ShareWorkoutsSections: View {
     }
 
     @ViewBuilder private var problem: some View {
+        // Nothing to try again here. Inviting someone turns sharing on again.
+        if let ending = sharing.ending { warning(ending.error) }
         if let error = sharing.lastError {
-            Label(error.localizedDescription, systemImage: "exclamationmark.triangle.fill")
-                .symbolRenderingMode(.multicolor)
-            // Sharing has ended, so there is nothing to try. Inviting someone starts it again.
-            if error != .notShared {
-                Button("Try Again") { Task { await sharing.refresh() } }.disabled(sharing.isWorking)
-            }
+            warning(error)
+            Button("Try Again") { Task { await sharing.refresh() } }.disabled(sharing.isWorking)
         }
+    }
+
+    private func warning(_ error: SharingError) -> some View {
+        Label(error.localizedDescription, systemImage: "exclamationmark.triangle.fill").symbolRenderingMode(.multicolor)
     }
 
     private var stopSection: some View {

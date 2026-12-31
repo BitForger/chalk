@@ -12,13 +12,17 @@ final class FollowingService {
     /// By name.
     private(set) var partners: [FollowedPartner] = []
     /// Partners who stopped sharing with the user, until `forgetFormerPartners()`.
-    private(set) var formerPartners: [Partner] = []
+    var formerPartners: [Partner] { notes.former }
     private(set) var lastError: SharingError?
     private(set) var isRefreshing = false
 
     /// How long partners count as up to date.
     static let minimumInterval: TimeInterval = 60
+    /// How long to look for a partner whose invitation was accepted. They may have ended sharing before iCloud ever
+    /// listed them, and nobody would tell.
+    static let patience: TimeInterval = 24 * 60 * 60
 
+    private var notes = PartnerNotes()
     @ObservationIgnored private let cloud: any SharingCloud
     @ObservationIgnored private let cache: PartnerCache
     @ObservationIgnored private let appVersion: String
@@ -26,8 +30,8 @@ final class FollowingService {
     @ObservationIgnored private var loading: Task<Void, Never>?
     @ObservationIgnored private var hasUnreadFiles = false
     @ObservationIgnored private var refreshing: Task<Void, any Error>?
-    /// Ends when all work handed to `enqueue` so far is done.
-    @ObservationIgnored private var queue: Task<Void, Never>?
+    /// So that no answer from iCloud overwrites a later one.
+    @ObservationIgnored private let queue = TaskQueue()
     @ObservationIgnored private var nextRefresh = Date.distantPast
 
     /// For the app: also refreshes when it becomes active.
@@ -59,7 +63,7 @@ final class FollowingService {
     /// Without `force`, partners fetched a moment ago are not fetched again. Goes on if the caller is cancelled.
     func refresh(force: Bool = false) async {
         if force { nextRefresh = .distantPast }
-        let task = refreshing ?? enqueue { [self] in
+        let task = refreshing ?? queue.add { [self] in
             defer { refreshing = nil }
             await loadCache()
             if now() >= nextRefresh { await fetch() }
@@ -68,18 +72,18 @@ final class FollowingService {
         _ = await task.result
     }
 
-    func forgetFormerPartners() { formerPartners = [] }
+    func forgetFormerPartners() { changeNotes { $0.former = [] } }
 
     // MARK: Following and leaving
 
     /// Accepts an invitation and fetches the partner's workouts. Only throws if accepting failed: should fetching
-    /// fail, `lastError` tells, and it is tried again when the app becomes active.
+    /// fail, `lastError` tells. If `partners` lacks the partner without an error, iCloud does not list them yet. In both
+    /// cases it is tried again whenever the app becomes active.
     func accept(_ invitation: SharingInvitation) async throws {
-        try await enqueue { [self] in
+        try await queue.add { [self] in
             await loadCache()
             try await cloud.accept(invitation)
-            // Without this file, which a full disk may prevent, the partner still appears when their screen opens.
-            try? cache.expectPartner()
+            changeNotes { $0.expected.append(.init(id: invitation.partnerID, since: now())) }
             await fetch()
         }.value
     }
@@ -88,42 +92,33 @@ final class FollowingService {
         // Its answer may still list the partner.
         refreshing?.cancel()
         refreshing = nil
-        try await enqueue { [self] in
+        try await queue.add { [self] in
             await loadCache()
             do {
                 try await cloud.leave(id)
             } catch SharingError.accessRemoved {
                 // Just as well.
             }
+            changeNotes { $0.expected.removeAll { $0.id == id } }
             forget(id)
         }.value
     }
 
     // MARK: Work
 
-    /// One after the other, so that no answer from iCloud overwrites a later one.
-    private func enqueue(_ work: @escaping @MainActor () async throws -> Void) -> Task<Void, any Error> {
-        let previous = queue
-        let task = Task {
-            await previous?.value
-            try await work()
-        }
-        queue = Task { _ = await task.result }
-        return task
-    }
-
-    /// Reads the files once. Returns whether the user follows anyone.
+    /// Reads the files once. Returns whether the user follows anyone, or is about to.
     @discardableResult
     private func loadCache() async -> Bool {
         let task = loading ?? Task {
             let contents = await cache.load()
             partners = contents.partners
+            notes = contents.notes
             sortPartners()
             hasUnreadFiles = contents.hasUnreadFiles
         }
         loading = task
         await task.value
-        return hasUnreadFiles || !partners.isEmpty
+        return hasUnreadFiles || !partners.isEmpty || !notes.expected.isEmpty
     }
 
     private func fetch() async {
@@ -150,8 +145,15 @@ final class FollowingService {
             }
             if let problem { throw problem }
             cache.removeAll(except: partners.map(\.id))
+            let start = now().addingTimeInterval(-Self.patience)
+            // Saves also if nothing changes, in case the file was damaged.
+            changeNotes { notes in
+                notes.expected.removeAll { expected in
+                    expected.since < start || current.contains { $0.id == expected.id }
+                }
+            }
             hasUnreadFiles = false
-            nextRefresh = now().addingTimeInterval(Self.minimumInterval)
+            nextRefresh = notes.expected.isEmpty ? now().addingTimeInterval(Self.minimumInterval) : .distantPast
             lastError = nil
         } catch {
             guard !Task.isCancelled else { return }
@@ -166,7 +168,9 @@ final class FollowingService {
         let changes = try await cloud.changes(from: partner.id, since: updated.token(for: appVersion))
         try Task.checkCancellation()
         updated.merge(changes, from: partner, at: now(), appVersion: appVersion)
-        formerPartners.removeAll { $0.id == partner.id }
+        if formerPartners.contains(where: { $0.id == partner.id }) {
+            changeNotes { $0.former.removeAll { $0.id == partner.id } }
+        }
         partners.removeAll { $0.id == partner.id }
         partners.append(updated)
         sortPartners()
@@ -175,8 +179,16 @@ final class FollowingService {
     }
 
     private func didLoseAccess(_ id: Partner.ID) {
-        if let known = partners.first(where: { $0.id == id }) { formerPartners.append(known.partner) }
+        // Noted first: should Chalk quit in between, the user is still told.
+        if let known = partners.first(where: { $0.id == id }) { changeNotes { $0.former.append(known.partner) } }
         forget(id)
+    }
+
+    private func changeNotes(_ edit: (inout PartnerNotes) -> Void) {
+        edit(&notes)
+        // If this fails, a partner just accepted still appears when their screen opens, and the user may be told twice,
+        // or not at all, that someone no longer shares.
+        try? cache.save(notes)
     }
 
     private func forget(_ id: Partner.ID) {

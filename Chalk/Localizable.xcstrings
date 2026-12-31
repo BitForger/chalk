@@ -1144,6 +1144,9 @@
     "iCloud is busy right now. Try again in a few minutes." : {
 
     },
+    "iCloud is still preparing the workouts. They will appear shortly in Settings, under Training Partners." : {
+
+    },
     "iCloud isn’t allowed on this device. Check the restrictions in Screen Time." : {
 
     },
@@ -1184,6 +1187,9 @@
 
     },
     "Instructions" : {
+
+    },
+    "Invitation Accepted" : {
 
     },
     "Invite a Training Partner" : {
@@ -2661,6 +2667,9 @@
 
     },
     "You share your workouts from another device." : {
+
+    },
+    "You’re signed in to another iCloud account now, so sharing is off here. Partners can still see the workouts in your earlier account. To end that, sign in to it again and choose Stop Sharing." : {
 
     },
     "Your body weight, if you allow it, and cycle data if you turn that on. It stays on this device. Chalk never changes it." : {

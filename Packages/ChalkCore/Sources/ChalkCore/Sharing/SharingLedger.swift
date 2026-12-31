@@ -1,13 +1,19 @@
 import Foundation
 
-/// What this device has uploaded, and to whose iCloud account.
+/// What this device has uploaded, or tried to, and to whose iCloud account.
 ///
 /// Each device keeps its own, because the user's iPhone and iPad can hold different histories: a copy that is not
 /// listed here belongs to another device and is left alone.
 public struct SharingLedger: Codable, Equatable, Sendable {
     public let accountID: String
-    /// The digest of each uploaded copy, by workout ID.
-    public private(set) var uploaded: [UUID: String] = [:]
+    /// By workout ID.
+    private var copies: [UUID: Copy] = [:]
+
+    private enum Copy: Codable, Equatable, Sendable {
+        /// Sent, but iCloud has not answered. It may hold this version, an earlier one or none.
+        case sent
+        case stored(digest: String)
+    }
 
     public init(accountID: String) {
         self.accountID = accountID
@@ -17,14 +23,20 @@ public struct SharingLedger: Codable, Equatable, Sendable {
     public func changes(to copies: [SharedCopy]) -> Changes {
         let current = Set(copies.map(\.id))
         return Changes(
-            saves: copies.filter { uploaded[$0.id] != $0.digest },
-            deletions: uploaded.keys.filter { !current.contains($0) }.sorted())
+            saves: copies.filter { self.copies[$0.id] != .stored(digest: $0.digest) },
+            deletions: self.copies.keys.filter { !current.contains($0) }.sorted())
+    }
+
+    /// Call and save before sending. The answer can get lost after iCloud has stored a copy, and a copy that is not
+    /// listed here would never be deleted.
+    public mutating func willSend(_ changes: Changes) {
+        for id in changes.saves.map(\.id) + changes.deletions { copies[id] = .sent }
     }
 
     /// Call after every batch that arrived, so that an interrupted upload carries on where it stopped.
     public mutating func didStore(saved: [SharedCopy], deleted: [UUID]) {
-        for copy in saved { uploaded[copy.id] = copy.digest }
-        for id in deleted { uploaded[id] = nil }
+        for copy in saved { copies[copy.id] = .stored(digest: copy.digest) }
+        for id in deleted { copies[id] = nil }
     }
 
     public struct Changes: Equatable, Sendable {

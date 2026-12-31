@@ -4,7 +4,7 @@ import Foundation
 /// For temporary stores, which must never reach iCloud.
 nonisolated struct SignedOutCloud: SharingCloud {
     func accountID() async throws -> String { throw SharingError.noAccount }
-    func ownShare() async throws -> OwnShare? { throw SharingError.noAccount }
+    func ownZone() async throws -> OwnZone { throw SharingError.noAccount }
     func startSharing() async throws -> OwnShare { throw SharingError.noAccount }
     func stopSharing() async throws { throw SharingError.noAccount }
     func upload(
