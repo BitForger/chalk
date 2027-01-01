@@ -121,10 +121,13 @@ final class AppModel {
     /// `-figure-gallery` shows every exercise figure instead of the app (see `ChalkApp`),
     /// `-unsaved-routines <name>`, with `-in-memory`, keeps routines being edited for the next launch with that name,
     /// `-cycle-sample period` or `soon`, with `-in-memory`, turns cycle suggestions on with made-up data,
-    /// `-sharing-sample`, with `-in-memory`, follows a made-up training partner and shares without iCloud.
+    /// `-sharing-sample`, with `-in-memory`, follows a made-up training partner and shares without iCloud,
+    /// `-sync-sample`, with `-in-memory`, acts as if iCloud Sync ran, and a workout arrives after a moment,
+    /// `-initialize-cloud-schema` creates the CloudKit record types and quits (see `CloudSchema`).
     static func launch() throws -> AppModel {
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-initialize-cloud-schema") { CloudSchema.initializeAndExit() }
         let isUITesting = arguments.contains("-ui-testing")
         if isUITesting { UIView.setAnimationsEnabled(false) }
         // Unit tests run inside the app, which has no arguments then.
@@ -135,7 +138,7 @@ final class AppModel {
             : AppSettings()
         // Tests and previews must stay out of iCloud, whatever the switch says.
         let isPreview = ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] != nil
-        let store: LaunchStore
+        var store: LaunchStore
         var syncNotices: AsyncStream<SyncNotice>?
         if isTemporary {
             store = LaunchStore(container: try ChalkStore.inMemory())
@@ -145,6 +148,11 @@ final class AppModel {
             (store, syncNotices) = try openStore(settings)
         }
         let container = store.container
+        if isTemporary, arguments.contains("-sync-sample") {
+            settings.syncsWithICloud = true
+            store.isSyncing = true
+            syncNotices = SyncSample.notices(changing: container)
+        }
         if arguments.contains("-sample-data") { try SampleData.fill(container.mainContext) }
         if arguments.contains("-store-sample-data") { try SampleData.fillForStore(container.mainContext) }
         if arguments.contains("-sample-plan") { try SampleData.fillPlan(container.mainContext) }
