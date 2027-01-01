@@ -48,12 +48,15 @@ public struct NotCreatedError: LocalizedError {
 
 public enum SessionError: LocalizedError, Equatable {
     case alreadyActive, noActiveWorkout, nothingLogged
+    /// Sync removed the workout while a screen still showed it.
+    case deleted
 
     public var title: String {
         switch self {
         case .alreadyActive: String(localized: "Workout in Progress", bundle: .module)
         case .noActiveWorkout: String(localized: "No Workout in Progress", bundle: .module)
         case .nothingLogged: String(localized: "No Sets Completed", bundle: .module)
+        case .deleted: String(localized: "Workout Deleted", bundle: .module)
         }
     }
 
@@ -62,6 +65,7 @@ public enum SessionError: LocalizedError, Equatable {
         case .alreadyActive: String(localized: "Finish or discard your current workout first.", bundle: .module)
         case .noActiveWorkout: String(localized: "There is no workout in progress.", bundle: .module)
         case .nothingLogged: String(localized: "Complete at least one set before finishing.", bundle: .module)
+        case .deleted: String(localized: "This workout was deleted on another device.", bundle: .module)
         }
     }
 }
@@ -178,6 +182,7 @@ public final class WorkoutSessionStore {
     /// Order is repaired afterwards, so callers may insert, delete and move freely.
     /// `change` may only throw before it has changed anything.
     public func edit(_ workout: Workout, _ change: (Workout) throws -> Void) throws {
+        guard !workout.wasDeleted else { throw SessionError.deleted }
         // Read first, so that a failing fetch leaves everything untouched.
         let answers = try context.steadinessAnswers(for: workout.orderedExercises.map(\.id))
         try commit {
@@ -344,6 +349,8 @@ public final class WorkoutSessionStore {
 
     /// Deletes a finished workout for good. Ask the user first.
     public func delete(_ workout: Workout) throws {
+        // Deleted on another device meanwhile, which is what was wanted.
+        guard !workout.wasDeleted else { return }
         guard !workout.isActive else { return try discard() }
         let (id, healthKitID) = (workout.id, workout.healthKitID)
         try commit { try deleteWithRelated(workout) } then: {
@@ -371,10 +378,12 @@ public final class WorkoutSessionStore {
 
     /// Records the Apple Health sample for a workout. Observers are not told, since nothing they show changed.
     public func setHealthKitID(_ healthKitID: UUID?, for workout: Workout) throws {
+        guard !workout.wasDeleted else { return }
         try commit { workout.healthKitID = healthKitID }
     }
 
     public func setHealthRecorder(_ recorder: HealthRecorder, for workout: Workout) throws {
+        guard !workout.wasDeleted else { return }
         try commit { workout.healthRecorder = recorder }
     }
 
@@ -386,7 +395,7 @@ public final class WorkoutSessionStore {
         answers.filter { !kept.contains($0.workoutExerciseID) }.forEach(context.delete)
     }
 
-    private func deleteWithRelated(_ workout: Workout) throws {
+    func deleteWithRelated(_ workout: Workout) throws {
         let answers = try context.steadinessAnswers(for: workout.orderedExercises.map(\.id))
         let adjustments = try context.adjustments(for: [workout.id])
         answers.forEach(context.delete)
@@ -424,7 +433,7 @@ public final class WorkoutSessionStore {
         }
     }
 
-    private func notify(_ event: (any WorkoutObserver) -> Void) { observers.forEach(event) }
+    func notify(_ event: (any WorkoutObserver) -> Void) { observers.forEach(event) }
 }
 
 extension ChalkSchemaV1.WorkoutSet {

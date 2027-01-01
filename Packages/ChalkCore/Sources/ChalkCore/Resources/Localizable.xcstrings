@@ -286,6 +286,9 @@
     "This weight should suit sets of %lld better." : {
 
     },
+    "This workout was deleted on another device." : {
+
+    },
     "Traps" : {
 
     },
@@ -308,6 +311,9 @@
 
     },
     "Upper Body" : {
+
+    },
+    "Workout Deleted" : {
 
     },
     "Workout in Progress" : {
