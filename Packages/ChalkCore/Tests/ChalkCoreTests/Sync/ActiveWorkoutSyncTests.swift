@@ -104,6 +104,26 @@ import Testing
         #expect(relaunched.active?.title == "Mine")
     }
 
+    /// Reading a model anew before writing to it must not take one that was never stored for a deleted one.
+    @Test func aWorkoutThatWasNeverStoredCanStillBeLogged() throws {
+        var isFull = true
+        let store = try WorkoutSessionStore(context: container.mainContext, defaults: device.defaults) {
+            if isFull { throw CocoaError(.fileWriteOutOfSpace) }
+            try $0.save()
+        }
+        #expect(throws: SaveError.self) { try store.startEmpty(title: "Mine") }
+        let workout = try #require(store.active)
+        #expect(throws: SaveError.self) { try store.addExercise(squat, to: workout) }
+        let exercise = workout.orderedExercises[0]
+        #expect(throws: SaveError.self) { try store.addSet(to: exercise) }
+        #expect(throws: SaveError.self) { try store.setCompleted(true, exercise.orderedSets[0]) }
+        try store.reload()
+        #expect(store.active === workout)
+        isFull = false
+        #expect(try store.finish().completedSets.count == 1)
+        #expect(try stored(workout.id)?.endedAt != nil)
+    }
+
     @Test func aWorkoutEndedElsewhereStopsBeingActive() throws {
         let store = try launch()
         let id = try store.startEmpty(title: "Mine").id
