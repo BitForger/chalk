@@ -99,15 +99,8 @@ nonisolated struct CloudKitSharing: SharingCloud {
     @concurrent
     func changes(from partner: Partner.ID, since token: Data?) async throws -> PartnerChanges {
         try await Cloud.mapping(.partner) {
-            try await PartnerChanges.collect(since: token.flatMap(CKServerChangeToken.read)) { token in
-                let page = try await Cloud.perform(in: .shared) {
-                    try await $0.recordZoneChanges(inZoneWith: partner.zoneID, since: token)
-                }
-                return PartnerChanges.Page(
-                    records: try page.modificationResultsByID.values.map { try $0.get().record },
-                    deleted: page.deletions.compactMap { SharedRecord.workoutID(of: $0.recordID, type: $0.recordType) },
-                    token: page.changeToken, moreComing: page.moreComing)
-            }
+            let changes = try await Cloud.changes(of: partner.zoneID, in: .shared, since: token)
+            return PartnerChanges(changes, token: changes.token)
         }
     }
 
