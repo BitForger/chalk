@@ -167,6 +167,17 @@ import Testing
         #expect(try store.safetyCopies.all().count == 1)
     }
 
+    @Test func aSafetyCopyCanBeKeptAtAnyTime() async throws {
+        #expect(try await !store.transfer.saveSafetyCopy())
+        #expect(try store.safetyCopies.all().isEmpty)
+
+        try store.addWorkout("Old")
+        let before = try await store.transfer.backup()
+        #expect(try await store.transfer.saveSafetyCopy(at: before.createdAt))
+        let copy = try #require(try store.safetyCopies.all().first)
+        #expect(try ChalkBackup(data: Data(contentsOf: copy.url)) == before)
+    }
+
     @Test func aFailureLeavesEverythingAsItWas() async throws {
         struct Failure: Error {}
         try store.fillEveryField()

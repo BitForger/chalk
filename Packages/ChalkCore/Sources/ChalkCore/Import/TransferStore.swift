@@ -76,11 +76,7 @@ public actor TransferStore {
     // MARK: Writing files
 
     public func backup(at date: Date = .now) throws -> ChalkBackup {
-        try currentBackup(makeContext(), at: date)
-    }
-
-    private func currentBackup(_ context: ModelContext, at date: Date) throws -> ChalkBackup {
-        var backup = try ChalkBackup(context: context, createdAt: date)
+        var backup = try ChalkBackup(context: makeContext(), createdAt: date)
         backup.plateSettings = plateSettings
         return backup
     }
@@ -97,6 +93,17 @@ public actor TransferStore {
         try makeContext().fetchCount(FetchDescriptor<Workout>())
     }
 
+    // MARK: Safety copies
+
+    /// Keeps a copy of everything, for before a change that cannot be undone. False if there is nothing to keep.
+    @discardableResult
+    public func saveSafetyCopy(at date: Date = .now) throws -> Bool {
+        let current = try backup(at: date)
+        guard !current.isEmpty else { return false }
+        try safetyCopies.save(current)
+        return true
+    }
+
     // MARK: Restoring
 
     /// - `merge` adds what is missing and leaves everything already stored as it is.
@@ -111,11 +118,7 @@ public actor TransferStore {
         switch mode {
         case .replace:
             if isActive { throw TransferError.workoutInProgress }
-            let current = try currentBackup(context, at: now)
-            if !current.isEmpty {
-                try safetyCopies.save(current)
-                result.savedSafetyCopy = true
-            }
+            result.savedSafetyCopy = try saveSafetyCopy(at: now)
             added = backup.repaired()
             try deleteEverything(in: context)
         case .merge:
