@@ -1,16 +1,23 @@
-import ChalkCore
 import CloudKit
 import Foundation
 
-/// What is sent to iCloud in one request.
-nonisolated struct UploadBatch: Equatable, Sendable {
-    enum Item: Equatable, Sendable {
-        case save(SharedCopy)
-        case delete(UUID)
+/// Something that is saved as one record.
+nonisolated protocol Uploadable: Sendable {
+    associatedtype ID: Hashable, Sendable
+    var id: ID { get }
+    /// Roughly, with the record's name and fields.
+    var uploadBytes: Int { get }
+}
 
-        var id: UUID {
+/// What is sent to iCloud in one request.
+nonisolated struct UploadBatch<Value: Uploadable>: Sendable {
+    enum Item: Sendable {
+        case save(Value)
+        case delete(Value.ID)
+
+        var id: Value.ID {
             switch self {
-            case .save(let copy): copy.id
+            case .save(let value): value.id
             case .delete(let id): id
             }
         }
@@ -18,23 +25,23 @@ nonisolated struct UploadBatch: Equatable, Sendable {
         /// Roughly, with the record's name and fields.
         var bytes: Int {
             switch self {
-            case .save(let copy): copy.data.count + 500
+            case .save(let value): value.uploadBytes
             case .delete: 100
             }
         }
     }
 
     /// Half of what CloudKit accepts in one request, 400 records and 2 MB. Its limits can change.
-    static let maximumCount = 200
-    static let maximumBytes = 1_000_000
+    static var maximumCount: Int { 200 }
+    static var maximumBytes: Int { 1_000_000 }
 
     var items: [Item]
 
-    var copies: [SharedCopy] {
-        items.compactMap { if case .save(let copy) = $0 { copy } else { nil } }
+    var saves: [Value] {
+        items.compactMap { if case .save(let value) = $0 { value } else { nil } }
     }
 
-    var deletions: [UUID] {
+    var deletions: [Value.ID] {
         items.compactMap { if case .delete(let id) = $0 { id } else { nil } }
     }
 
@@ -46,7 +53,7 @@ nonisolated struct UploadBatch: Equatable, Sendable {
 
     /// Something too large for any batch gets its own.
     static func batches(
-        of items: [Item], maximumCount: Int = maximumCount, maximumBytes: Int = maximumBytes
+        of items: [Item], maximumCount: Int = Self.maximumCount, maximumBytes: Int = Self.maximumBytes
     ) -> [UploadBatch] {
         var batches: [UploadBatch] = []
         var bytes = 0
@@ -63,24 +70,29 @@ nonisolated struct UploadBatch: Equatable, Sendable {
     }
 }
 
+nonisolated extension UploadBatch: Equatable where Value: Equatable {}
+nonisolated extension UploadBatch.Item: Equatable where Value: Equatable {}
+
 // MARK: - Sending
 
 nonisolated extension UploadBatch {
     /// What became of each item.
     struct Outcome: Sendable {
-        var stored: Set<UUID> = []
-        var failures: [UUID: any Error] = [:]
+        var stored: Set<Value.ID> = []
+        /// Turned down for a reason `send` takes care of itself: neither stored nor a failure.
+        var refused: Set<Value.ID> = []
+        var failures: [Value.ID: any Error] = [:]
     }
 
-    /// Sends everything and reports each batch that arrived. What failed for one workout is thrown at the end, so that
+    /// Sends everything and reports each batch that arrived. What failed for one item is thrown at the end, so that
     /// it does not hold back the others. What would fail for all of them is thrown at once.
     static func upload(
-        _ copies: [SharedCopy], deleting ids: [UUID],
-        didStore: (_ saved: [SharedCopy], _ deleted: [UUID]) async -> Void,
+        _ saves: [Value], deleting ids: [Value.ID],
+        didStore: (_ saved: [Value], _ deleted: [Value.ID]) async -> Void,
         send: (UploadBatch) async throws -> Outcome
     ) async throws {
         // Deletions first: they still work when the user's iCloud storage is full.
-        var waiting = batches(of: ids.map(Item.delete) + copies.map(Item.save))
+        var waiting = batches(of: ids.map(Item.delete) + saves.map(Item.save))
         var failures: [any Error] = []
         while !waiting.isEmpty {
             try Task.checkCancellation()
@@ -95,11 +107,11 @@ nonisolated extension UploadBatch {
             }
 
             let stored = UploadBatch(items: batch.items.filter { outcome.stored.contains($0.id) })
-            if !stored.items.isEmpty { await didStore(stored.copies, stored.deletions) }
+            if !stored.items.isEmpty { await didStore(stored.saves, stored.deletions) }
 
             var tooMuch = UploadBatch(items: [])
             var failed: [any Error] = []
-            for item in batch.items where !outcome.stored.contains(item.id) {
+            for item in batch.items where !outcome.stored.contains(item.id) && !outcome.refused.contains(item.id) {
                 let error = outcome.failures[item.id] ?? CKError(.internalError)
                 if batch.items.count > 1, (error as? CKError)?.code == .limitExceeded {
                     tooMuch.items.append(item)
@@ -117,19 +129,22 @@ nonisolated extension UploadBatch {
 }
 
 nonisolated extension UploadBatch.Outcome {
+    /// `item` tells which item a record is, `nil` for a record that is none.
     init(
-        saves: [CKRecord.ID: Result<CKRecord, any Error>], deletions: [CKRecord.ID: Result<Void, any Error>]
+        saves: [CKRecord.ID: Result<CKRecord, any Error>], deletions: [CKRecord.ID: Result<Void, any Error>],
+        item: (CKRecord.ID) -> Value.ID?
     ) {
-        for (id, result) in saves { add(id, error: result.failure) }
-        for (id, result) in deletions {
-            // Already gone is what was asked for. A missing zone is not: then sharing has ended.
+        for (record, result) in saves {
+            if let id = item(record) { add(id, error: result.failure) }
+        }
+        for (record, result) in deletions {
+            // Already gone is what was asked for. A missing zone is not: then the zone was deleted.
             let isGone = (result.failure as? CKError)?.code == .unknownItem
-            add(id, error: isGone ? nil : result.failure)
+            if let id = item(record) { add(id, error: isGone ? nil : result.failure) }
         }
     }
 
-    private mutating func add(_ id: CKRecord.ID, error: (any Error)?) {
-        guard let id = UUID(uuidString: id.recordName) else { return }
+    private mutating func add(_ id: Value.ID, error: (any Error)?) {
         if let error { failures[id] = error } else { stored.insert(id) }
     }
 }

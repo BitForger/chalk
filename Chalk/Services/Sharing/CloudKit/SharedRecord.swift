@@ -2,6 +2,10 @@ import ChalkCore
 import CloudKit
 import Foundation
 
+nonisolated extension SharedCopy: Uploadable {
+    var uploadBytes: Int { data.count + 500 }
+}
+
 /// How a workout is stored in iCloud: its ID as the record's name, and the rest encrypted.
 nonisolated enum SharedRecord {
     static let type = "SharedWorkout"

@@ -5,6 +5,8 @@ import Testing
 @testable import Chalk
 
 @Suite struct UploadBatchTests {
+    typealias Batch = UploadBatch<SharedCopy>
+
     /// Stands in for iCloud, and remembers what arrived.
     final class Server {
         var stored: [UUID] = []
@@ -17,9 +19,9 @@ import Testing
 
     func upload(
         _ copies: [SharedCopy], deleting ids: [UUID] = [],
-        answer: (UploadBatch) throws -> UploadBatch.Outcome = { .init(stored: Set($0.items.map(\.id))) }
+        answer: (Batch) throws -> Batch.Outcome = { .init(stored: Set($0.items.map(\.id))) }
     ) async throws {
-        try await UploadBatch.upload(copies, deleting: ids) { saved, deleted in
+        try await Batch.upload(copies, deleting: ids) { saved, deleted in
             server.stored += saved.map(\.id)
             server.deleted += deleted
             server.reports += 1
@@ -32,26 +34,26 @@ import Testing
     // MARK: Splitting
 
     @Test func splitsByCount() {
-        let items = (0..<5).map { _ in UploadBatch.Item.save(SharingSamples.copy()) }
-        let batches = UploadBatch.batches(of: items, maximumCount: 2)
+        let items = (0..<5).map { _ in Batch.Item.save(SharingSamples.copy()) }
+        let batches = Batch.batches(of: items, maximumCount: 2)
         #expect(batches.map(\.items.count) == [2, 2, 1])
         #expect(batches.flatMap(\.items) == items)
-        #expect(UploadBatch.batches(of: []).isEmpty)
+        #expect(Batch.batches(of: []).isEmpty)
     }
 
     @Test func splitsByBytes() {
         let sizes = [400, 400, 400, 5000, 10]
-        let items = sizes.map { UploadBatch.Item.save(SharingSamples.copy(bytes: $0)) }
-        let batches = UploadBatch.batches(of: items, maximumBytes: 2000)
+        let items = sizes.map { Batch.Item.save(SharingSamples.copy(bytes: $0)) }
+        let batches = Batch.batches(of: items, maximumBytes: 2000)
         #expect(batches.map(\.items.count) == [2, 1, 1, 1])
         #expect(batches.flatMap(\.items) == items)
     }
 
     @Test func staysWithinCloudKitsLimits() {
-        let items = (0..<1000).map { _ in UploadBatch.Item.save(SharingSamples.copy(bytes: 20_000)) }
-        for batch in UploadBatch.batches(of: items) {
+        let items = (0..<1000).map { _ in Batch.Item.save(SharingSamples.copy(bytes: 20_000)) }
+        for batch in Batch.batches(of: items) {
             #expect(batch.items.count <= 400)
-            #expect(batch.copies.reduce(0) { $0 + $1.data.count } < 2_000_000)
+            #expect(batch.saves.reduce(0) { $0 + $1.data.count } < 2_000_000)
         }
     }
 
@@ -133,12 +135,37 @@ import Testing
         }
     }
 
+    // MARK: Other items
+
+    private struct Note: Uploadable {
+        let id: String
+        var uploadBytes: Int { 10 }
+    }
+
+    @Test func whatIsRefusedIsNeitherStoredNorAFailure() async throws {
+        var reported: [String] = []
+        func send(_ ids: [String], invalid: Set<String> = []) async throws {
+            try await UploadBatch.upload(ids.map(Note.init), deleting: []) { saved, _ in
+                reported += saved.map(\.id)
+            } send: { _ in
+                .init(
+                    stored: ["new"], refused: ["changed"],
+                    failures: Dictionary(uniqueKeysWithValues: invalid.map { ($0, CKError(.invalidArguments)) }))
+            }
+        }
+        try await send(["new", "changed"])
+        await #expect(throws: SharingError.failed(code: 12)) {
+            try await send(["new", "changed", "bad"], invalid: ["bad"])
+        }
+        #expect(reported == ["new", "new"])
+    }
+
     // MARK: Results from CloudKit
 
     @Test func deletingWhatIsGoneSucceeds() {
         let (saved, refused, gone, deleted, noZone) = (UUID(), UUID(), UUID(), UUID(), UUID())
         func id(_ workout: UUID) -> CKRecord.ID { SharedRecord.id(workout, in: SharingSamples.zone) }
-        let outcome = UploadBatch.Outcome(
+        let outcome = Batch.Outcome(
             saves: [
                 id(saved): .success(CKRecord(recordType: SharedRecord.type, recordID: id(saved))),
                 id(refused): .failure(CKError(.invalidArguments)),
@@ -146,7 +173,8 @@ import Testing
             deletions: [
                 id(deleted): .success(()), id(gone): .failure(CKError(.unknownItem)),
                 id(noZone): .failure(CKError(.zoneNotFound)),
-            ])
+            ]
+        ) { UUID(uuidString: $0.recordName) }
         #expect(outcome.stored == [saved, gone, deleted])
         #expect(Set(outcome.failures.keys) == [refused, noZone])
     }

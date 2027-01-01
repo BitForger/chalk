@@ -64,13 +64,15 @@ nonisolated struct CloudKitSharing: SharingCloud {
         didStore: @Sendable (_ saved: [SharedCopy], _ deleted: [UUID]) async -> Void
     ) async throws {
         try await UploadBatch.upload(copies, deleting: ids, didStore: didStore) { batch in
-            let records = batch.copies.map { SharedRecord.make(from: $0, in: Self.zoneID) }
+            let records = batch.saves.map { SharedRecord.make(from: $0, in: Self.zoneID) }
             let deletions = batch.deletions.map { SharedRecord.id($0, in: Self.zoneID) }
             let results = try await Cloud.perform(in: .private) {
                 // Not atomically, so that one bad copy does not keep the others from arriving.
                 try await $0.modifyRecords(saving: records, deleting: deletions, savePolicy: .allKeys, atomically: false)
             }
-            return UploadBatch.Outcome(saves: results.saveResults, deletions: results.deleteResults)
+            return .init(saves: results.saveResults, deletions: results.deleteResults) {
+                UUID(uuidString: $0.recordName)
+            }
         }
     }
 
