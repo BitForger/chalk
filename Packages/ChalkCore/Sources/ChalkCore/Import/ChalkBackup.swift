@@ -205,23 +205,33 @@ extension ChalkBackup {
         let version: Int?
     }
 
-    public func encoded() throws -> Data {
+    /// Also how synced items are written, see `Sync/`.
+    static var encoder: JSONEncoder {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         encoder.dateEncodingStrategy = .deferredToDate
         // JSON has no word for these. Without this, one bad number would make every backup fail.
         encoder.nonConformingFloatEncodingStrategy = .convertToString(
             positiveInfinity: "Infinity", negativeInfinity: "-Infinity", nan: "NaN")
-        return try encoder.encode(self)
+        return encoder
+    }
+
+    static var decoder: JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .deferredToDate
+        decoder.nonConformingFloatDecodingStrategy = .convertFromString(
+            positiveInfinity: "Infinity", negativeInfinity: "-Infinity", nan: "NaN")
+        return decoder
+    }
+
+    public func encoded() throws -> Data {
+        try Self.encoder.encode(self)
     }
 
     /// Reads and checks the whole file. Throws a `TransferError` if anything is missing or unreadable.
     public init(data: Data) throws {
         guard !data.isEmpty else { throw TransferError.empty }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .deferredToDate
-        decoder.nonConformingFloatDecodingStrategy = .convertFromString(
-            positiveInfinity: "Infinity", negativeInfinity: "-Infinity", nan: "NaN")
+        let decoder = Self.decoder
         guard let header = try? decoder.decode(Header.self, from: data) else { throw TransferError.damaged }
         guard header.format == Self.format else { throw TransferError.unknownFile }
         guard let version = header.version, version >= 1 else { throw TransferError.damaged }

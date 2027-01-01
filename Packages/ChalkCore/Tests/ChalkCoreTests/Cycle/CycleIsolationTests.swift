@@ -24,7 +24,7 @@ struct CycleIsolationTests {
         "ChalkWidgets", "ChalkWatch", "Packages/ChalkCore/Sources/ChalkCore/Import",
         "Packages/ChalkCore/Sources/ChalkCore/Plans", "Packages/ChalkCore/Sources/ChalkCore/LiveActivity",
         "Packages/ChalkCore/Sources/ChalkCore/WatchSync", "Packages/ChalkCore/Sources/ChalkCore/Models",
-        "Packages/ChalkCore/Sources/ChalkCore/Sharing",
+        "Packages/ChalkCore/Sources/ChalkCore/Sharing", "Packages/ChalkCore/Sources/ChalkCore/Sync",
         "Chalk/Services/Watch", "Chalk/Services/LiveActivity", "Chalk/Services/RestTimer", "Chalk/Services/Sharing",
     ])
     func outgoingCodeKnowsNothingOfCycles(folder: String) throws {
