@@ -96,4 +96,45 @@ import Testing
             }
         }
     }
+
+    private func insert(_ backup: ChalkBackup, into container: ModelContainer) throws {
+        try elsewhere(container) { context in
+            backup.workouts.forEach { $0.insert(into: context) }
+            backup.routines.forEach { $0.insert(into: context) }
+            backup.plans.forEach { $0.insert(into: context) }
+            backup.customExercises.forEach { $0.insert(into: context) }
+        }
+    }
+
+    private func rows(_ container: ModelContainer) throws -> ChalkBackup {
+        try ChalkBackup(context: ModelContext(container), createdAt: start)
+    }
+
+    /// Two devices restore one backup, stamp, receive each other's rows and tidy, neither knowing of the other.
+    @Test func twoDevicesFilledFromOneBackupEndWithTheSameSingleItems() throws {
+        let backup = try rows(try filled())
+        let (one, two) = (try ChalkStore.inMemory(), try ChalkStore.inMemory())
+        try insert(backup, into: one)
+        try insert(backup, into: two)
+        var first = Constant(value: .max / 4), other = Constant(value: .max / 4 * 3)
+        try ChalkStore.stampDates(in: one, using: &first)
+        try ChalkStore.stampDates(in: two, using: &other)
+        let (fromOne, fromTwo) = (try rows(one), try rows(two))
+        try insert(fromTwo, into: one)
+        try insert(fromOne, into: two)
+        for container in [one, two] {
+            try WorkoutSessionStore(context: container.mainContext).tidy(now: start.addingTimeInterval(5001))
+        }
+
+        // Sorted, because the two unfinished copies share a title.
+        #expect(try dates(one).sorted() == dates(two).sorted())
+        let kept = try rows(one)
+        // Both copies of the unfinished workout are left alone.
+        #expect(kept.workouts.count == 22)
+        #expect(Set(kept.workouts.map(\.id)) == Set(backup.workouts.map(\.id)))
+        #expect(kept.routines.count == 20)
+        #expect(kept.plans.count == 20)
+        #expect(kept.customExercises.count == 20)
+        #expect(kept.workouts.flatMap(\.exercises).flatMap(\.sets).count == 44)
+    }
 }
