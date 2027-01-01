@@ -4,7 +4,8 @@ import Testing
 @testable import ChalkCore
 
 /// Several devices that create, edit and delete at random and sync through one cloud, with passes that stop
-/// anywhere. Afterwards all must hold the same, and nothing that nobody deleted may be gone.
+/// anywhere and others that write what a pass is about to send. Afterwards all must hold the same, and nothing
+/// that nobody deleted may be gone.
 ///
 /// iCloud saves and deletes only what the sender saw. With an even seed every edit is also noted when it is made,
 /// and each one is unlike any before. Then the last edit of an item must also be what remains. With an odd seed
@@ -48,8 +49,17 @@ private struct Random: RandomNumberGenerator {
 
 private struct Cloud {
     struct Stored {
+        /// As it was sent.
         var data: Data
         var changedAt: Date
+        var writer: Int
+
+        /// Device 2 runs a version that writes items differently, so what it wrote looks different to the others.
+        /// To itself it is as it sent it, which its ledger relies on.
+        func document(_ key: SyncKey, for reader: Int) throws -> SyncDocument {
+            let sent = try SyncDocument(key: key, data: data)
+            return writer == 2 && reader != 2 ? try sent.writtenByAnotherVersion() : sent
+        }
     }
 
     var records: [SyncKey: Stored] = [:]
@@ -70,26 +80,26 @@ private struct Cloud {
         records[key] = stored
     }
 
-    private func digest(of key: SyncKey) -> String? {
-        records[key].map { SyncContents.digest(of: $0.data) }
+    private func digest(of key: SyncKey, for reader: Int) throws -> String? {
+        try records[key]?.document(key, for: reader).digest
     }
 
     /// `false` for a conflict, which changes nothing.
-    mutating func save(_ key: SyncKey, _ stored: Stored, replacing: String?) -> Bool {
-        guard digest(of: key) == replacing else { return false }
+    mutating func save(_ key: SyncKey, _ stored: Stored, replacing: String?) throws -> Bool {
+        guard try digest(of: key, for: stored.writer) == replacing else { return false }
         write(key, stored)
         return true
     }
 
     /// One that is gone already counts as deleted.
-    mutating func delete(_ deletion: SyncDeletion) -> Bool {
-        guard let digest = digest(of: deletion.key) else { return true }
+    mutating func delete(_ deletion: SyncDeletion, by device: Int) throws -> Bool {
+        guard let digest = try digest(of: deletion.key, for: device) else { return true }
         guard digest == deletion.expected else { return false }
         write(deletion.key, nil)
         return true
     }
 
-    func fetch(since token: Data?, cannotRead: Set<SyncKey>) throws -> (SyncFetch, upTo: Data) {
+    func fetch(since token: Data?, by device: Int, cannotRead: Set<SyncKey>) throws -> (SyncFetch, upTo: Data) {
         let since = token.map { Int(String(decoding: $0, as: UTF8.self))! }
         var fetch = SyncFetch(isComplete: since == nil)
         for key in Set(records.keys).union(written.keys).sorted() {
@@ -98,7 +108,7 @@ private struct Cloud {
                 if cannotRead.contains(key) {
                     fetch.unreadable.insert(key)
                 } else {
-                    let document = try SyncDocument(key: key, data: stored.data)
+                    let document = try stored.document(key, for: device)
                     fetch.records.append(SyncRecord(document: document, changedAt: stored.changedAt))
                 }
             } else if since != nil {
@@ -177,6 +187,11 @@ private struct World {
     // MARK: Users
 
     mutating func userDoesSomething(on device: Device) throws {
+        try userActs(on: device) { world in try world.doSomething(on: device) }
+    }
+
+    /// Notes what `action` did to the items.
+    private mutating func userActs(on device: Device, _ action: (inout World) throws -> Void) throws {
         // While the app reads the store, its user waits. Otherwise the time of an edit could be lost.
         if isStrict, device.isScanning { return }
         // Without this, two things may happen at the same moment.
@@ -185,23 +200,7 @@ private struct World {
             Dictionary(uniqueKeysWithValues: try SyncDocument.all(from: device.context).map { ($0.key, $0.digest) })
         }
         let before = try digests()
-        switch random.below(100) {
-        case 0..<14: insertWorkout(on: device)
-        case 14..<20: try importWorkout(on: device)
-        case 20..<42: try editWorkout(on: device)
-        case 42..<52: try deleteWorkout(on: device)
-        case 52..<66: try changeRoutine(on: device)
-        case 66..<74: try changePlan(on: device)
-        case 74..<80: try changeCustomExercise(on: device)
-        case 80..<86: try changePreference(on: device)
-        case 86..<91: try toggleAvoided(on: device)
-        case 91..<95: try useActiveWorkout(on: device)
-        case 95..<98:
-            if let key = cloud.records.keys.sorted().randomElement(using: &random) { device.cannotRead.insert(key) }
-        default:
-            device.cannotRead = []
-            device.appVersion += 1
-        }
+        try action(&self)
         try device.context.save()
 
         let after = try digests()
@@ -212,10 +211,56 @@ private struct World {
         }
         for key in before.keys where after[key] == nil {
             deleted.insert(key)
+            editors[key, default: []].insert(device.number)
             lastEdit[key] = nil
         }
         // The app notes an edit when it is made, but may be closed right after.
         if isStrict || random.chance(60) { try device.noteEdits(at: now) }
+    }
+
+    private mutating func doSomething(on device: Device) throws {
+        switch random.below(100) {
+        case 0..<14: insertWorkout(on: device)
+        case 14..<20: try importWorkout(on: device)
+        case 20..<42: try editWorkout(on: device)
+        case 42..<52: try deleteWorkout(on: device)
+        case 52..<66: try changeRoutine(on: device)
+        case 66..<74: try changePlan(on: device)
+        case 74..<80: try changeCustomExercise(on: device)
+        case 80..<86: try changePreference(random.pick(["Plank", "Pullups"]), on: device)
+        case 86..<91: try toggleAvoided(random.pick(["Plank", "Pullups"]), on: device)
+        case 91..<95: try useActiveWorkout(on: device)
+        case 95..<98:
+            if let key = cloud.records.keys.sorted().randomElement(using: &random) { device.cannotRead.insert(key) }
+        default:
+            device.cannotRead = []
+            device.appVersion += 1
+        }
+    }
+
+    /// Edits or deletes this item, if the device has it. A preference or an avoided exercise is made if not.
+    private mutating func change(_ key: SyncKey, on device: Device) throws {
+        let removes = random.chance(30)
+        switch key.kind {
+        case .workout:
+            guard let workout = try stored(Workout.self, on: device).first(where: { .workout($0.id) == key }),
+                  !workout.isActive else { return }
+            if removes { try delete(workout, on: device) } else { try edit(workout, on: device) }
+        case .routine:
+            guard let routine = try stored(Routine.self, on: device).first(where: { .routine($0.id) == key })
+            else { return }
+            if removes { device.context.delete(routine) } else { routine.name = text() }
+        case .plan:
+            guard let plan = try stored(TrainingPlan.self, on: device).first(where: { .plan($0.id) == key })
+            else { return }
+            if removes { try delete(plan, on: device) } else { plan.name = text() }
+        case .customExercise:
+            guard let exercise = try stored(CustomExercise.self, on: device).first(where: { $0.exerciseID == key.id })
+            else { return }
+            if removes { device.context.delete(exercise) } else { exercise.name = text() }
+        case .preference: try changePreference(key.id, on: device)
+        case .avoidedExercise: try toggleAvoided(key.id, on: device)
+        }
     }
 
     private func stored<Model: PersistentModel>(_ type: Model.Type, on device: Device) throws -> [Model] {
@@ -274,6 +319,10 @@ private struct World {
 
     private mutating func editWorkout(on device: Device) throws {
         guard let workout = try any(Workout.self, on: device, by: \.id.uuidString), !workout.isActive else { return }
+        try edit(workout, on: device)
+    }
+
+    private mutating func edit(_ workout: Workout, on device: Device) throws {
         let exercises = workout.orderedExercises
         switch random.below(6) {
         case 0: workout.title = text()
@@ -299,6 +348,10 @@ private struct World {
 
     private mutating func deleteWorkout(on device: Device) throws {
         guard let workout = try any(Workout.self, on: device, by: \.id.uuidString), !workout.isActive else { return }
+        try delete(workout, on: device)
+    }
+
+    private mutating func delete(_ workout: Workout, on device: Device) throws {
         if let importID = workout.importID { deletedImports.insert(importID) }
         try device.store.delete(workout)
     }
@@ -326,8 +379,7 @@ private struct World {
     private mutating func changePlan(on device: Device) throws {
         let plan = try any(TrainingPlan.self, on: device, by: \.id.uuidString)
         if let plan, random.chance(25) {
-            try device.context.reviews(of: plan.id).forEach(device.context.delete)
-            device.context.delete(plan)
+            try delete(plan, on: device)
         } else if let plan, random.chance(60) {
             if random.chance(50) {
                 plan.name = text()
@@ -340,6 +392,11 @@ private struct World {
             (plan.id, plan.sharedID, plan.createdAt) = (newID(), newID(), now)
             device.context.insert(plan)
         }
+    }
+
+    private func delete(_ plan: TrainingPlan, on device: Device) throws {
+        try device.context.reviews(of: plan.id).forEach(device.context.delete)
+        device.context.delete(plan)
     }
 
     private mutating func changeCustomExercise(on device: Device) throws {
@@ -356,8 +413,7 @@ private struct World {
         }
     }
 
-    private mutating func changePreference(on device: Device) throws {
-        let id = random.pick(["Plank", "Pullups"])
+    private mutating func changePreference(_ id: String, on device: Device) throws {
         let existing = try stored(ExercisePreference.self, on: device).first { $0.exerciseID == id }
         let preference = existing ?? ExercisePreference(exerciseID: id)
         if existing == nil { device.context.insert(preference) }
@@ -365,8 +421,7 @@ private struct World {
         preference.updatedAt = now
     }
 
-    private mutating func toggleAvoided(on device: Device) throws {
-        let id = random.pick(["Plank", "Pullups"])
+    private mutating func toggleAvoided(_ id: String, on device: Device) throws {
         let existing = try stored(AvoidedExercise.self, on: device).filter { $0.exerciseID == id }
         if existing.isEmpty {
             let avoided = AvoidedExercise(exerciseID: id)
@@ -400,6 +455,16 @@ private struct World {
         }
     }
 
+    /// Another device gets this item, changes it and syncs, so that what `device` is about to send is out of date.
+    private mutating func overtake(_ device: Device, at key: SyncKey) async throws {
+        let others = devices.filter { $0 !== device && $0.running == nil }
+        guard !others.isEmpty, random.chance(8) else { return }
+        let other = random.pick(others)
+        _ = try await sync(other, isNested: true) { _ in }
+        try userActs(on: other) { world in try world.change(key, on: other) }
+        _ = try await sync(other, isNested: true) { _ in }
+    }
+
     mutating func syncAll() async throws {
         for device in devices { _ = try await sync(device, isNested: true) { _ in } }
     }
@@ -430,7 +495,7 @@ private struct World {
         let appVersion = String(device.appVersion)
         // Now and then the token has expired.
         let token = random.chance(5) ? nil : ledger.token(appVersion: appVersion)
-        let (fetch, upTo) = try cloud.fetch(since: token, cannotRead: device.cannotRead)
+        let (fetch, upTo) = try cloud.fetch(since: token, by: device.number, cannotRead: device.cannotRead)
         try await happen(&self)
         device.isScanning = true
         let local = try await SyncDocument.all(in: device.container)
@@ -466,10 +531,10 @@ private struct World {
             var saved: [SyncDocument] = []
             for upload in batch {
                 let document = upload.record.document
-                // One device runs a version that writes items differently.
-                let data = device.number == 2 ? try document.writtenByAnotherVersion().data : document.data
-                let stored = Cloud.Stored(data: data, changedAt: upload.record.changedAt)
-                if cloud.save(document.key, stored, replacing: upload.replacing) {
+                if !isNested { try await overtake(device, at: document.key) }
+                let stored = Cloud.Stored(
+                    data: document.data, changedAt: upload.record.changedAt, writer: device.number)
+                if try cloud.save(document.key, stored, replacing: upload.replacing) {
                     saved.append(document)
                 } else {
                     expectWrittenSinceTheFetch(document.key)
@@ -483,7 +548,8 @@ private struct World {
         for batch in chunks(plan.deletions) {
             var gone: [SyncKey] = []
             for deletion in batch {
-                if cloud.delete(deletion) {
+                if !isNested { try await overtake(device, at: deletion.key) }
+                if try cloud.delete(deletion, by: device.number) {
                     gone.append(deletion.key)
                 } else {
                     expectWrittenSinceTheFetch(deletion.key)
@@ -549,6 +615,9 @@ private struct World {
         for key in created.subtracting(importKeys).sorted() {
             if !deleted.contains(key) {
                 #expect(inCloud[key] != nil, "Seed \(seed): \(key.recordName) is gone though nobody deleted it")
+            } else if lastEdit[key] == nil, editors[key]?.count == 1, cloud.epoch == 1 {
+                // No other device has a version of its own, so not even a lost upload may bring one back.
+                #expect(inCloud[key] == nil, "Seed \(seed): \(key.recordName) is back though it was deleted")
             }
             // An edit beats a deletion and an older edit. Where only one device ever changed an item, its last
             // version wins even when times are lost. A zone made anew forgets which of two versions is newer.
