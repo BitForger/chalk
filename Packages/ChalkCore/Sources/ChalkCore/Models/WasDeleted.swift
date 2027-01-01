@@ -1,5 +1,6 @@
 import CoreData
 import Foundation
+import Observation
 import SwiftData
 import Synchronization
 
@@ -30,6 +31,7 @@ extension PersistentModel {
     func stored<Child: PersistentModel>(_ children: [Child]?) -> [Child] {
         let children = children ?? []
         guard isOnScreen, let modelContext else { return children }
+        StoreChanges.shared.observe()
         guard !children.isEmpty else { return children }
         let ids = Set(children.map(\.persistentModelID))
         let cache = ReadCache.current
@@ -89,11 +91,25 @@ private final class SaveCounter: Sendable {
     }
 }
 
+/// Tells the screens that another context changed the store. iOS 18 does not draw them again by itself, and shows what
+/// they read before.
+@Observable
+public final class StoreChanges {
+    nonisolated(unsafe) static let shared = StoreChanges()
+    private var count = 0
+
+    /// Every view that read children is drawn again, and reads them anew.
+    @MainActor
+    public static func show() { shared.count += 1 }
+
+    fileprivate func observe() { _ = count }
+}
+
 extension ModelContext {
     /// Reads a model anew before it is written to. Another context, such as the one iCloud imports with, may have
     /// changed or deleted it: writing to it as it was loaded would undo the change, or go nowhere, and reading a
     /// relationship of a deleted one can crash. `false` when it is gone.
-    func refetch<Model: PersistentModel>(_ model: Model) throws -> Bool {
+    public func refetch<Model: PersistentModel>(_ model: Model) throws -> Bool {
         guard !model.wasDeleted else { return false }
         // Never inserted, so there is nothing to read.
         guard model.modelContext != nil else { return true }

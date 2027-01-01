@@ -60,7 +60,7 @@ struct HistoryView: View {
         }
         .onReceive(
             // Imports may save from a background context.
-            NotificationCenter.default.publisher(for: ModelContext.didSave).receive(on: RunLoop.main)
+            NotificationCenter.default.storeChanges.receive(on: RunLoop.main)
         ) { _ in
             model.storeDidSave()
         }

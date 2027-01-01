@@ -82,7 +82,10 @@ final class AppModel {
             session: session, library: library, settings: settings, isRunning: isSyncing, didFailToStart: didFailToSync,
             // A temporary store only pretends to sync, and has no account to ask about.
             accountStatus: isTemporary ? { .available } : SyncService.iCloudAccountStatus,
-            share: { [sharing] in sharing.sync() })
+            share: { [sharing, watch] in
+                watch.storeDidChange()
+                sharing.sync()
+            })
         sharing.mayDeleteCopies = { [weak sync] in sync?.mayDeleteSharedCopies ?? true }
         session.add(observer: restTimer)
         session.add(observer: watch)

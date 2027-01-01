@@ -147,6 +147,9 @@ final class WatchService: WorkoutObserver {
         finishedWorkoutsDidChange()
     }
 
+    /// iCloud brought changes, which may be to what is kept here from earlier workouts.
+    func storeDidChange() { finishedWorkoutsDidChange() }
+
     /// The recorder of a deleted workout is unknown, so the watch looks whether it wrote a sample.
     func finishedWorkoutDidDelete(id: UUID, healthKitID: UUID?) {
         update { $0.stopWaiting(for: id) }

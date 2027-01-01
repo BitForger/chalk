@@ -62,7 +62,7 @@ struct WorkoutDetailView: View {
         .task(id: revision) { await load() }
         .onReceive(
             // Another workout may have changed, and with it which sets here were records.
-            NotificationCenter.default.publisher(for: ModelContext.didSave).receive(on: RunLoop.main)
+            NotificationCenter.default.storeChanges.receive(on: RunLoop.main)
         ) { _ in
             revision += 1
         }
@@ -75,7 +75,8 @@ struct WorkoutDetailView: View {
 
     /// Runs whenever the screen appears and after every save while it is visible.
     private func load() async {
-        guard !workout.wasDeleted else {
+        // Reading it anew also brings in what another device changed, which iOS 18 does not do by itself.
+        guard (try? session.context.refetch(workout)) != false else {
             // While a failed save is being shown, closing waits for the alert.
             if failure.error == nil { close() }
             return

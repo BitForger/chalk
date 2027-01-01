@@ -1,7 +1,9 @@
 import ChalkCore
 import CloudKit
+import Combine
 import Foundation
 import Observation
+import SwiftData
 import WidgetKit
 
 /// Follows iCloud Sync: what it is doing, and what has to happen after it brought changes from another device.
@@ -24,6 +26,9 @@ final class SyncService {
         get { settings.syncsWithICloud }
         set { settings.syncsWithICloud = newValue }
     }
+
+    /// Posted once changes from iCloud are taken in. CloudKit's import posts no `ModelContext.didSave`.
+    static let didTakeIn = Notification.Name("SyncService.didTakeIn")
 
     /// Whether this launch syncs.
     let isRunning: Bool
@@ -173,11 +178,20 @@ final class SyncService {
         attempt { try session.tidy() }
         attempt { try session.reload() }
         attempt { try library.reload() }
+        StoreChanges.show()
+        NotificationCenter.default.post(name: Self.didTakeIn, object: self)
         reloadWidgets()
         share()
     }
 
     private func attempt(_ work: () throws -> Void) {
         do { try work() } catch { self.error = error }
+    }
+}
+
+extension NotificationCenter {
+    /// For screens that read the store by themselves: saves, and what iCloud brought.
+    var storeChanges: some Combine.Publisher<Notification, Never> {
+        publisher(for: ModelContext.didSave).merge(with: publisher(for: SyncService.didTakeIn))
     }
 }
