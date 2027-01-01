@@ -15,7 +15,7 @@ import Testing
     nonisolated static let seeds =
         0..<(ProcessInfo.processInfo.environment["CHALK_SYNC_SEEDS"].flatMap { UInt64($0) } ?? 16)
 
-    @Test(arguments: seeds)
+    @Test(.serialized, arguments: seeds)
     func devicesEndUpWithTheSame(seed: UInt64) async throws {
         var world = try World(seed: seed)
         if world.isStrict { try await world.syncAll() }
