@@ -128,9 +128,8 @@ public actor TransferStore {
         case .replace:
             // Sync brings the workouts of other devices too. One left there long ago must not block this for good.
             let dayAgo = now.addingTimeInterval(-24 * 60 * 60)
-            if unfinished.contains(where: { $0.id == ownWorkoutID || $0.startedAt > dayAgo }) {
-                throw TransferError.workoutInProgress
-            }
+            if unfinished.contains(where: { $0.id == ownWorkoutID }) { throw TransferError.workoutInProgress }
+            if unfinished.contains(where: { $0.startedAt > dayAgo }) { throw TransferError.workoutOnAnotherDevice }
             result.savedSafetyCopy = try saveSafetyCopy(at: now)
             added = backup.repaired()
             replaced = try StoredDates(context)

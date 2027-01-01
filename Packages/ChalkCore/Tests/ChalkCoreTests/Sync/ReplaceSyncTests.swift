@@ -129,20 +129,37 @@ import Testing
         ChalkBackup(createdAt: now, workouts: [], routines: [], customExercises: [], exercisePreferences: [])
     }
 
-    @Test func thisDevicesWorkoutStopsAReplaceHoweverOld() async throws {
-        let store = try unfinished(startedAt: now.addingTimeInterval(-1_000_000))
+    @Test(arguments: [1.0, 1_000_000])
+    func thisDevicesWorkoutStopsAReplaceHoweverOld(age: Double) async throws {
+        let store = try unfinished(startedAt: now.addingTimeInterval(-age))
         await #expect(throws: TransferError.workoutInProgress) {
             try await store.transfer.restore(empty, mode: .replace, ownWorkoutID: id, now: now)
         }
         #expect(try store.count(Workout.self) == 1)
     }
 
-    @Test(arguments: [(86_399.0, false), (86_401.0, true)])
-    func anotherDevicesStopsItForADay(age: Double, isReplaced: Bool) async throws {
-        let store = try unfinished(startedAt: now.addingTimeInterval(-age))
-        do {
-            _ = try await store.transfer.restore(empty, mode: .replace, ownWorkoutID: UUID(), now: now)
-        } catch TransferError.workoutInProgress {}
-        #expect(try store.count(Workout.self) == (isReplaced ? 0 : 1))
+    @Test func anotherDevicesStopsItForADayAndIsNamedAsSuch() async throws {
+        let store = try unfinished(startedAt: now.addingTimeInterval(-86_399))
+        await #expect(throws: TransferError.workoutOnAnotherDevice) {
+            try await store.transfer.restore(empty, mode: .replace, ownWorkoutID: UUID(), now: now)
+        }
+        #expect(try store.count(Workout.self) == 1)
+    }
+
+    @Test func anotherDevicesNoLongerStopsItAfterADay() async throws {
+        let store = try unfinished(startedAt: now.addingTimeInterval(-86_401))
+        _ = try await store.transfer.restore(empty, mode: .replace, ownWorkoutID: UUID(), now: now)
+        #expect(try store.count(Workout.self) == 0)
+    }
+
+    /// With one here and one elsewhere, the one on screen is what the user can act on.
+    @Test func thisDevicesWorkoutIsNamedBeforeAnothers() async throws {
+        let store = try unfinished(startedAt: now.addingTimeInterval(-100))
+        try elsewhere(store.container) {
+            insertWorkout("elsewhere", startedAt: now.addingTimeInterval(-50), ticked: 0, into: $0)
+        }
+        await #expect(throws: TransferError.workoutInProgress) {
+            try await store.transfer.restore(empty, mode: .replace, ownWorkoutID: id, now: now)
+        }
     }
 }
