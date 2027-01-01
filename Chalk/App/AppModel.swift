@@ -1,6 +1,7 @@
 import ChalkCore
 import Foundation
 import Observation
+import OSLog
 import SwiftData
 import UIKit
 
@@ -19,6 +20,7 @@ final class AppModel {
     let cyclePrompt: CyclePrompt
     let liveActivity: LiveActivityService?
     let watch: WatchService
+    let sync: SyncService
     let sharing: SharingService
     let following: FollowingService
     let unsavedRoutines: UnsavedRoutineStore
@@ -30,20 +32,23 @@ final class AppModel {
     /// Without a `cycleReader`, cycle data is read from Apple Health.
     /// Without `unsavedRoutines`, a temporary store gets a folder of its own for them.
     /// Without a `sharingCloud`, workouts are shared through iCloud, but never those of a temporary store.
+    /// `isSyncing` says that `container` syncs with iCloud, and `syncNotices` then tells what the sync does.
     /// The Live Activity is off unless asked for, and tests must not ask. On a new simulator iOS starts an app that
     /// uses them once more, to hand it a push token. A test that launches the app at that moment gets that copy
     /// of it, without its arguments, or hangs.
     init(
         container: ModelContainer, settings: AppSettings, cycleReader: (any CycleReading)? = nil,
         showsLiveActivity: Bool = false, unsavedRoutines: UnsavedRoutineStore? = nil,
-        sharingCloud: (any SharingCloud)? = nil
+        sharingCloud: (any SharingCloud)? = nil, isSyncing: Bool = false, didFailToSync: Bool = false,
+        syncNotices: AsyncStream<SyncNotice>? = nil
     ) throws {
         self.container = container
         self.settings = settings
-        session = try WorkoutSessionStore(context: container.mainContext)
-        library = try ExerciseLibrary(context: container.mainContext)
         // A temporary store must not mix its timer and counters with those of the real one.
         let isTemporary = container.configurations.contains(where: \.isStoredInMemoryOnly)
+        // With sync, the store also holds the workouts other devices have in progress. This one remembers its own.
+        session = try WorkoutSessionStore(context: container.mainContext, defaults: isTemporary ? nil : .standard)
+        library = try ExerciseLibrary(context: container.mainContext)
         restTimer = isTemporary
             ? RestTimer(settings: settings, defaults: UserDefaults(suiteName: "chalk.temporary.\(UUID())"))
             : RestTimer(settings: settings)
@@ -71,12 +76,19 @@ final class AppModel {
         sharing = SharingService(container: container, cloud: cloud, folder: sharingFolder)
         following = FollowingService(
             cloud: cloud, folder: sharingFolder.appending(path: "Partners", directoryHint: .isDirectory))
+        sync = SyncService(
+            session: session, library: library, settings: settings, isRunning: isSyncing, didFailToStart: didFailToSync,
+            // A temporary store only pretends to sync, and has no account to ask about.
+            accountStatus: isTemporary ? { .available } : SyncService.iCloudAccountStatus,
+            share: { [sharing] in sharing.sync() })
+        sharing.mayDeleteCopies = { [weak sync] in sync?.mayDeleteSharedCopies ?? true }
         session.add(observer: restTimer)
         session.add(observer: watch)
         session.add(observer: health)
         if let liveActivity { session.add(observer: liveActivity) }
         session.add(observer: cyclePrompt)
         session.add(observer: sharing)
+        if let syncNotices { sync.follow(syncNotices) }
     }
 
     // MARK: Starting a workout
@@ -118,14 +130,25 @@ final class AppModel {
         // Unit tests run inside the app, which has no arguments then.
         let isUnitTesting = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
         let isTemporary = arguments.contains("-in-memory")
-        let container = isTemporary ? try ChalkStore.inMemory() : try ChalkStore.shared()
+        let settings = isTemporary
+            ? AppSettings(defaults: UserDefaults(suiteName: "chalk.temporary.\(UUID())"))
+            : AppSettings()
+        // Tests and previews must stay out of iCloud, whatever the switch says.
+        let isPreview = ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] != nil
+        let store: LaunchStore
+        var syncNotices: AsyncStream<SyncNotice>?
+        if isTemporary {
+            store = LaunchStore(container: try ChalkStore.inMemory())
+        } else if isUITesting || isUnitTesting || isPreview {
+            store = LaunchStore(container: try ChalkStore.shared())
+        } else {
+            (store, syncNotices) = try openStore(settings)
+        }
+        let container = store.container
         if arguments.contains("-sample-data") { try SampleData.fill(container.mainContext) }
         if arguments.contains("-store-sample-data") { try SampleData.fillForStore(container.mainContext) }
         if arguments.contains("-sample-plan") { try SampleData.fillPlan(container.mainContext) }
         try PlanReviewSample.fillIfAsked(container.mainContext)
-        let settings = isTemporary
-            ? AppSettings(defaults: UserDefaults(suiteName: "chalk.temporary.\(UUID())"))
-            : AppSettings()
         if arguments.contains("-skip-onboarding") { settings.hasFinishedOnboarding = true }
         // Never with the real store, whose settings and Health data are the user's.
         let cycleReader = isTemporary ? CycleSampleReader(arguments: arguments) : nil
@@ -142,12 +165,29 @@ final class AppModel {
         let model = try AppModel(
             container: container, settings: settings, cycleReader: cycleReader,
             showsLiveActivity: !isUITesting && !isUnitTesting, unsavedRoutines: unsavedRoutines,
-            sharingCloud: sharingCloud)
+            sharingCloud: sharingCloud, isSyncing: store.isSyncing, didFailToSync: store.failure != nil,
+            syncNotices: syncNotices)
         // As if the partner had been followed for a while.
         if isSharingSample { Task { await model.following.refresh() } }
         return model
         #else
-        return try AppModel(container: ChalkStore.shared(), settings: AppSettings(), showsLiveActivity: true)
+        let settings = AppSettings()
+        let (store, syncNotices) = try openStore(settings)
+        return try AppModel(
+            container: store.container, settings: settings, showsLiveActivity: true, isSyncing: store.isSyncing,
+            didFailToSync: store.failure != nil, syncNotices: syncNotices)
         #endif
+    }
+
+    /// The user's store, synced with iCloud when they want that.
+    private static func openStore(_ settings: AppSettings) throws -> (LaunchStore, AsyncStream<SyncNotice>?) {
+        let syncNotices = settings.syncsWithICloud ? SyncNotice.fromCloudKit() : nil
+        let store = try LaunchStore.open(settings: settings, container: ChalkStore.shared(syncs:)) {
+            try ChalkStore.prepareForSync($0, plateSettings: PlateSettings().record)
+        }
+        if let failure = store.failure {
+            Logger(subsystem: "dev.bitforger.chalk", category: "Sync").error("Opened without sync: \(failure)")
+        }
+        return (store, syncNotices)
     }
 }

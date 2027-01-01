@@ -9,6 +9,7 @@ struct RootView: View {
     var body: some View {
         @Bindable var router = router
         @Bindable var watch = model.watch
+        @Bindable var sync = model.sync
         // A stack rather than a group, which would cut from onboarding to the app without the fade.
         ZStack {
             // Not a cover: the tabs would show for a moment before it on the first launch.
@@ -51,6 +52,7 @@ struct RootView: View {
         .onOpenURL { router.open($0, hasWorkout: model.session.active != nil) }
         .opensTransferFiles()
         .errorAlert($watch.problem)
+        .errorAlert($sync.error)
         .receivesInvitations()
         .confirmationHost()
         .toggleStyle(.accented)

@@ -44,6 +44,9 @@ final class SharingService: WorkoutObserver {
     /// What went wrong last. Goes once things work again.
     private(set) var lastError: SharingError?
     var isWorking: Bool { activities > 0 }
+    /// Whether a copy may be deleted because its workout is not stored. Only `false` while the store may be
+    /// incomplete, as when iCloud Sync has not brought everything yet. What is held back goes with a later `sync()`.
+    @ObservationIgnored var mayDeleteCopies: () -> Bool = { true }
 
     private var memory = SharingMemory()
     private var lookup = Lookup.notYet
@@ -314,7 +317,10 @@ final class SharingService: WorkoutObserver {
         defer { activities -= 1 }
         do {
             try save()
-            let difference = ledger.changes(to: try await SharedCopy.all(in: container))
+            // Asked before and after reading: a download that ends in between does not vouch for what was read.
+            let couldDelete = mayDeleteCopies()
+            var difference = ledger.changes(to: try await SharedCopy.all(in: container))
+            if !couldDelete || !mayDeleteCopies() { difference.deletions = [] }
             if !difference.isEmpty {
                 let signedIn = try await cloud.accountID()
                 try Task.checkCancellation()
