@@ -56,7 +56,7 @@ extension ChalkStore {
     }
 
     /// A date in the same whole second, or `date` itself when the limit leaves no room.
-    private static func stamped(
+    static func stamped(
         _ date: Date, notAfter limit: Date? = nil, using generator: inout some RandomNumberGenerator
     ) -> Date {
         let second = date.timeIntervalSinceReferenceDate.rounded(.down)

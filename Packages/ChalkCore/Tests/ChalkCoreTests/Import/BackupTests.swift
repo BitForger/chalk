@@ -216,7 +216,10 @@ import Testing
         _ = try await store.transfer.restore(backup, mode: .replace)
         #expect(try store.workouts().filter(\.isActive).map(\.title) == ["Newer"])
         #expect(try store.workouts().first?.endedAt == day + 30)
-        await #expect(throws: TransferError.workoutInProgress) { try await store.transfer.restore(backup, mode: .replace) }
+        let mine = try store.workouts().first { $0.isActive }?.id
+        await #expect(throws: TransferError.workoutInProgress) {
+            try await store.transfer.restore(backup, mode: .replace, ownWorkoutID: mine)
+        }
 
         let busy = try TestStore()
         try busy.addWorkout("Mine", start: day - 86_400, finished: false)
