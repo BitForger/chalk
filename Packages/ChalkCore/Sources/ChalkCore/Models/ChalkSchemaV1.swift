@@ -3,11 +3,14 @@ import SwiftData
 
 /// The first version of the stored data.
 ///
-/// Rules every model must follow so iCloud sync can be switched on later:
+/// Rules every model must follow, so it stays ready for iCloud:
 /// - every attribute has a default value or is optional
 /// - every relationship is optional and has an inverse
 /// - no unique constraints
 /// - order is stored in `sortIndex`, because relationships are unordered
+///
+/// The store itself stays local on purpose, see `ChalkStore.shared()`. `Sync/` copies items, so a new stored field
+/// is synced only once it is in the `ChalkBackup` records and `Sync/` writes it back.
 ///
 /// Once a version has shipped, never edit it. Add `ChalkSchemaV2` and a migration stage instead.
 public enum ChalkSchemaV1: VersionedSchema {

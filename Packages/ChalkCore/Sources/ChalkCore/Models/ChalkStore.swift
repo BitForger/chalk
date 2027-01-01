@@ -5,7 +5,8 @@ import SwiftData
 public enum ChalkStore {
     public static let appGroup = "group.dev.bitforger.chalk"
 
-    /// The shared on-disk store. Sync is off: turning it on means passing a CloudKit database here.
+    /// The shared on-disk store. It stays local on purpose: built-in mirroring deletes local data when the user
+    /// signs out of iCloud, and would send the workout in progress. `Sync/` copies items to iCloud instead.
     public static func shared() throws -> ModelContainer {
         let directory = FileManager.default
             .containerURL(forSecurityApplicationGroupIdentifier: appGroup) ?? .applicationSupportDirectory
