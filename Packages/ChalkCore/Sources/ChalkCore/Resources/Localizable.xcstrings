@@ -203,6 +203,9 @@
     "Routine %lld" : {
 
     },
+    "Routine Deleted" : {
+
+    },
     "Same again. Get it steady before adding more." : {
 
     },
@@ -273,6 +276,9 @@
     "This plan is too big for a plan file." : {
 
     },
+    "This routine was deleted on another device." : {
+
+    },
     "This weight should suit %lld to %lld reps better." : {
       "localizations" : {
         "en" : {
@@ -284,6 +290,9 @@
       }
     },
     "This weight should suit sets of %lld better." : {
+
+    },
+    "This workout was deleted on another device." : {
 
     },
     "Traps" : {
@@ -308,6 +317,9 @@
 
     },
     "Upper Body" : {
+
+    },
+    "Workout Deleted" : {
 
     },
     "Workout in Progress" : {

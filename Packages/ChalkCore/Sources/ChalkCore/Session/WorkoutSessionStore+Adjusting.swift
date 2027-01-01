@@ -28,7 +28,7 @@ extension WorkoutSessionStore {
     /// planned, so `adjust(isLighter: false, minutes: nil)` puts everything back.
     /// - Parameter focus: muscles to keep first when time is short. `nil` takes them from the workout's plan.
     public func adjust(isLighter: Bool, minutes: Int?, focus: Set<PlanMuscle>? = nil) throws {
-        guard let workout = active else { throw SessionError.noActiveWorkout }
+        let workout = try current()
         // Everything that can fail comes first, so that a failure leaves the workout untouched.
         let records = try context.adjustments(for: [workout.id])
         let isAdjusting = isLighter || minutes != nil

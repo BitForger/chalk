@@ -6,6 +6,7 @@ extension WorkoutSessionStore {
     /// before it heard about that. A whole exercise comes back if it was taken out with the set.
     /// Does nothing when no adjustment took the set out, for example because the user deleted it.
     public func restoreRemovedSet(_ setID: UUID, in workout: Workout) throws {
+        try require(workout)
         guard let record = try context.adjustments(for: [workout.id]).last, let data = record.removedData else {
             return
         }

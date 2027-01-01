@@ -11,6 +11,8 @@ public struct RestoreResult: Equatable, Sendable {
     public var knownWorkouts = 0
     /// The data that was replaced can be found in the safety copies. False if there was none.
     public var savedSafetyCopy = false
+    /// The workout in progress that came with the backup. Pass it to `WorkoutSessionStore.reload(adopting:)`.
+    public var activeWorkoutID: UUID?
 }
 
 public enum ExerciseChoice: Equatable, Sendable {
@@ -44,7 +46,7 @@ public struct ImportPlan: Sendable {
 /// Backs up, restores and imports away from the main thread.
 ///
 /// Every call uses its own context and saves once at the end, so a failure leaves the stored data as it was.
-/// Afterwards call `WorkoutSessionStore.reload()` and `ExerciseLibrary.reload()`.
+/// Afterwards call `WorkoutSessionStore.reload(adopting:)` and `ExerciseLibrary.reload()`.
 public actor TransferStore {
     private let container: ModelContainer
     private let catalog: ExerciseCatalog
@@ -164,6 +166,7 @@ public actor TransferStore {
         result.addedWorkouts = added.workouts.count
         result.addedRoutines = added.routines.count
         result.addedExercises = added.customExercises.count
+        result.activeWorkoutID = added.workouts.first { $0.endedAt == nil }?.id
         return result
     }
 

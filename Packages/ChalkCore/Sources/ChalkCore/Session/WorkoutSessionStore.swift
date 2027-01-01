@@ -48,12 +48,16 @@ public struct NotCreatedError: LocalizedError {
 
 public enum SessionError: LocalizedError, Equatable {
     case alreadyActive, noActiveWorkout, nothingLogged
+    /// Sync removed the workout or routine while a screen still showed it.
+    case deleted, routineDeleted
 
     public var title: String {
         switch self {
         case .alreadyActive: String(localized: "Workout in Progress", bundle: .module)
         case .noActiveWorkout: String(localized: "No Workout in Progress", bundle: .module)
         case .nothingLogged: String(localized: "No Sets Completed", bundle: .module)
+        case .deleted: String(localized: "Workout Deleted", bundle: .module)
+        case .routineDeleted: String(localized: "Routine Deleted", bundle: .module)
         }
     }
 
@@ -62,6 +66,8 @@ public enum SessionError: LocalizedError, Equatable {
         case .alreadyActive: String(localized: "Finish or discard your current workout first.", bundle: .module)
         case .noActiveWorkout: String(localized: "There is no workout in progress.", bundle: .module)
         case .nothingLogged: String(localized: "Complete at least one set before finishing.", bundle: .module)
+        case .deleted: String(localized: "This workout was deleted on another device.", bundle: .module)
+        case .routineDeleted: String(localized: "This routine was deleted on another device.", bundle: .module)
         }
     }
 }
@@ -71,7 +77,8 @@ public enum SessionError: LocalizedError, Equatable {
 /// as usual, and `SaveError` is thrown so the user can be told. The next change saves it too.
 @MainActor @Observable
 public final class WorkoutSessionStore {
-    public private(set) var active: Workout?
+    /// The workout this device has in progress. With sync, the store can also hold those of other devices.
+    public private(set) var active: Workout? { didSet { activeID = active?.id } }
     /// Goes up when an adjustment or an answer about steadiness changes. Both are kept apart from the workout,
     /// so a screen showing them would not notice a change made on the watch.
     public internal(set) var planChanges = 0
@@ -80,17 +87,26 @@ public final class WorkoutSessionStore {
     /// A context does not keep its container alive, and models are destroyed with it.
     @ObservationIgnored private let container: ModelContainer
     @ObservationIgnored private var observers: [any WorkoutObserver] = []
+    /// Kept apart, so that it can be read once the model is gone.
+    @ObservationIgnored private(set) var activeID: UUID?
+    @ObservationIgnored private let defaults: UserDefaults?
 
     @ObservationIgnored private let save: (ModelContext) throws -> Void
 
-    public convenience init(context: ModelContext) throws {
-        try self.init(context: context) { try $0.save() }
+    private static let rememberedKey = "activeWorkoutID"
+
+    /// - Parameter defaults: Where this device remembers which workout it has in progress, so that it never takes
+    ///   over another device's. Without it the newest unfinished one counts as this device's, which only holds for
+    ///   a store that never syncs.
+    public convenience init(context: ModelContext, defaults: UserDefaults? = nil) throws {
+        try self.init(context: context, defaults: defaults) { try $0.save() }
     }
 
     /// Tests pass their own `save` to make it fail.
-    init(context: ModelContext, save: @escaping (ModelContext) throws -> Void) throws {
+    init(context: ModelContext, defaults: UserDefaults? = nil, save: @escaping (ModelContext) throws -> Void) throws {
         self.context = context
         container = context.container
+        self.defaults = defaults
         self.save = save
         context.autosaveEnabled = false
         try reload()
@@ -98,16 +114,62 @@ public final class WorkoutSessionStore {
 
     public func add(observer: any WorkoutObserver) { observers.append(observer) }
 
-    /// Looks up the active workout again, for example after restoring a backup.
-    public func reload() throws {
-        let hadActive = active != nil
-        var descriptor = FetchDescriptor<Workout>(
-            predicate: #Predicate { $0.endedAt == nil },
-            sortBy: [SortDescriptor(\.startedAt, order: .reverse)]
-        )
-        descriptor.fetchLimit = 1
-        active = try context.fetch(descriptor).first
-        if !hadActive, let active { notifyChange(of: active) }
+    /// Looks up the active workout again, for example after restoring a backup or an import from iCloud.
+    /// One that was ended or deleted elsewhere stops being active, and observers are told it was discarded.
+    /// - Parameter workoutID: An unfinished workout this device should take on, such as a restored one.
+    ///   Ignored while another is active.
+    public func reload(adopting workoutID: UUID? = nil) throws {
+        if let workoutID, active == nil { remember(workoutID) }
+        let previousID = activeID
+        let found = try findActive()
+        if let previousID, found?.id != previousID { letGo() }
+        active = found
+        if let found, found.id != previousID { notifyChange(of: found) }
+    }
+
+    var rememberedID: UUID? { defaults?.string(forKey: Self.rememberedKey).flatMap { UUID(uuidString: $0) } }
+
+    /// Written as empty rather than removed for `nil`, because only a device with no memory yet may adopt one.
+    private func remember(_ workoutID: UUID?) {
+        defaults?.set(workoutID?.uuidString ?? "", forKey: Self.rememberedKey)
+    }
+
+    private func findActive() throws -> Workout? {
+        guard defaults?.string(forKey: Self.rememberedKey) != nil else {
+            var descriptor = FetchDescriptor<Workout>(
+                predicate: #Predicate { $0.endedAt == nil },
+                sortBy: [SortDescriptor(\.startedAt, order: .reverse)]
+            )
+            descriptor.fetchLimit = 1
+            let newest = try context.fetch(descriptor).first
+            remember(newest?.id)
+            return newest
+        }
+        guard let id = rememberedID else { return nil }
+        // Ended ones are fetched too, so that every copy is read anew. Sync can leave two with one ID.
+        let copies = try context.fetch(FetchDescriptor<Workout>(predicate: #Predicate { $0.id == id }))
+            .filter(\.isActive)
+        return copies.first { $0 === active } ?? copies.max { $0.lastActivity < $1.lastActivity }
+    }
+
+    private func letGo() {
+        guard let id = activeID else { return }
+        active = nil
+        notify { $0.workoutDidDiscard(id: id) }
+    }
+
+    /// The active workout, read anew. One that another device ended or deleted stops being active.
+    func current() throws -> Workout {
+        guard let workout = active else { throw SessionError.noActiveWorkout }
+        let isStored = try context.refetch(workout)
+        if isStored, workout.isActive { return workout }
+        letGo()
+        throw isStored ? SessionError.noActiveWorkout : SessionError.deleted
+    }
+
+    /// Reads a workout or one of its parts anew, before anything is read from it or written to it.
+    func require(_ model: some PersistentModel) throws {
+        guard try context.refetch(model) else { throw SessionError.deleted }
     }
 
     // MARK: Starting
@@ -119,6 +181,7 @@ public final class WorkoutSessionStore {
 
     @discardableResult
     public func start(_ routine: Routine, at date: Date = .now) throws -> Workout {
+        guard try context.refetch(routine) else { throw SessionError.routineDeleted }
         let workout = Workout(title: routine.name, startedAt: date)
         workout.notes = routine.notes
         workout.routineID = routine.id
@@ -144,6 +207,7 @@ public final class WorkoutSessionStore {
     /// Starts a new workout with the same exercises and sets, none of them ticked off.
     @discardableResult
     public func startRepeat(of previous: Workout, at date: Date = .now) throws -> Workout {
+        try require(previous)
         let workout = Workout(title: previous.title, startedAt: date)
         workout.routineID = previous.routineID
         return try start(workout) { workout in
@@ -165,6 +229,8 @@ public final class WorkoutSessionStore {
         try commit {
             context.insert(workout)
             fill(workout)
+            // Before saving: closed in between, the app still knows the workout is its own.
+            remember(workout.id)
         } then: {
             active = workout
             notify { $0.workoutDidStart(workout) }
@@ -178,6 +244,7 @@ public final class WorkoutSessionStore {
     /// Order is repaired afterwards, so callers may insert, delete and move freely.
     /// `change` may only throw before it has changed anything.
     public func edit(_ workout: Workout, _ change: (Workout) throws -> Void) throws {
+        try require(workout)
         // Read first, so that a failing fetch leaves everything untouched.
         let answers = try context.steadinessAnswers(for: workout.orderedExercises.map(\.id))
         try commit {
@@ -197,6 +264,7 @@ public final class WorkoutSessionStore {
     /// Adds an exercise with one empty set.
     @discardableResult
     public func addExercise(_ definition: ExerciseDefinition, to workout: Workout) throws -> WorkoutExercise {
+        try require(workout)
         let exercise = WorkoutExercise(
             exerciseID: definition.id, exerciseName: definition.name,
             sortIndex: (workout.orderedExercises.last?.sortIndex ?? -1) + 1)
@@ -210,6 +278,7 @@ public final class WorkoutSessionStore {
     /// Adds a set that starts with the values of the last one.
     @discardableResult
     public func addSet(to exercise: WorkoutExercise) throws -> WorkoutSet {
+        try require(exercise)
         let last = exercise.orderedSets.last
         let index = (last?.sortIndex ?? -1) + 1
         let set = last?.copy(sortIndex: index) ?? WorkoutSet(sortIndex: index)
@@ -219,12 +288,14 @@ public final class WorkoutSessionStore {
     }
 
     public func setCompleted(_ completed: Bool, _ set: WorkoutSet, at date: Date = .now) throws {
+        try require(set)
         guard let exercise = set.exercise else { return }
         try edit(owner(of: exercise)) { _ in set.completedAt = completed ? date : nil }
     }
 
     public func remove(_ set: WorkoutSet) throws {
-        guard let exercise = set.exercise else { return }
+        // Already removed elsewhere is what was wanted.
+        guard try context.refetch(set), let exercise = set.exercise else { return }
         try edit(owner(of: exercise)) { _ in
             exercise.sets?.removeAll { $0 === set }
             context.delete(set)
@@ -232,6 +303,7 @@ public final class WorkoutSessionStore {
     }
 
     public func remove(_ exercise: WorkoutExercise) throws {
+        guard try context.refetch(exercise) else { return }
         try edit(owner(of: exercise)) { workout in
             workout.exercises?.removeAll { $0 === exercise }
             context.delete(exercise)
@@ -240,6 +312,7 @@ public final class WorkoutSessionStore {
 
     /// Puts exercises in the given order. Any that are left out keep their order and come first.
     public func reorderExercises(in workout: Workout, to order: [WorkoutExercise.ID]) throws {
+        try require(workout)
         let places = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
         let all = workout.orderedExercises
         let sorted = all.filter { places[$0.id] == nil }
@@ -252,7 +325,7 @@ public final class WorkoutSessionStore {
     /// Swaps an exercise for another. With nothing ticked off it changes in place, keeping sets, targets and
     /// superset. Otherwise what was done stays, and the new exercise follows it with the sets still to do.
     public func replaceExercise(_ exercise: WorkoutExercise, with definition: ExerciseDefinition) throws {
-        guard !exercise.wasDeleted, exercise.exerciseID != definition.id else { return }
+        guard try context.refetch(exercise), exercise.exerciseID != definition.id else { return }
         let sets = exercise.orderedSets
         let remaining = sets.filter { !$0.isCompleted }
         let adjustments = try exercise.workout.map { try context.adjustments(for: [$0.id]) } ?? []
@@ -305,7 +378,7 @@ public final class WorkoutSessionStore {
     /// Ends the active workout. Sets that were not ticked off, and exercises left empty, are removed.
     @discardableResult
     public func finish(at date: Date = .now) throws -> Workout {
-        guard let workout = active else { throw SessionError.noActiveWorkout }
+        let workout = try current()
         guard !workout.completedSets.isEmpty else { throw SessionError.nothingLogged }
         let answers = try context.steadinessAnswers(for: workout.orderedExercises.map(\.id))
         let adjustments = try context.adjustments(for: [workout.id])
@@ -329,31 +402,45 @@ public final class WorkoutSessionStore {
             active = nil
             notify { $0.workoutDidFinish(workout) }
         }
+        // Only once stored: until then, a relaunch has to find the workout still in progress.
+        remember(nil)
         return workout
     }
 
     /// Deletes the active workout for good. Ask the user first.
     public func discard() throws {
-        guard let workout = active else { throw SessionError.noActiveWorkout }
+        let workout: Workout
+        do {
+            workout = try current()
+        } catch SessionError.deleted {
+            // Deleted on another device meanwhile, which is what was wanted.
+            return
+        }
         let id = workout.id
         try commit { try deleteWithRelated(workout) } then: {
             active = nil
             notify { $0.workoutDidDiscard(id: id) }
         }
+        remember(nil)
     }
 
     /// Deletes a finished workout for good. Ask the user first.
     public func delete(_ workout: Workout) throws {
-        guard !workout.isActive else { return try discard() }
+        guard try context.refetch(workout) else {
+            if workout === active { letGo() }
+            return
+        }
+        if workout === active, workout.isActive { return try discard() }
         let (id, healthKitID) = (workout.id, workout.healthKitID)
         try commit { try deleteWithRelated(workout) } then: {
+            if workout === active { letGo() }
             notify { $0.finishedWorkoutDidDelete(id: id, healthKitID: healthKitID) }
         }
     }
 
     /// Stores the answer to "Did that feel steady?". `nil` removes it.
     public func setSteady(_ isSteady: Bool?, for exercise: WorkoutExercise) throws {
-        guard !exercise.wasDeleted else { return }
+        guard try context.refetch(exercise) else { return }
         let id = exercise.id
         let answers = try context.steadinessAnswers(for: [id])
         planChanges += 1
@@ -371,10 +458,12 @@ public final class WorkoutSessionStore {
 
     /// Records the Apple Health sample for a workout. Observers are not told, since nothing they show changed.
     public func setHealthKitID(_ healthKitID: UUID?, for workout: Workout) throws {
+        guard try context.refetch(workout) else { return }
         try commit { workout.healthKitID = healthKitID }
     }
 
     public func setHealthRecorder(_ recorder: HealthRecorder, for workout: Workout) throws {
+        guard try context.refetch(workout) else { return }
         try commit { workout.healthRecorder = recorder }
     }
 
@@ -425,6 +514,11 @@ public final class WorkoutSessionStore {
     }
 
     private func notify(_ event: (any WorkoutObserver) -> Void) { observers.forEach(event) }
+}
+
+extension ChalkSchemaV1.Workout {
+    /// When it was started, or a set of it was last ticked off.
+    var lastActivity: Date { max(startedAt, completedSets.compactMap(\.completedAt).max() ?? startedAt) }
 }
 
 extension ChalkSchemaV1.WorkoutSet {
