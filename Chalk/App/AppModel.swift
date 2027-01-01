@@ -45,7 +45,9 @@ final class AppModel {
         self.container = container
         self.settings = settings
         // A temporary store must not mix its timer and counters with those of the real one.
-        let isTemporary = container.configurations.contains(where: \.isStoredInMemoryOnly)
+        let isTemporary = container.configurations.contains {
+            $0.isStoredInMemoryOnly || $0.url.path().hasPrefix(URL.temporaryDirectory.path())
+        }
         // With sync, the store also holds the workouts other devices have in progress. This one remembers its own.
         session = try WorkoutSessionStore(context: container.mainContext, defaults: isTemporary ? nil : .standard)
         library = try ExerciseLibrary(context: container.mainContext)
@@ -122,7 +124,7 @@ final class AppModel {
     /// `-unsaved-routines <name>`, with `-in-memory`, keeps routines being edited for the next launch with that name,
     /// `-cycle-sample period` or `soon`, with `-in-memory`, turns cycle suggestions on with made-up data,
     /// `-sharing-sample`, with `-in-memory`, follows a made-up training partner and shares without iCloud,
-    /// `-sync-sample`, with `-in-memory`, acts as if iCloud Sync ran, and a workout arrives after a moment,
+    /// `-sync-sample`, with `-in-memory`, acts as if iCloud Sync ran and changes arrive (see `SyncSample`),
     /// `-initialize-cloud-schema` creates the CloudKit record types and quits (see `CloudSchema`).
     static func launch() throws -> AppModel {
         #if DEBUG
@@ -141,14 +143,15 @@ final class AppModel {
         var store: LaunchStore
         var syncNotices: AsyncStream<SyncNotice>?
         if isTemporary {
-            store = LaunchStore(container: try ChalkStore.inMemory())
+            store = LaunchStore(container: try SyncSample.mode == "stress-on-disk"
+                ? SyncSample.onDiskContainer() : ChalkStore.inMemory())
         } else if isUITesting || isUnitTesting || isPreview {
             store = LaunchStore(container: try ChalkStore.shared())
         } else {
             (store, syncNotices) = try openStore(settings)
         }
         let container = store.container
-        if isTemporary, arguments.contains("-sync-sample") {
+        if isTemporary, SyncSample.mode != nil {
             settings.syncsWithICloud = true
             store.isSyncing = true
             syncNotices = SyncSample.notices(changing: container)
