@@ -43,11 +43,24 @@ public struct SyncChange: Equatable, Sendable {
     let remote: String?
 }
 
+/// A record to save in iCloud over the one that was there at the fetch, and over no other.
+public struct SyncUpload: Equatable, Sendable {
+    public let record: SyncRecord
+    /// The digest of the record to save over, `nil` if there was none.
+    public let replacing: String?
+}
+
+/// A record to delete from iCloud, if it is still the one that was there at the fetch.
+public struct SyncDeletion: Equatable, Sendable {
+    public let key: SyncKey
+    public let expected: String
+}
+
 /// What one pass has to do.
 public struct SyncPlan: Equatable, Sendable {
     public var changes: [SyncChange] = []
-    public var uploads: [SyncRecord] = []
-    public var deletions: [SyncKey] = []
+    public var uploads: [SyncUpload] = []
+    public var deletions: [SyncDeletion] = []
     /// With everything noted that needs none of the above. Save it before applying or sending anything: it
     /// lists the uploads as sent, and an answer can get lost after iCloud has stored one.
     public var ledger: SyncLedger
@@ -168,16 +181,18 @@ extension SyncLedger {
             case .agreed(let document, let remote):
                 plan.ledger.settle(key, .agreed(Agreement(local: document.digest, remote: remote.digest)))
             case .upload(let document):
-                plan.uploads.append(SyncRecord(document: document, changedAt: ledger.edits[key]?.noticedAt ?? now))
-                // Over what is seen now, not what was agreed: a record that lost must not be news again.
-                plan.ledger.entries[key] = .sent(document.digest, over: held(key))
+                let record = SyncRecord(document: document, changedAt: ledger.edits[key]?.noticedAt ?? now)
+                // Over what is seen now, not what was agreed: a record that lost is not fetched again.
+                let over = held(key)
+                plan.uploads.append(SyncUpload(record: record, replacing: over?.remote))
+                plan.ledger.entries[key] = .sent(document.digest, over: over)
             case .save(let document):
                 plan.changes.append(SyncChange(key: key, document: document, expected: expected, remote: nil))
                 plan.ledger.arriving[key] = Agreement(local: document.storedDigest, remote: document.digest)
             case .delete:
                 plan.changes.append(SyncChange(key: key, document: nil, expected: expected, remote: nil))
             case .deleteRemotely:
-                plan.deletions.append(key)
+                if let gone = held(key) { plan.deletions.append(SyncDeletion(key: key, expected: gone.remote)) }
             case .forget:
                 plan.ledger.settle(key, nil)
             case .removeCopy:
@@ -187,7 +202,7 @@ extension SyncLedger {
                         SyncChange(key: key, document: nil, expected: expected, remote: copy?.remote))
                 }
                 guard let copy else { continue }
-                plan.deletions.append(key)
+                plan.deletions.append(SyncDeletion(key: key, expected: copy.remote))
                 // Remembered, so that a deletion that does not arrive is tried again.
                 if expected == nil { plan.ledger.entries[key] = .agreed(copy) }
             }

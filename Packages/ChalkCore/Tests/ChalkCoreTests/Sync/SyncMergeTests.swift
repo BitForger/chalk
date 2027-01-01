@@ -55,7 +55,7 @@ import Testing
         }
         #expect(plan.changes.count + plan.uploads.count + plan.deletions.count <= 1)
         if let change = plan.changes.first { return try change.document.map { .save(try title($0)) } ?? .delete }
-        if let upload = plan.uploads.first { return .upload(try title(upload.document)) }
+        if let upload = plan.uploads.first { return .upload(try title(upload.record.document)) }
         return plan.deletions.isEmpty ? .nothing : .deleteRemotely
     }
 
@@ -123,6 +123,14 @@ import Testing
             .merge(local, with: Self.fetch(row.remote, changedAt: syncDate - 60))
         #expect(try result(of: plan) == row.result)
         if let change = plan.changes.first { #expect(change.expected == local.first?.digest) }
+        // What iCloud holds as of this fetch.
+        let held: String? = switch row.remote {
+        case .record(let title): try Self.document(title).digest
+        case .deleted: nil
+        case .none: try row.known.inICloud.map { try Self.document($0).digest }
+        }
+        if let upload = plan.uploads.first { #expect(upload.replacing == held) }
+        if let deletion = plan.deletions.first { #expect(deletion.expected == held) }
 
         // Once it has all been done, there is nothing left to do.
         var ledger = plan.ledger
@@ -131,7 +139,7 @@ import Testing
             ledger.didApply(plan.changes, digests: [change.key: change.document?.digest])
             after = change.document.map { [$0] } ?? []
         }
-        ledger.didStore(saved: plan.uploads.map(\.document), deleted: plan.deletions)
+        ledger.didStore(saved: plan.uploads.map(\.record.document), deleted: plan.deletions.map(\.key))
         #expect(ledger.merge(after, with: SyncFetch(isComplete: false)).isEmpty)
     }
 
@@ -148,11 +156,11 @@ import Testing
         if !earlierUploadsFirst { devices.reverse() }
         let nothing = SyncFetch(isComplete: false)
         let first = devices[0].ledger.merge([devices[0].document], with: nothing, now: syncDate + 99)
-        let sent = try #require(first.uploads.first)
+        let sent = try #require(first.uploads.first?.record)
         let second = devices[1].ledger.merge(
             [devices[1].document], with: SyncFetch(isComplete: false, records: [sent]), now: syncDate + 99)
         if earlierUploadsFirst {
-            let answer = try #require(second.uploads.first)
+            let answer = try #require(second.uploads.first?.record)
             #expect(try answer.document == Self.document("later"))
             #expect(answer.changedAt == syncDate + 60)
             let last = first.ledger.merge(
@@ -170,7 +178,7 @@ import Testing
         let plan = try ledger.merge(
             [Self.document(mine)], with: Self.fetch(.record(theirs), changedAt: syncDate), now: syncDate + 9)
         let greater = try [Self.document(mine), Self.document(theirs)].max { $0.digest < $1.digest }
-        let kept = plan.uploads.first?.document ?? plan.changes.first?.document
+        let kept = plan.uploads.first?.record.document ?? plan.changes.first?.document
         #expect(kept == greater)
     }
 
@@ -188,7 +196,8 @@ import Testing
         // Even on a first pass, and whatever the record says.
         let plan = SyncLedger(accountID: "me")
             .merge([mine], with: SyncFetch(isComplete: true, records: [theirs]))
-        #expect(plan.uploads.map(\.document) == (isMineNewer ? [mine] : []))
+        #expect(plan.uploads.map(\.record.document) == (isMineNewer ? [mine] : []))
+        #expect(plan.uploads.map(\.replacing) == (isMineNewer ? [theirs.document.digest] : []))
         #expect(plan.changes.map(\.document) == (isMineNewer ? [] : [theirs.document]))
     }
 
@@ -196,7 +205,7 @@ import Testing
         let (first, second) = try (Self.document("b"), Self.document("c"))
         var ledger = try Self.ledger(.agreed("a"))
         func changedAt(_ document: SyncDocument, now: Date) -> Date? {
-            ledger.merge([document], with: SyncFetch(isComplete: false), now: now).uploads.first?.changedAt
+            ledger.merge([document], with: SyncFetch(isComplete: false), now: now).uploads.first?.record.changedAt
         }
         ledger.noteEdits([first], at: syncDate + 1)
         ledger.noteEdits([first], at: syncDate + 2)
@@ -219,13 +228,19 @@ import Testing
         ledger.noteEdits([try Self.document("b")], at: syncDate + 60)
         ledger = try ledger.merge([Self.document("b")], with: Self.fetch(.record("r")), now: syncDate + 99).ledger
         let nothing = SyncFetch(isComplete: false)
-        func next(_ local: String?) throws -> Result {
-            try result(of: ledger.merge(local.map { [try Self.document($0)] } ?? [], with: nothing))
+        func next(_ local: String?) throws -> SyncPlan {
+            try ledger.merge(local.map { [try Self.document($0)] } ?? [], with: nothing)
         }
-        #expect(try next("b") == .upload("b"))
-        #expect(try next("a") == .upload("a"))
-        #expect(try next("r") == .nothing)
-        #expect(try next(nil) == .deleteRemotely)
+        let overruled = try Self.document("r").digest
+        for local in ["b", "a"] {
+            let plan = try next(local)
+            #expect(try result(of: plan) == .upload(local))
+            #expect(plan.uploads.first?.replacing == overruled)
+        }
+        #expect(try next("r").isEmpty)
+        let removed = try next(nil)
+        #expect(removed.deletions.map(\.key) == [Self.key])
+        #expect(removed.deletions.map(\.expected) == [overruled])
     }
 
     @Test func aTimeNotedBeforeSendingStaysWhetherOrNotItArrived() throws {
@@ -235,7 +250,7 @@ import Testing
         // Put back while there is no answer.
         ledger.noteEdits([try Self.document("a")], at: syncDate + 2)
         func upload(after fetch: SyncFetch) throws -> SyncRecord? {
-            ledger.merge([try Self.document("a")], with: fetch, now: syncDate + 99).uploads.first
+            ledger.merge([try Self.document("a")], with: fetch, now: syncDate + 99).uploads.first?.record
         }
         #expect(try upload(after: Self.fetch(.record("d")))?.changedAt == syncDate + 2)
         #expect(try upload(after: SyncFetch(isComplete: false)) == nil)
@@ -332,7 +347,7 @@ import Testing
             [mine], with: SyncFetch(isComplete: false, records: [record(try imported(1))]))
         #expect(plan.changes.map(\.key) == [Self.smaller, Self.larger])
         #expect(plan.changes.map(\.document) == [try imported(1), nil])
-        #expect(plan.deletions == (largerWasUploaded ? [Self.larger] : []))
+        #expect(plan.deletions.map(\.key) == (largerWasUploaded ? [Self.larger] : []))
         #expect(plan.uploads.isEmpty)
     }
 
@@ -345,20 +360,23 @@ import Testing
         ledger.didApply(plan.changes, digests: [Self.smaller: try imported(1).digest, Self.larger: nil])
         // Applied, but the deletion has not been sent.
         let again = try ledger.merge([imported(1)], with: SyncFetch(isComplete: false))
-        #expect(again.deletions == [Self.larger])
+        #expect(again.deletions.map(\.key) == [Self.larger])
+        #expect(try again.deletions.map(\.expected) == [imported(2).digest])
     }
 
     @Test func theCopyWithTheSmallerIDStaysInICloud() throws {
         let plan = try Self.ledger(.none).merge(
             [imported(1)], with: SyncFetch(isComplete: false, records: [record(try imported(2))]))
         #expect(plan.changes.isEmpty)
-        #expect(plan.uploads.map(\.document.key) == [Self.smaller])
-        #expect(plan.deletions == [Self.larger])
+        #expect(plan.uploads.map(\.record.document.key) == [Self.smaller])
+        #expect(plan.uploads.map(\.replacing) == [nil])
+        #expect(plan.deletions.map(\.key) == [Self.larger])
+        #expect(try plan.deletions.map(\.expected) == [imported(2).digest])
         // The deletion did not arrive, so it is tried again.
         var ledger = plan.ledger
-        ledger.didStore(saved: plan.uploads.map(\.document), deleted: [])
+        ledger.didStore(saved: plan.uploads.map(\.record.document), deleted: [])
         let again = try ledger.merge([imported(1)], with: SyncFetch(isComplete: false))
-        #expect(again.deletions == [Self.larger])
+        #expect(again.deletions.map(\.key) == [Self.larger])
         #expect(again.changes.isEmpty && again.uploads.isEmpty)
     }
 
@@ -366,7 +384,7 @@ import Testing
         let records = try [record(imported(1)), record(imported(2))]
         let plan = try Self.ledger(.none).merge([], with: SyncFetch(isComplete: true, records: records))
         #expect(plan.changes.map(\.key) == [Self.smaller])
-        #expect(plan.deletions == [Self.larger])
+        #expect(plan.deletions.map(\.key) == [Self.larger])
     }
 
     @Test func aCopyThatWasDeletedDoesNotRemoveTheOther() throws {
@@ -431,6 +449,9 @@ import Testing
             .merge([mine], with: SyncFetch(isComplete: false, records: [record(theirs)]))
         #expect(agreed.isEmpty)
         #expect(agreed.ledger.merge([mine], with: SyncFetch(isComplete: false)).isEmpty)
+        // An edit made here goes over their bytes, not over these.
+        let edited = try agreed.ledger.merge([Self.document("b")], with: SyncFetch(isComplete: false))
+        #expect(edited.uploads.map(\.replacing) == [theirs.digest])
     }
 
     @Test func aNewZoneStartsTheLedgerOver() throws {
@@ -472,6 +493,15 @@ import Testing
 }
 
 private extension SyncMergeTests.Known {
+    /// What iCloud holds if the fetch says nothing about the item.
+    var inICloud: String? {
+        switch self {
+        case .none: nil
+        case .agreed(let title): title
+        case .sent(_, let over): over
+        }
+    }
+
     var title: String? {
         switch self {
         case .none: nil

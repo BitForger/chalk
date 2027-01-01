@@ -6,9 +6,9 @@ import Testing
 /// Several devices that create, edit and delete at random and sync through one cloud, with passes that stop
 /// anywhere. Afterwards all must hold the same, and nothing that nobody deleted may be gone.
 ///
-/// With an even seed iCloud refuses to overwrite or delete what has been written since it was fetched, every
-/// edit is noted when it is made, and each one is unlike any before. Then the last edit of an item must also be
-/// what remains. With an odd seed none of that holds, and the zone is sometimes made anew.
+/// iCloud saves and deletes only what the sender saw. With an even seed every edit is also noted when it is made,
+/// and each one is unlike any before. Then the last edit of an item must also be what remains. With an odd seed
+/// none of that holds, and the zone is sometimes made anew.
 @MainActor @Suite struct SyncSimulationTests {
     /// Set `CHALK_SYNC_SEEDS` to try many more.
     nonisolated static let seeds =
@@ -64,10 +64,29 @@ private struct Cloud {
         epoch += 1
     }
 
-    mutating func write(_ key: SyncKey, _ stored: Stored?) {
+    private mutating func write(_ key: SyncKey, _ stored: Stored?) {
         sequence += 1
         written[key] = sequence
         records[key] = stored
+    }
+
+    private func digest(of key: SyncKey) -> String? {
+        records[key].map { SyncContents.digest(of: $0.data) }
+    }
+
+    /// `false` for a conflict, which changes nothing.
+    mutating func save(_ key: SyncKey, _ stored: Stored, replacing: String?) -> Bool {
+        guard digest(of: key) == replacing else { return false }
+        write(key, stored)
+        return true
+    }
+
+    /// One that is gone already counts as deleted.
+    mutating func delete(_ deletion: SyncDeletion) -> Bool {
+        guard let digest = digest(of: deletion.key) else { return true }
+        guard digest == deletion.expected else { return false }
+        write(deletion.key, nil)
+        return true
     }
 
     func fetch(since token: Data?, cannotRead: Set<SyncKey>) throws -> (SyncFetch, upTo: Data) {
@@ -438,15 +457,23 @@ private struct World {
         try await happen(&self)
 
         let read = Int(String(decoding: upTo, as: UTF8.self))!
-        func isAllowed(_ key: SyncKey) -> Bool { !isStrict || cloud.written[key, default: 0] <= read }
+        func expectWrittenSinceTheFetch(_ key: SyncKey) {
+            #expect(
+                cloud.written[key, default: 0] > read,
+                "Seed \(seed): \(key.recordName) was refused though nobody has written it")
+        }
         for batch in chunks(plan.uploads) {
             var saved: [SyncDocument] = []
-            for record in batch where isAllowed(record.document.key) {
+            for upload in batch {
+                let document = upload.record.document
                 // One device runs a version that writes items differently.
-                let data = device.number == 2
-                    ? try record.document.writtenByAnotherVersion().data : record.document.data
-                cloud.write(record.document.key, .init(data: data, changedAt: record.changedAt))
-                saved.append(record.document)
+                let data = device.number == 2 ? try document.writtenByAnotherVersion().data : document.data
+                let stored = Cloud.Stored(data: data, changedAt: upload.record.changedAt)
+                if cloud.save(document.key, stored, replacing: upload.replacing) {
+                    saved.append(document)
+                } else {
+                    expectWrittenSinceTheFetch(document.key)
+                }
             }
             try await happen(&self)
             device.running!.didStore(saved: saved, deleted: [])
@@ -454,8 +481,14 @@ private struct World {
             try await happen(&self)
         }
         for batch in chunks(plan.deletions) {
-            let gone = batch.filter(isAllowed)
-            for key in gone { cloud.write(key, nil) }
+            var gone: [SyncKey] = []
+            for deletion in batch {
+                if cloud.delete(deletion) {
+                    gone.append(deletion.key)
+                } else {
+                    expectWrittenSinceTheFetch(deletion.key)
+                }
+            }
             try await happen(&self)
             device.running!.didStore(saved: [], deleted: gone)
             try device.save()
