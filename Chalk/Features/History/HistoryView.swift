@@ -100,11 +100,9 @@ struct HistoryView: View {
             id: partner, selection: $router.partnerWorkout, showsWorkoutBeside: showsDetail).id(partner)
     }
 
-    @ViewBuilder private func detail(for id: WorkoutSummary.ID) -> some View {
-        if let workout = try? session.workout(id) {
-            WorkoutDetailView(workout: workout) { didDelete(id) }
-                .id(id)
-        }
+    private func detail(for id: WorkoutSummary.ID) -> some View {
+        HomeWorkoutView(id: id) { didDelete(id) }
+            .id(id)
     }
 
     private func didDelete(_ id: WorkoutSummary.ID) {

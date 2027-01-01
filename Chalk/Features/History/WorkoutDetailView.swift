@@ -66,10 +66,10 @@ struct WorkoutDetailView: View {
         ) { _ in
             revision += 1
         }
-        .sheet(item: $draft) { draft in
+        .sheet(item: $draft, onDismiss: { revision += 1 }) { draft in
             FinishedWorkoutEditor(workout: workout, draft: draft) { revision += 1 }
         }
-        .sheet(isPresented: $isSavingAsRoutine) { RoutineEditorView(workout: workout) }
+        .sheet(isPresented: $isSavingAsRoutine, onDismiss: { revision += 1 }) { RoutineEditorView(workout: workout) }
         .errorAlert($failure)
     }
 
@@ -77,8 +77,8 @@ struct WorkoutDetailView: View {
     private func load() async {
         // Reading it anew also brings in what another device changed, which iOS 18 does not do by itself.
         guard (try? session.context.refetch(workout)) != false else {
-            // While a failed save is being shown, closing waits for the alert.
-            if failure.error == nil { close() }
+            // While a failed save is being shown, closing waits for the alert, and an open editor is not taken away.
+            if failure.error == nil, draft == nil, !isSavingAsRoutine { close() }
             return
         }
         do {

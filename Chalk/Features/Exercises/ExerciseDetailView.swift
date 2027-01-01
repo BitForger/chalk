@@ -9,24 +9,29 @@ struct ExerciseDetailView: View {
     @Environment(ExerciseLibrary.self) private var library
     /// Keeps the screen filled in while it closes after deleting.
     @State private var deleted: ExerciseDefinition?
+    /// Here, so that the editor stays open with what was typed when the exercise is deleted elsewhere.
+    @State private var editing: ExerciseDraft?
 
     var body: some View {
-        if let exercise = library.definition(for: exerciseID) ?? deleted {
-            ExerciseDetailContent(exercise: exercise, deleted: $deleted)
-        } else {
-            MissingExerciseView(exerciseID: exerciseID)
+        Group {
+            if let exercise = library.definition(for: exerciseID) ?? deleted {
+                ExerciseDetailContent(exercise: exercise, deleted: $deleted, editing: $editing)
+            } else {
+                MissingExerciseView(exerciseID: exerciseID)
+            }
         }
+        .sheet(item: $editing) { ExerciseEditorView(draft: $0) }
     }
 }
 
 private struct ExerciseDetailContent: View {
     let exercise: ExerciseDefinition
     @Binding var deleted: ExerciseDefinition?
+    @Binding var editing: ExerciseDraft?
 
     @Environment(ExerciseLibrary.self) private var library
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
-    @State private var editing: ExerciseDraft?
     @State private var isAvoiding = false
     @Environment(\.confirm) private var confirm
     @State private var error: (any Error)?
@@ -99,7 +104,6 @@ private struct ExerciseDetailContent: View {
             }
             ToolbarItem(placement: .topBarTrailing) { moreMenu }
         }
-        .sheet(item: $editing) { ExerciseEditorView(draft: $0) }
         // On the list, because the button that opens it is replaced once the exercise is avoided.
         .sheet(isPresented: $isAvoiding) { AvoidExerciseSheet(exerciseID: exercise.id) }
         .errorAlert($error)

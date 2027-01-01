@@ -5,22 +5,28 @@ import SwiftUI
 /// Everything in a routine, laid out like an album, with Start and Edit. Push it onto Home's navigation stack.
 struct RoutinePage: View {
     @Query private var routines: [Routine]
+    /// Here, so that the editor stays open with what was typed when the routine is deleted elsewhere.
+    @State private var edited: Routine?
 
     init(id: UUID) {
         _routines = Query(filter: #Predicate { $0.id == id })
     }
 
     var body: some View {
-        if let routine = routines.first, !routine.wasDeleted {
-            RoutinePageContent(routine: routine)
-        } else {
-            ContentUnavailableView("Routine Deleted", systemImage: "trash")
+        Group {
+            if let routine = routines.first, !routine.wasDeleted {
+                RoutinePageContent(routine: routine) { edited = routine }
+            } else {
+                ContentUnavailableView("Routine Deleted", systemImage: "trash")
+            }
         }
+        .sheet(item: $edited) { RoutineEditorView(routine: $0) }
     }
 }
 
 private struct RoutinePageContent: View {
     let routine: Routine
+    let onEdit: () -> Void
 
     @Environment(AppModel.self) private var app
     @Environment(\.modelContext) private var context
@@ -30,12 +36,12 @@ private struct RoutinePageContent: View {
     @Environment(\.workoutCovers) private var covers
     @Environment(ExerciseLibrary.self) private var library
     @Query private var lastWorkouts: [Workout]
-    @State private var isEditing = false
     @State private var isShowingMuscles = false
     @State private var error: (any Error)?
 
-    init(routine: Routine) {
+    init(routine: Routine, onEdit: @escaping () -> Void) {
         self.routine = routine
+        self.onEdit = onEdit
         let id: UUID? = routine.id
         var descriptor = FetchDescriptor<Workout>(
             predicate: #Predicate { $0.routineID == id && $0.endedAt != nil },
@@ -58,7 +64,7 @@ private struct RoutinePageContent: View {
                     .buttonStyle(.borderedProminent)
                     .accessibilityLabel("Start \(draft.name)")
                     .accessibilityInputLabels(["Start \(draft.name)", "Start"])
-                    Button { isEditing = true } label: {
+                    Button(action: onEdit) {
                         Text("Edit").frame(minWidth: 60, minHeight: 32)
                     }
                     .buttonStyle(.bordered)
@@ -105,7 +111,6 @@ private struct RoutinePageContent: View {
                 }
             }
         }
-        .sheet(isPresented: $isEditing) { RoutineEditorView(routine: routine) }
         .sheet(isPresented: $isShowingMuscles) { MuscleSheet(summary: muscles, showsProgress: false) }
         .errorAlert($error)
     }

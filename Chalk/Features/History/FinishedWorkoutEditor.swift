@@ -93,7 +93,7 @@ struct FinishedWorkoutEditor: View {
 
     private func save() {
         guard draft != original else { return dismiss() }
-        guard !workout.wasDeleted else { return dismiss() }
+        // Says so when the workout is gone, and stays open with what was typed.
         failure.attempt {
             try draft.save(to: workout, in: session)
         } then: {
