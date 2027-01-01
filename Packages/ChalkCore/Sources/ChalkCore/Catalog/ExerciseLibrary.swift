@@ -78,7 +78,9 @@ public final class ExerciseLibrary {
     public func setNote(_ value: String, for id: String) throws { try update(id) { $0.note = value } }
 
     private func update(_ id: String, _ change: (ExercisePreference) -> Void) throws {
-        let preference = preferences[id] ?? ExercisePreference(exerciseID: id)
+        // Read anew, not taken from `preferences`: sync may have deleted, changed or replaced that one.
+        let stored = try context.fetch(FetchDescriptor<ExercisePreference>(predicate: #Predicate { $0.exerciseID == id }))
+        let preference = stored.max { $0.updatedAt < $1.updatedAt } ?? ExercisePreference(exerciseID: id)
         if preference.modelContext == nil { context.insert(preference) }
         change(preference)
         preference.updatedAt = .now

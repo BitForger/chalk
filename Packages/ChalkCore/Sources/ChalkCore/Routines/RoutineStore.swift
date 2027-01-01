@@ -26,10 +26,11 @@ public struct RoutineStore {
         try context.fetch(FetchDescriptor<Routine>(sortBy: Self.sortOrder))
     }
 
-    /// Writes a draft to `routine`, or to a new routine at the end of the list when it is `nil` or was deleted.
+    /// Writes a draft to `routine`, or to a new routine at the end of the list when it is `nil` or was deleted,
+    /// here or on another device.
     @discardableResult
     public func save(_ draft: RoutineDraft, to routine: Routine? = nil) throws -> Routine {
-        if let routine, routine.modelContext != nil, !routine.isDeleted {
+        if let routine, routine.modelContext != nil, try context.refetch(routine) {
             write(draft, to: routine)
             try commit()
             return routine
@@ -42,6 +43,8 @@ public struct RoutineStore {
     /// Adds a copy directly below the original.
     @discardableResult
     public func duplicate(_ routine: Routine) throws -> Routine {
+        // Deleted on another device: there is nothing left to copy.
+        guard try context.refetch(routine) else { return routine }
         var draft = RoutineDraft(routine)
         draft.name = String(localized: "\(routine.name) Copy", bundle: .module)
         var order = try all()
@@ -55,6 +58,7 @@ public struct RoutineStore {
     /// Makes a routine from what was done in a finished workout.
     @discardableResult
     public func create(from workout: Workout, name: String? = nil) throws -> Routine {
+        guard try context.refetch(workout) else { throw SessionError.deleted }
         var draft = RoutineDraft(workout)
         if let name { draft.name = name }
         return try save(draft)
@@ -62,13 +66,16 @@ public struct RoutineStore {
 
     /// Deletes the routine for good. Workouts started from it are kept. Ask the user first.
     public func delete(_ routine: Routine) throws {
+        guard try context.refetch(routine) else { return }
         context.delete(routine)
         try commit()
     }
 
     /// Stores the order of the given list, which should hold every routine.
     public func reorder(_ routines: [Routine]) throws {
-        number(routines)
+        // Reads them anew, so that numbering them does not undo changes made elsewhere, and leaves out deleted ones.
+        let stored = Set(try all().map(\.persistentModelID))
+        number(routines.filter { stored.contains($0.persistentModelID) })
         try commit()
     }
 

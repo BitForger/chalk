@@ -145,7 +145,7 @@ public struct PlanStore {
     // MARK: Changing
 
     public func markReviewed(_ plan: TrainingPlan, at date: Date = .now) throws {
-        guard !plan.wasDeleted else { return }
+        guard try context.refetch(plan) else { return }
         try recordReview(of: plan, at: date)
         try commit()
     }
@@ -154,7 +154,7 @@ public struct PlanStore {
     /// exercises whose IDs are in the drafts keep their sets and weights.
     /// - Parameter days: A draft for each of the plan's routines, in order.
     public func refresh(_ plan: TrainingPlan, days: [RoutineDraft], at date: Date = .now) throws {
-        guard !plan.wasDeleted else { return }
+        guard try context.refetch(plan) else { return }
         let existing = try routines(of: plan)
         // A day was added or removed since the preview, so the drafts no longer line up.
         guard existing.count == days.count else { throw PlanChangedError() }
@@ -173,7 +173,7 @@ public struct PlanStore {
     public func replace(
         _ plan: TrainingPlan, name: String, request: PlanRequest?, days: [RoutineDraft], at date: Date = .now
     ) throws {
-        guard !plan.wasDeleted else { return }
+        guard try context.refetch(plan) else { return }
         let existing = try routines(of: plan)
         var nextIndex = try routineStore.nextSortIndex()
         var ids: [UUID] = []
@@ -204,12 +204,15 @@ public struct PlanStore {
     }
 
     public func rename(_ plan: TrainingPlan, to name: String) throws {
+        guard try context.refetch(plan) else { return }
         plan.name = Self.trimmed(name)
         try commit()
     }
 
     /// Deletes the plan and its routines for good. Workouts are kept. Ask the user first.
     public func delete(_ plan: TrainingPlan) throws {
+        // Its routines and reviews may belong to another copy of it by now.
+        guard try context.refetch(plan) else { return }
         let reviews = try context.reviews(of: plan.id)
         try deleteUnshared(try routines(of: plan), of: plan)
         reviews.forEach(context.delete)
@@ -219,14 +222,15 @@ public struct PlanStore {
 
     /// Stores the order of the given list, which should hold every plan.
     public func reorder(_ plans: [TrainingPlan]) throws {
-        for (index, plan) in plans.enumerated() where plan.sortIndex != index { plan.sortIndex = index }
+        let stored = Set(try all().map(\.persistentModelID))
+        for (index, plan) in plans.filter({ stored.contains($0.persistentModelID) }).enumerated() where plan.sortIndex != index { plan.sortIndex = index }
         try commit()
     }
 
     /// Swaps an exercise everywhere in the plan. Sets and rep ranges stay; weights are cleared,
     /// because they belong to the old exercise.
     public func replaceExercise(_ oldID: String, with definition: ExerciseDefinition, in plan: TrainingPlan) throws {
-        guard oldID != definition.id else { return }
+        guard oldID != definition.id, try context.refetch(plan) else { return }
         for routine in try routines(of: plan) {
             for exercise in routine.orderedExercises where exercise.exerciseID == oldID {
                 exercise.exerciseID = definition.id
