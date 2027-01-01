@@ -1,6 +1,6 @@
 # Chalk Privacy Policy
 
-Last updated: December 30, 2026
+Last updated: December 31, 2026
 
 Chalk does not collect your data. There are no accounts, ads, analytics or tracking, and the developer receives nothing you enter into the app.
 
@@ -8,7 +8,17 @@ Chalk does not collect your data. There are no accounts, ads, analytics or track
 
 Your workouts, routines, exercises and settings are stored on your devices. If you use the Apple Watch app, your iPhone and watch send workout information directly to each other. If you back up your device with iCloud or a computer, that backup may include Chalk's data. Apple handles those backups.
 
-Chalk copies workouts to iCloud only if you share them with a training partner.
+Chalk copies your data to iCloud only if you turn on iCloud Sync or share your workouts with a training partner. Both are off until you turn them on.
+
+## iCloud Sync
+
+iCloud Sync keeps Chalk the same on all your devices. It is off until you turn it on in Settings > iCloud Sync. While it is on, your workouts, routines, plans, custom exercises and exercise settings are stored in your own iCloud as well as on your devices. That includes your notes, your effort ratings (RPE), a workout in progress, and whether a workout was made lighter or shorter. It does not include app settings such as units, or anything Chalk reads from Apple Health.
+
+Only you can read this data. The developer cannot, and training partners cannot. Apple stores it under its own privacy policy.
+
+If you turn iCloud Sync off and open Chalk again, your data stays on the device, and what is in iCloud stays there too. If you sign out of iCloud, or turn iCloud off for Chalk, while iCloud Sync is on, iOS removes the synced data from that device. To keep it on the device, turn off iCloud Sync first and open Chalk once more.
+
+To delete the data from iCloud, first turn off iCloud Sync on all your devices and open Chalk once on each. Then delete Chalk's data in the Settings app, where iCloud lists the apps that use its storage. This also deletes the copies for your training partners.
 
 ## Sharing with a training partner
 
@@ -39,7 +49,7 @@ Chalk can use Cycle Tracking data from Apple Health to ask whether you would lik
 
 While it is on, Chalk reads up to about 12 months of periods and period starts, contraception, pregnancy, bleeding during or after pregnancy, lactation and, on iOS 27 or later, menopausal state. It never writes any of it.
 
-It is read only on your iPhone or iPad, when a workout starts, and is used right then. Chalk never stores it, or anything estimated from it. It is not in Chalk's backups or exports, not shared, not sent to your watch, not shown in widgets, Live Activities or notifications, and not included in plans you share. If you take a lighter workout, Chalk records only that the workout was lighter, not why.
+It is read only on your iPhone or iPad, when a workout starts, and is used right then. Chalk never stores it, or anything estimated from it. It is not in Chalk's backups or exports, not synced, not shared, not sent to your watch, not shown in widgets, Live Activities or notifications, and not included in plans you share. If you take a lighter workout, Chalk records only that the workout was lighter, not why.
 
 To ask less often when you keep choosing your plan as it is, Chalk keeps two counts: how many times in a row you did, and how many of the next chances to ask it will skip. They hold no dates. They and your on or off choice are part of Chalk's settings, so a device backup may include them. Turning the feature off erases the counts.
 
@@ -49,7 +59,7 @@ Backups, exports and plans you share are files you create. They go only where yo
 
 ## Deleting your data
 
-You can delete workouts in the app. Deleting Chalk from your devices removes the data it stores on them. Workouts already saved to Apple Health stay there until you delete them in the Health app. Files you exported and device backups are not affected.
+You can delete workouts in the app. Deleting Chalk from your devices removes the data it stores on them. With iCloud Sync on, a workout you delete is deleted on all your devices, and deleting Chalk does not delete what is in iCloud (see iCloud Sync). Workouts already saved to Apple Health stay there until you delete them in the Health app. Files you exported and device backups are not affected.
 
 If you share your workouts, use Stop Sharing before you delete Chalk. Otherwise the copies stay in your iCloud, where your partners can still read them. You can also delete them later, by installing Chalk again and choosing Stop Sharing.
 
