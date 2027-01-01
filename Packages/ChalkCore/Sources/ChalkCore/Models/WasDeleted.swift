@@ -101,3 +101,30 @@ extension ModelContext {
         return try !fetch(FetchDescriptor<Model>(predicate: #Predicate { $0.persistentModelID == id })).isEmpty
     }
 }
+
+// A context of its own cannot ask about each relationship: there are thousands. It can still meet a deletion halfway
+// through, so it has to load everything first. Only a fetch of the models themselves does that, not even prefetching
+// does, and what was fetched is the same object when a relationship leads to it.
+extension ModelContext {
+    /// Calls `read` with these exercises' entries in finished workouts, and with their sets and workouts loaded and
+    /// kept for as long as it runs.
+    public func readingFinishedEntries<T>(
+        of exerciseIDs: [String], _ read: ([(entry: WorkoutExercise, workout: Workout)]) throws -> T
+    ) throws -> T {
+        let entries = try fetch(FetchDescriptor<WorkoutExercise>(
+            predicate: #Predicate { exerciseIDs.contains($0.exerciseID) }, sortBy: [SortDescriptor(\.sortIndex)]))
+        let sets = try exerciseIDs.flatMap { id in
+            try fetch(FetchDescriptor<WorkoutSet>(predicate: #Predicate { $0.exercise?.exerciseID == id }))
+        }
+        let finished = Dictionary(
+            try fetch(FetchDescriptor<Workout>(predicate: #Predicate { $0.endedAt != nil }))
+                .map { ($0.persistentModelID, $0) },
+            uniquingKeysWith: { first, _ in first })
+        return try withExtendedLifetime(sets) {
+            // By its identifier, which is safe to ask for even when the workout is gone.
+            try read(entries.compactMap { entry in
+                entry.workout.flatMap { finished[$0.persistentModelID] }.map { (entry, $0) }
+            })
+        }
+    }
+}

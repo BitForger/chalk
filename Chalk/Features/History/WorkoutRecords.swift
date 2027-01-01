@@ -32,22 +32,17 @@ enum WorkoutRecords {
     private nonisolated static func earlierSets(
         of exerciseIDs: Set<String>, before date: Date, in container: ModelContainer
     ) async throws -> [String: Set<SetValues>] {
-        let context = ModelContext(container)
-        var result: [String: Set<SetValues>] = [:]
-        for id in exerciseIDs {
-            try Task.checkCancellation()
-            // The date is compared in Swift: iOS 18 crashes on predicates that reach through two optional
-            // relationships.
-            var descriptor = FetchDescriptor<WorkoutExercise>(predicate: #Predicate { $0.exerciseID == id })
-            descriptor.relationshipKeyPathsForPrefetching = [\.sets, \.workout]
-            for entry in try context.fetch(descriptor) {
-                guard let workout = entry.workout, !workout.isActive, workout.startedAt < date else { continue }
+        // The date is compared in Swift: iOS 18 crashes on predicates that reach through two optional relationships.
+        try ModelContext(container).readingFinishedEntries(of: Array(exerciseIDs)) { entries in
+            var result: [String: Set<SetValues>] = [:]
+            for (entry, workout) in entries where workout.startedAt < date {
+                try Task.checkCancellation()
                 for set in entry.sets ?? [] where set.isCompleted && set.kind != .warmUp {
-                    result[id, default: []].insert(SetValues(set))
+                    result[entry.exerciseID, default: []].insert(SetValues(set))
                 }
             }
+            return result
         }
-        return result
     }
 }
 

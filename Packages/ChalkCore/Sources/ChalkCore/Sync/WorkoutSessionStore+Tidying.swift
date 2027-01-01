@@ -81,10 +81,20 @@ extension WorkoutSessionStore {
             let id = candidate.persistentModelID
             let stored = try reader.fetch(
                 FetchDescriptor<Workout>(predicate: #Predicate { $0.persistentModelID == id })).first
-            guard let stored, !stored.completedSets.isEmpty,
-                  now.timeIntervalSince(stored.lastActivity) > Self.abandonedAfter,
-                  try context.refetch(candidate), candidate.isActive else { return nil }
-            return (candidate, stored.lastActivity)
+            guard let stored else { return nil }
+            // Loaded before they are read, because the next download may delete meanwhile (see `WasDeleted.swift`).
+            let entries = try reader.fetch(FetchDescriptor<WorkoutExercise>(
+                predicate: #Predicate { $0.workout?.persistentModelID == id }))
+            let sets = try entries.map(\.persistentModelID).flatMap { entry in
+                try reader.fetch(FetchDescriptor<WorkoutSet>(
+                    predicate: #Predicate { $0.exercise?.persistentModelID == entry }))
+            }
+            return try withExtendedLifetime(sets) {
+                guard !stored.completedSets.isEmpty,
+                      now.timeIntervalSince(stored.lastActivity) > Self.abandonedAfter,
+                      try context.refetch(candidate), candidate.isActive else { return nil }
+                return (candidate, stored.lastActivity)
+            }
         }
     }
 }

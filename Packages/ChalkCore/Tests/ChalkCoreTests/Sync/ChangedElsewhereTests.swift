@@ -119,3 +119,25 @@ import Testing
         #expect(names(routine) == ["Plank"])
     }
 }
+
+/// A reader with a context of its own, while another one deletes. It needs the store on disk and a deletion halfway,
+/// so the history is read, deleted and then looked at.
+@MainActor @Suite struct DeletedWhileReadingTests {
+    @Test func whatAReaderHoldsStaysReadable() throws {
+        let url = URL.temporaryDirectory.appending(path: "\(UUID()).store")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let container = try ChalkStore.container(at: url)
+        try elsewhere(container) {
+            let workout = Workout(title: "Push", startedAt: .now, endedAt: .now)
+            $0.insert(workout)
+            let exercise = WorkoutExercise(exerciseID: "Plank", exerciseName: "Plank")
+            workout.append(exercise)
+            exercise.append(WorkoutSet(sortIndex: 0, reps: 5, completedAt: .now))
+        }
+        let read = try ModelContext(container).readingFinishedEntries(of: ["Plank"]) { entries in
+            try elsewhere(container) { try $0.all(Workout.self).forEach($0.delete) }
+            return entries.map { "\($0.workout.title) \($0.entry.orderedSets.map { $0.reps ?? 0 })" }
+        }
+        #expect(read == ["Push [5]"])
+    }
+}
