@@ -158,6 +158,8 @@ public actor TransferStore {
                 try context.fetch(FetchDescriptor<PlanReview>()).map { ($0.planID, $0.reviewedAt) },
                 uniquingKeysWith: max)
             added.planReviews.removeAll { $0.reviewedAt <= reviewed[$0.planID] ?? .distantPast }
+            let chosenIDs = Set(try context.fetch(FetchDescriptor<RoutineGoal>()).map(\.routineID))
+            added.routineGoals.removeAll { chosenIDs.contains($0.routineID) }
             added = added.repaired(allowsActive: unfinished.isEmpty)
             result.knownWorkouts = backup.workouts.count - added.workouts.count
         }
@@ -172,6 +174,7 @@ public actor TransferStore {
         added.steadinessAnswers.forEach { $0.insert(into: context) }
         added.workoutAdjustments.forEach { $0.insert(into: context) }
         added.planReviews.forEach { $0.insert(into: context) }
+        added.routineGoals.forEach { $0.insert(into: context) }
         try beforeSave()
         try context.save()
 
@@ -193,6 +196,7 @@ public actor TransferStore {
         try context.fetch(FetchDescriptor<SteadinessAnswer>()).forEach(context.delete)
         try context.fetch(FetchDescriptor<WorkoutAdjustment>()).forEach(context.delete)
         try context.fetch(FetchDescriptor<PlanReview>()).forEach(context.delete)
+        try context.fetch(FetchDescriptor<RoutineGoal>()).forEach(context.delete)
     }
 
     private struct KnownWorkouts {

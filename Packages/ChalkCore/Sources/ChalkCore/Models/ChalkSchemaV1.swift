@@ -26,12 +26,13 @@ public enum ChalkSchemaV1: VersionedSchema {
 
 public enum ChalkMigrationPlan: SchemaMigrationPlan {
     public static var schemas: [any VersionedSchema.Type] {
-        [ChalkSchemaV1.self, ChalkSchemaV2.self, ChalkSchemaV3.self]
+        [ChalkSchemaV1.self, ChalkSchemaV2.self, ChalkSchemaV3.self, ChalkSchemaV4.self]
     }
     public static var stages: [MigrationStage] {
         [
             .lightweight(fromVersion: ChalkSchemaV1.self, toVersion: ChalkSchemaV2.self),
             .lightweight(fromVersion: ChalkSchemaV2.self, toVersion: ChalkSchemaV3.self),
+            .lightweight(fromVersion: ChalkSchemaV3.self, toVersion: ChalkSchemaV4.self),
         ]
     }
 }

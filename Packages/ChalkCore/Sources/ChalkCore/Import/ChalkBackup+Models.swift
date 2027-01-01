@@ -32,6 +32,8 @@ extension ChalkBackup {
             .map(AdjustmentRecord.init)
         planReviews = try context.fetch(FetchDescriptor<PlanReview>(sortBy: [SortDescriptor(\.reviewedAt)]))
             .map(ReviewRecord.init)
+        routineGoals = try context.fetch(FetchDescriptor<RoutineGoal>(sortBy: [SortDescriptor(\.chosenAt)]))
+            .map(GoalRecord.init)
     }
 }
 
@@ -299,5 +301,20 @@ extension ChalkBackup.ReviewRecord {
         let review = PlanReview(planID: planID, reviewedAt: reviewedAt)
         review.planChangedAt = planChangedAt
         context.insert(review)
+    }
+}
+
+extension ChalkBackup.GoalRecord {
+    init(_ goal: RoutineGoal) {
+        routineID = goal.routineID
+        goalRaw = goal.goalRaw
+        chosenAt = goal.chosenAt
+    }
+
+    func insert(into context: ModelContext) {
+        // The raw value is kept, in case it is from a newer version.
+        let goal = RoutineGoal(routineID: routineID, goal: .generalFitness, chosenAt: chosenAt)
+        goal.goalRaw = goalRaw
+        context.insert(goal)
     }
 }

@@ -5,6 +5,8 @@ import Foundation
 public struct RoutineDraft: Hashable, Codable, Sendable {
     public var name = ""
     public var notes = ""
+    /// What the routine is for, when the user has chosen. `nil` leaves a stored goal as it is.
+    public var goal: PlanGoal?
     public private(set) var exercises: [Exercise] = []
 
     public struct Exercise: Identifiable, Hashable, Codable, Sendable {
@@ -51,10 +53,11 @@ public struct RoutineDraft: Hashable, Codable, Sendable {
 
     // MARK: Exercises
 
-    /// Adds an exercise with one empty set.
-    public mutating func add(_ definition: ExerciseDefinition) {
+    /// Adds an exercise with one set, which aims for the given reps or is empty.
+    public mutating func add(_ definition: ExerciseDefinition, reps: ClosedRange<Int>? = nil) {
         var exercise = Exercise(id: UUID(), exerciseID: definition.id, name: definition.name)
         exercise.sets = [ExerciseSet()]
+        if let reps { exercise.aim(for: reps) }
         exercise.fallbackTracking = definition.tracking
         exercises.append(exercise)
     }
@@ -130,6 +133,36 @@ public struct RoutineDraft: Hashable, Codable, Sendable {
 }
 
 extension RoutineDraft.Exercise {
+    /// Gives every working set the same rep range. Warm-ups and drop sets keep theirs.
+    public mutating func aim(for reps: ClosedRange<Int>) {
+        usesRepRange = true
+        for index in sets.indices where AdvisedWeight.isWorking(sets[index].kind) {
+            sets[index].repsLower = reps.lowerBound
+            sets[index].repsUpper = reps.upperBound
+        }
+    }
+
+    /// Whether `aim(for:)` would change something.
+    public func aims(for reps: ClosedRange<Int>) -> Bool {
+        sets.filter { AdvisedWeight.isWorking($0.kind) }
+            .allSatisfy { $0.orderedReps.lower == reps.lowerBound && $0.orderedReps.upper == reps.upperBound }
+    }
+
+    /// Sets done with one weight but different reps, such as 12, 10 and 8, all aim for that range from now on.
+    /// With a target each, they could never move on.
+    fileprivate mutating func joinTargets() {
+        let working = sets.filter { AdvisedWeight.isWorking($0.kind) }
+        guard Set(working.map(\.weightKilograms)).count == 1 else { return }
+        // A range the user had aimed for is better than one worked out from a set that fell short of it.
+        if let aimed = working.first(where: \.hasRange)?.orderedReps, let least = aimed.lower, let most = aimed.upper {
+            return aim(for: least...most)
+        }
+        let lower = working.compactMap(\.orderedReps.lower), upper = working.compactMap(\.orderedReps.upper)
+        guard lower.count == working.count,
+              let least = lower.min(), let most = upper.max(), least < most else { return }
+        aim(for: least...most)
+    }
+
     /// Adds a set with the values of the last one.
     public mutating func addSet() {
         var set = sets.last ?? RoutineDraft.ExerciseSet()
@@ -183,6 +216,7 @@ extension RoutineDraft {
             exercise.supersetID = source.supersetID
             exercise.notes = source.notes
             exercise.sets = completed.map(ExerciseSet.init)
+            exercise.joinTargets()
             exercise.usesRepRange = exercise.sets.contains(where: \.hasRange)
             exercise.fallbackTracking = exercise.trackingFromSets
             return exercise

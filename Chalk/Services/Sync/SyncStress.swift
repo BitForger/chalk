@@ -34,6 +34,7 @@ nonisolated enum SyncStress {
         try delete(PlanReview.self, in: context, batched: batched)
         try delete(SteadinessAnswer.self, in: context, batched: batched)
         try delete(WorkoutAdjustment.self, in: context, batched: batched)
+        try delete(RoutineGoal.self, in: context, batched: batched)
         try context.save()
     }
 

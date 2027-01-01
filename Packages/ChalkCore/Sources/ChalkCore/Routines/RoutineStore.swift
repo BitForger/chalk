@@ -22,6 +22,22 @@ public struct RoutineStore {
         self.save = save
     }
 
+    /// The goal to start from: the one chosen for the routine, or else its plan's. A routine without either, or a
+    /// new one, starts from the goal of the plan up next, or from general fitness when there is no plan.
+    public func goal(of routine: Routine?) throws -> PlanGoal {
+        let plans = PlanStore(context: context)
+        if let routine, !routine.wasDeleted {
+            if let chosen = try context.goals(of: [routine.id]).last?.goal { return chosen }
+            if let planned = try plans.plan(containing: routine.id)?.request?.goal { return planned }
+        }
+        return try plans.current()?.request?.goal ?? .generalFitness
+    }
+
+    /// How experienced the user said they are when they last built a plan.
+    public func experience() throws -> PlanExperience {
+        try PlanStore(context: context).current()?.request?.experience ?? .beginner
+    }
+
     public func all() throws -> [Routine] {
         try context.fetch(FetchDescriptor<Routine>(sortBy: Self.sortOrder))
     }
@@ -31,7 +47,9 @@ public struct RoutineStore {
     @discardableResult
     public func save(_ draft: RoutineDraft, to routine: Routine? = nil) throws -> Routine {
         if let routine, routine.modelContext != nil, try context.refetch(routine) {
-            write(draft, to: routine)
+            // Read first, so that a failing fetch leaves everything untouched.
+            let goals = try context.goals(of: [routine.id])
+            write(draft, to: routine, goals: goals)
             try commit()
             return routine
         }
@@ -46,6 +64,7 @@ public struct RoutineStore {
         // Deleted on another device: there is nothing left to copy.
         guard try context.refetch(routine) else { return routine }
         var draft = RoutineDraft(routine)
+        draft.goal = try context.goals(of: [routine.id]).last?.goal
         draft.name = String(localized: "\(routine.name) Copy", bundle: .module)
         var order = try all()
         let copy = try insert(draft)
@@ -67,8 +86,14 @@ public struct RoutineStore {
     /// Deletes the routine for good. Workouts started from it are kept. Ask the user first.
     public func delete(_ routine: Routine) throws {
         guard try context.refetch(routine) else { return }
-        context.delete(routine)
+        try remove([routine])
         try commit()
+    }
+
+    /// Deletes routines and their goals without saving, for stores that save it together with other things.
+    func remove(_ routines: [Routine]) throws {
+        try context.goals(of: routines.map(\.id)).forEach(context.delete)
+        routines.forEach(context.delete)
     }
 
     /// Stores the order of the given list, which should hold every routine.
@@ -101,7 +126,12 @@ public struct RoutineStore {
     }
 
     /// Updates exercises and sets that already exist, adds new ones and deletes the rest.
-    func write(_ draft: RoutineDraft, to routine: Routine) {
+    /// - Parameter goals: The ones stored for the routine. The draft's replaces them, unless it has none.
+    func write(_ draft: RoutineDraft, to routine: Routine, goals: [RoutineGoal] = []) {
+        if let goal = draft.goal, goal != goals.last?.goal {
+            goals.forEach(context.delete)
+            context.insert(RoutineGoal(routineID: routine.id, goal: goal))
+        }
         routine.name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
         routine.notes = draft.notes.trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -160,7 +190,7 @@ public struct RoutineStore {
         do {
             try commit()
         } catch {
-            context.delete(routine)
+            try remove([routine])
             throw error
         }
     }

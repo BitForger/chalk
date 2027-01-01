@@ -33,7 +33,7 @@ import Testing
         for mode in [RestoreMode.merge, .replace] {
             _ = try await store.transfer.restore(backup, mode: mode)
             let now = try await store.transfer.backup()
-            #expect(now.version == 4)
+            #expect(now.version == ChalkBackup.currentVersion)
             #expect(now.workouts == backup.workouts)
             #expect(now.routines == backup.routines)
             #expect(now.customExercises == backup.customExercises)

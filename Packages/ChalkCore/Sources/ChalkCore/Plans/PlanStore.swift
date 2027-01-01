@@ -135,7 +135,7 @@ public struct PlanStore {
             try save(context)
         } catch {
             // Without this, trying again would create the plan twice.
-            routines.forEach(delete)
+            routines.forEach(context.delete)
             context.delete(plan)
             throw NotCreatedError()
         }
@@ -175,6 +175,8 @@ public struct PlanStore {
     ) throws {
         guard try context.refetch(plan) else { return }
         let existing = try routines(of: plan)
+        // Chosen for the old workouts. The new ones follow the plan.
+        let goals = try context.goals(of: existing.map(\.id))
         var nextIndex = try routineStore.nextSortIndex()
         var ids: [UUID] = []
         for (index, day) in days.enumerated() {
@@ -187,6 +189,7 @@ public struct PlanStore {
             }
         }
         try deleteUnshared(Array(existing.dropFirst(days.count)), of: plan)
+        goals.forEach(context.delete)
         plan.name = Self.trimmed(name)
         plan.request = request
         plan.routineIDs = ids
@@ -265,10 +268,8 @@ public struct PlanStore {
     private func deleteUnshared(_ routines: [Routine], of plan: TrainingPlan) throws {
         guard !routines.isEmpty else { return }
         let others = Set(try all().filter { $0 !== plan }.flatMap(\.routineIDs))
-        routines.filter { !others.contains($0.id) }.forEach(delete)
+        try routineStore.remove(routines.filter { !others.contains($0.id) })
     }
-
-    private func delete(_ routine: Routine) { context.delete(routine) }
 
     /// Saves. A change that cannot be saved stays in memory; see `WorkoutSessionStore` for why.
     private func commit() throws {

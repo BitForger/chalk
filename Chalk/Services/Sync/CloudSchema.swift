@@ -22,7 +22,7 @@ enum CloudSchema {
         let folder = URL.temporaryDirectory.appending(path: "CloudKit Schema \(UUID())", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
-        guard let model = NSManagedObjectModel.makeManagedObjectModel(for: ChalkSchemaV3.models) else {
+        guard let model = NSManagedObjectModel.makeManagedObjectModel(for: ChalkSchemaV4.models) else {
             throw CocoaError(.coreData)
         }
         let description = NSPersistentStoreDescription(url: folder.appending(path: "Schema.store"))

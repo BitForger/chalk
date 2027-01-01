@@ -40,6 +40,8 @@ struct TestStore {
         review.planChangedAt = Date(timeIntervalSinceReferenceDate: 3.5)
         context.insert(review)
         context.insert(PlanReview(planID: UUID()))
+        context.insert(RoutineGoal(
+            routineID: UUID(), goal: .getStronger, chosenAt: Date(timeIntervalSinceReferenceDate: 5.5)))
         try context.save()
     }
 
