@@ -296,6 +296,16 @@
     "^[%lld workout](inflect: true) done." : {
 
     },
+    "^[%lld workout](inflect: true) now in Chalk will be replaced by ^[%lld workout](inflect: true) from this file, also on your other devices that sync. A copy of your current data is saved first under Automatic Backups." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "^[%1$lld workout](inflect: true) now in Chalk will be replaced by ^[%2$lld workout](inflect: true) from this file, also on your other devices that sync. A copy of your current data is saved first under Automatic Backups."
+          }
+        }
+      }
+    },
     "^[%lld workout](inflect: true) now in Chalk will be replaced by ^[%lld workout](inflect: true) from this file. A copy of your current data is saved first under Automatic Backups." : {
       "localizations" : {
         "en" : {
@@ -661,7 +671,7 @@
     "Chalk reads periods, contraception, pregnancy, lactation and menopause from Cycle Tracking in Health." : {
 
     },
-    "Chalk saves one of these before it replaces your data. Tap one to get that data back." : {
+    "Chalk saves one of these before it replaces your data, and before it first syncs with iCloud. Tap one to get that data back." : {
 
     },
     "Chalk then saves what is waiting." : {
@@ -1353,6 +1363,9 @@
 
     },
     "Makes Chalk match this file exactly. A copy of your current data is saved first, so you can go back." : {
+
+    },
+    "Makes Chalk match this file exactly. This also replaces the data on your other devices that sync. A copy of your current data is saved first, so you can go back." : {
 
     },
     "Matched Exercises" : {

@@ -117,7 +117,10 @@ struct TransferSheet: View {
         case .reading:
             ProgressView("Reading File…")
         case .backup(let backup, let currentWorkouts):
-            RestorePreview(backup: backup, currentWorkouts: currentWorkouts) { mode in
+            RestorePreview(
+                backup: backup, currentWorkouts: currentWorkouts,
+                reachesOtherDevices: model.sync.reachesOtherDevices
+            ) { mode in
                 Task {
                     await run(returningTo: phase, replaces: mode == .replace) { store in
                         let result = try await store.restore(

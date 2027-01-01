@@ -27,6 +27,10 @@ final class SyncService {
         set { settings.syncsWithICloud = newValue }
     }
 
+    /// Whether replacing all data here can replace it on the user's other devices: this launch syncs, or a later
+    /// one may upload what changed.
+    var reachesOtherDevices: Bool { isRunning || isTurnedOn }
+
     /// Posted once changes from iCloud are taken in. CloudKit's import posts no `ModelContext.didSave`.
     static let didTakeIn = Notification.Name("SyncService.didTakeIn")
 

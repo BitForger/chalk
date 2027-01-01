@@ -95,6 +95,12 @@ import Testing
         #expect(sync.state == .waitingForRelaunch(turningOn: true))
     }
 
+    /// Running with the switch off still uploads until Chalk closes. Switched on but not running, the next launch can.
+    @Test(arguments: [(false, false, false), (false, true, true), (true, false, true), (true, true, true)])
+    func aReplaceCanReachOtherDevicesUnlessSyncIsOffAllOver(isRunning: Bool, isTurnedOn: Bool, reaches: Bool) throws {
+        #expect(try service(isRunning: isRunning, isTurnedOn: isTurnedOn).reachesOtherDevices == reaches)
+    }
+
     @Test func aFailedStartIsAProblemUntilTheSwitchIsOff() throws {
         let sync = try service(isRunning: false, didFailToStart: true)
         #expect(sync.state == .problem(.notStarted))
