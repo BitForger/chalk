@@ -14,7 +14,7 @@ struct InviteSheet: UIViewControllerRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(sheet: self) }
 
     func makeUIViewController(context: Context) -> UICloudSharingController {
-        let controller = UICloudSharingController(share: share.share, container: CloudKitSharing.container)
+        let controller = UICloudSharingController(share: share.share, container: Cloud.container)
         controller.availablePermissions = [.allowPrivate, .allowReadOnly]
         controller.delegate = context.coordinator
         return controller
