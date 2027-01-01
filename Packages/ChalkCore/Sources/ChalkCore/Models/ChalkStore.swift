@@ -4,18 +4,25 @@ import SwiftData
 /// Creates the SwiftData container. The app and widgets share one file in the app group.
 public enum ChalkStore {
     public static let appGroup = "group.dev.bitforger.chalk"
+    public static let cloudContainer = "iCloud.dev.bitforger.chalk"
 
-    /// The shared on-disk store. Sync is off: turning it on means passing a CloudKit database here.
-    public static func shared() throws -> ModelContainer {
+    /// The shared on-disk store. Only the app process may ask to sync it with the user's iCloud: widgets, previews
+    /// and tests never do, and two containers must never sync one file. Every other way to make a store leaves sync off.
+    public static func shared(syncs: Bool = false) throws -> ModelContainer {
         let directory = FileManager.default
             .containerURL(forSecurityApplicationGroupIdentifier: appGroup) ?? .applicationSupportDirectory
         let folder = directory.appending(path: "Database", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        return try container(at: folder.appending(path: "Chalk.store"))
+        return try container(at: folder.appending(path: "Chalk.store"), syncs: syncs)
     }
 
     public static func container(at url: URL) throws -> ModelContainer {
-        try make(ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none))
+        try container(at: url, syncs: false)
+    }
+
+    private static func container(at url: URL, syncs: Bool) throws -> ModelContainer {
+        try make(ModelConfiguration(
+            schema: schema, url: url, cloudKitDatabase: syncs ? .private(cloudContainer) : .none))
     }
 
     /// For tests and previews.
