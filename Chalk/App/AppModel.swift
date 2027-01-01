@@ -8,7 +8,9 @@ import UIKit
 /// Creates the long-lived objects and connects them. Views read these from the environment.
 @Observable
 final class AppModel {
-    let container: ModelContainer
+    private(set) var container: ModelContainer
+    /// The tabs make way while the store is opened anew (see `applySyncSwitch`).
+    private(set) var isReopeningStore = false
     let session: WorkoutSessionStore
     let library: ExerciseLibrary
     let settings: AppSettings
@@ -33,17 +35,19 @@ final class AppModel {
     /// Without `unsavedRoutines`, a temporary store gets a folder of its own for them.
     /// Without a `sharingCloud`, workouts are shared through iCloud, but never those of a temporary store.
     /// `isSyncing` says that `container` syncs with iCloud, and `syncNotices` then tells what the sync does.
+    /// Without `reopenStore`, a changed switch opens the same file without iCloud, and only acts as if it synced.
     /// The Live Activity is off unless asked for, and tests must not ask. On a new simulator iOS starts an app that
     /// uses them once more, to hand it a push token. A test that launches the app at that moment gets that copy
     /// of it, without its arguments, or hangs.
     init(
         container: ModelContainer, settings: AppSettings, cycleReader: (any CycleReading)? = nil,
         showsLiveActivity: Bool = false, unsavedRoutines: UnsavedRoutineStore? = nil,
-        sharingCloud: (any SharingCloud)? = nil, isSyncing: Bool = false, didFailToSync: Bool = false,
-        syncNotices: AsyncStream<SyncNotice>? = nil
+        sharingCloud: (any SharingCloud)? = nil, isSyncing: Bool = false,
+        syncNotices: AsyncStream<SyncNotice>? = nil, reopenStore: StoreOpener? = nil
     ) throws {
         self.container = container
         self.settings = settings
+        openStore = reopenStore ?? Self.reopenWithoutICloud
         // A temporary store must not mix its timer and counters with those of the real one.
         let isTemporary = container.configurations.contains {
             $0.isStoredInMemoryOnly || $0.url.path().hasPrefix(URL.temporaryDirectory.path())
@@ -79,7 +83,7 @@ final class AppModel {
         following = FollowingService(
             cloud: cloud, folder: sharingFolder.appending(path: "Partners", directoryHint: .isDirectory))
         sync = SyncService(
-            session: session, library: library, settings: settings, isRunning: isSyncing, didFailToStart: didFailToSync,
+            session: session, library: library, settings: settings, isRunning: isSyncing,
             // A temporary store only pretends to sync, and has no account to ask about.
             accountStatus: isTemporary ? { .available } : SyncService.iCloudAccountStatus,
             share: { [sharing, watch] in
@@ -93,7 +97,93 @@ final class AppModel {
         if let liveActivity { session.add(observer: liveActivity) }
         session.add(observer: cyclePrompt)
         session.add(observer: sharing)
+        sync.switchChanged = { [weak self] in self?.applySyncSwitch() }
         if let syncNotices { sync.follow(syncNotices) }
+    }
+
+    // MARK: Turning sync on and off
+
+    /// Opens the store for what the switch says now, with what iCloud reports about it. Gets the container in use.
+    typealias StoreOpener = (AppSettings, ModelContainer) throws -> (LaunchStore, AsyncStream<SyncNotice>?)
+
+    @ObservationIgnored private let openStore: StoreOpener
+    @ObservationIgnored private var switching: Task<Void, Never>?
+    /// The container that synced last. It goes on syncing until nothing holds it any more.
+    @ObservationIgnored private weak var lastSyncing: ModelContainer?
+    /// How long work that still reads the old store may take to finish.
+    @ObservationIgnored var releaseTimeout = Duration.seconds(5)
+
+    /// Opens the store anew, with or without iCloud, whenever it does not match the switch. SwiftData cannot change that
+    /// for an open store. The services stay, so the watch, the rest timer and a workout in progress carry on.
+    private func applySyncSwitch() {
+        guard !sync.isSwitching else { return } // `followSyncSwitch` sees the change.
+        sync.isSwitching = true
+        switching = Task {
+            await followSyncSwitch()
+            sync.isSwitching = false
+        }
+    }
+
+    private func followSyncSwitch() async {
+        var wanted: Bool
+        repeat {
+            wanted = sync.isTurnedOn
+            // Two containers must never sync one file.
+            if wanted, await !isLastSyncGone() { return sync.needsRelaunch = true }
+            if wanted != sync.isRunning { await reopenStore() }
+            // Signing out of iCloud would still empty the store as long as the old one syncs.
+            let isGone = await isLastSyncGone()
+            sync.needsRelaunch = !sync.isRunning && !isGone
+        } while sync.isTurnedOn != wanted
+    }
+
+    /// Waits until the store is what the switch says.
+    func finishSwitching() async { await switching?.value }
+
+    private func reopenStore() async {
+        isReopeningStore = true
+        defer { isReopeningStore = false }
+        // Lets SwiftUI take the tabs down, which show models of the old store. A backup that replaces all data ends first.
+        repeat { try? await Task.sleep(for: .milliseconds(300)) } while sync.isReplacingData
+        // Switched back meanwhile. Opening now would make a second container that syncs.
+        guard sync.isTurnedOn != sync.isRunning else { return }
+        // From here on without a pause, so that nothing is saved to the old store any more.
+        do {
+            try session.saveIfNeeded()
+            let old = container
+            let (store, notices) = try openStore(settings, old)
+            try session.move(to: store.container)
+            do { try library.move(to: store.container) } catch {
+                try session.move(to: old)
+                throw error
+            }
+            lastSyncing = sync.isRunning && store.container !== old ? old : nil
+            sharing.container = store.container
+            container = store.container
+            sync.restart(isRunning: store.isSyncing, following: notices)
+        } catch {
+            sync.revertSwitch()
+            sync.error = error
+        }
+    }
+
+    private func isLastSyncGone() async -> Bool {
+        let deadline = ContinuousClock.now + releaseTimeout
+        while lastSyncing != nil, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(50)) }
+        return lastSyncing == nil
+    }
+
+    private static func reopenWithoutICloud(
+        _ settings: AppSettings, _ current: ModelContainer
+    ) throws -> (LaunchStore, AsyncStream<SyncNotice>?) {
+        // One in memory would come back empty.
+        let file = current.configurations.first { !$0.isStoredInMemoryOnly }?.url
+        let container = try file.map(ChalkStore.container(at:)) ?? current
+        var notices: AsyncStream<SyncNotice>?
+        #if DEBUG
+        if settings.syncsWithICloud, SyncSample.mode != nil { notices = SyncSample.notices(changing: container) }
+        #endif
+        return (LaunchStore(container: container, isSyncing: settings.syncsWithICloud), notices)
     }
 
     // MARK: Starting a workout
@@ -145,13 +235,15 @@ final class AppModel {
         let isPreview = ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] != nil
         var store: LaunchStore
         var syncNotices: AsyncStream<SyncNotice>?
+        var reopenStore: StoreOpener?
         if isTemporary {
-            store = LaunchStore(container: try SyncSample.mode == "stress-on-disk"
+            store = LaunchStore(container: try SyncSample.isOnDisk
                 ? SyncSample.onDiskContainer() : ChalkStore.inMemory())
         } else if isUITesting || isUnitTesting || isPreview {
             store = LaunchStore(container: try ChalkStore.shared())
         } else {
             (store, syncNotices) = try openStore(settings)
+            reopenStore = { settings, _ in try openStore(settings) }
         }
         let container = store.container
         if isTemporary, SyncSample.mode != nil {
@@ -179,8 +271,8 @@ final class AppModel {
         let model = try AppModel(
             container: container, settings: settings, cycleReader: cycleReader,
             showsLiveActivity: !isUITesting && !isUnitTesting, unsavedRoutines: unsavedRoutines,
-            sharingCloud: sharingCloud, isSyncing: store.isSyncing, didFailToSync: store.failure != nil,
-            syncNotices: syncNotices)
+            sharingCloud: sharingCloud, isSyncing: store.isSyncing, syncNotices: syncNotices,
+            reopenStore: reopenStore)
         // As if the partner had been followed for a while.
         if isSharingSample { Task { await model.following.refresh() } }
         return model
@@ -189,7 +281,7 @@ final class AppModel {
         let (store, syncNotices) = try openStore(settings)
         return try AppModel(
             container: store.container, settings: settings, showsLiveActivity: true, isSyncing: store.isSyncing,
-            didFailToSync: store.failure != nil, syncNotices: syncNotices)
+            syncNotices: syncNotices, reopenStore: { settings, _ in try openStore(settings) })
         #endif
     }
 

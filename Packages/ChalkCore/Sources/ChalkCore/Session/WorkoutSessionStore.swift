@@ -83,9 +83,9 @@ public final class WorkoutSessionStore {
     /// so a screen showing them would not notice a change made on the watch.
     public internal(set) var planChanges = 0
 
-    @ObservationIgnored public let context: ModelContext
+    @ObservationIgnored public private(set) var context: ModelContext
     /// A context does not keep its container alive, and models are destroyed with it.
-    @ObservationIgnored private let container: ModelContainer
+    @ObservationIgnored private var container: ModelContainer
     @ObservationIgnored private var observers: [any WorkoutObserver] = []
     /// Kept apart, so that it can be read once the model is gone.
     @ObservationIgnored private(set) var activeID: UUID?
@@ -125,6 +125,24 @@ public final class WorkoutSessionStore {
         if let previousID, found?.id != previousID { letGo() }
         active = found
         if let found, found.id != previousID { notifyChange(of: found) }
+    }
+
+    /// Carries on with the same data in a container that was opened anew. Call `saveIfNeeded` first: what is not saved
+    /// stays behind. Every model read before belongs to the old container, and no screen may still show one.
+    public func move(to container: ModelContainer) throws {
+        let old = self.container
+        use(container)
+        do { try reload() } catch {
+            use(old)
+            throw error
+        }
+        ReadCache.forget()
+    }
+
+    private func use(_ container: ModelContainer) {
+        self.container = container
+        context = container.mainContext
+        context.autosaveEnabled = false
     }
 
     var rememberedID: UUID? { defaults?.string(forKey: Self.rememberedKey).flatMap { UUID(uuidString: $0) } }

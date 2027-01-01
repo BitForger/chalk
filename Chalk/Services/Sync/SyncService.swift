@@ -8,12 +8,14 @@ import WidgetKit
 
 /// Follows iCloud Sync: what it is doing, and what has to happen after it brought changes from another device.
 ///
-/// SwiftData does the syncing itself. While this launch does not sync, nothing here runs or calls iCloud.
+/// SwiftData does the syncing itself. While the store does not sync, nothing here runs or calls iCloud.
 @Observable
 final class SyncService {
     enum State: Equatable {
         case off
-        /// The switch was changed, which applies at the next launch.
+        /// The switch was changed, and the store is being opened anew.
+        case switching(turningOn: Bool)
+        /// Something still holds the store that synced. Only closing the app is sure to end that.
         case waitingForRelaunch(turningOn: Bool)
         case syncing
         /// With the time of the last download or upload.
@@ -21,28 +23,38 @@ final class SyncService {
         case problem(SyncProblem)
     }
 
-    /// The switch. `isRunning` only follows at the next launch.
+    /// The switch. `isRunning` follows once `AppModel` has opened the store anew.
     var isTurnedOn: Bool {
         get { settings.syncsWithICloud }
-        set { settings.syncsWithICloud = newValue }
+        set {
+            guard newValue != settings.syncsWithICloud else { return }
+            settings.syncsWithICloud = newValue
+            switchChanged()
+        }
     }
 
-    /// Whether replacing all data here can replace it on the user's other devices: this launch syncs, or a later
-    /// one may upload what changed.
-    var reachesOtherDevices: Bool { isRunning || isTurnedOn }
+    /// Set by `AppModel`.
+    @ObservationIgnored var switchChanged: () -> Void = {}
+
+    /// While the store is opened anew.
+    var isSwitching = false
+    /// Whether the store that synced is still held although it should be gone.
+    var needsRelaunch = false
+
+    /// Whether replacing all data here can replace it on the user's other devices: the store syncs, or may later
+    /// upload what changed.
+    var reachesOtherDevices: Bool { isRunning || isTurnedOn || needsRelaunch }
 
     /// Posted once changes from iCloud are taken in. CloudKit's import posts no `ModelContext.didSave`.
     static let didTakeIn = Notification.Name("SyncService.didTakeIn")
 
-    /// Whether this launch syncs.
-    let isRunning: Bool
+    /// Whether the store syncs.
+    private(set) var isRunning: Bool
 
     var state: State {
-        guard isRunning else {
-            if !isTurnedOn { return .off }
-            return didFailToStart ? .problem(.notStarted) : .waitingForRelaunch(turningOn: true)
-        }
-        if !isTurnedOn { return .waitingForRelaunch(turningOn: false) }
+        if isSwitching { return .switching(turningOn: isTurnedOn) }
+        if needsRelaunch { return .waitingForRelaunch(turningOn: isTurnedOn) }
+        guard isRunning else { return isTurnedOn ? .problem(.notStarted) : .off }
         if let accountProblem { return .problem(.iCloud(accountProblem)) }
         if !runningEvents.isEmpty { return .syncing }
         if let error = SharingError.mostTelling(of: Array(problems.values), zone: .own) as? SharingError {
@@ -70,11 +82,11 @@ final class SyncService {
     @ObservationIgnored private var hasDownloaded = false
     @ObservationIgnored private var isTakingInNeeded = false
     @ObservationIgnored private var takingIn: Task<Void, Never>?
+    @ObservationIgnored private var following: Task<Void, Never>?
 
     @ObservationIgnored private let session: WorkoutSessionStore
     @ObservationIgnored private let library: ExerciseLibrary
     @ObservationIgnored private let settings: AppSettings
-    private let didFailToStart: Bool
     @ObservationIgnored private let accountStatus: () async throws -> CKAccountStatus
     @ObservationIgnored private let wait: (TimeInterval) async -> Void
     @ObservationIgnored private let reloadWidgets: () -> Void
@@ -83,7 +95,6 @@ final class SyncService {
     /// `wait` passes the time in which the downloads of one burst arrive.
     init(
         session: WorkoutSessionStore, library: ExerciseLibrary, settings: AppSettings, isRunning: Bool,
-        didFailToStart: Bool = false,
         accountStatus: @escaping () async throws -> CKAccountStatus,
         wait: @escaping (TimeInterval) async -> Void = { try? await Task.sleep(for: .seconds($0)) },
         reloadWidgets: @escaping () -> Void = { WidgetCenter.shared.reloadAllTimelines() },
@@ -93,7 +104,6 @@ final class SyncService {
         self.library = library
         self.settings = settings
         self.isRunning = isRunning
-        self.didFailToStart = didFailToStart
         self.accountStatus = accountStatus
         self.wait = wait
         self.reloadWidgets = reloadWidgets
@@ -108,10 +118,26 @@ final class SyncService {
     func follow(_ notices: AsyncStream<SyncNotice>) {
         guard isRunning else { return }
         Task { await checkAccount() }
-        Task { [weak self] in
+        following = Task { [weak self] in
             for await notice in notices { await self?.handle(notice) }
         }
     }
+
+    /// Starts over with a store that was opened anew. What was known about the last one's sync says nothing about it.
+    func restart(isRunning: Bool, following notices: AsyncStream<SyncNotice>?) {
+        following?.cancel()
+        following = nil
+        self.isRunning = isRunning
+        hasDownloaded = false
+        lastSync = nil
+        runningEvents = []
+        problems = [:]
+        accountProblem = nil
+        if let notices { follow(notices) }
+    }
+
+    /// Puts the switch back to what the store does, after it could not be opened anew.
+    func revertSwitch() { settings.syncsWithICloud = isRunning }
 
     func handle(_ notice: SyncNotice) async {
         guard isRunning else { return }

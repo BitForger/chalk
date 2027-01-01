@@ -13,7 +13,7 @@ public final class ExerciseLibrary {
     /// Exercises the user does not want suggested.
     public private(set) var avoidedIDs: Set<String> = []
 
-    @ObservationIgnored private let context: ModelContext
+    @ObservationIgnored private var context: ModelContext
     @ObservationIgnored private let catalog: ExerciseCatalog
 
     @ObservationIgnored private let save: (ModelContext) throws -> Void
@@ -40,6 +40,16 @@ public final class ExerciseLibrary {
         let stored = try context.fetch(FetchDescriptor<ExercisePreference>(sortBy: [SortDescriptor(\.updatedAt)]))
         preferences = Dictionary(stored.map { ($0.exerciseID, $0) }, uniquingKeysWith: { _, newest in newest })
         avoidedIDs = Set(try context.fetch(FetchDescriptor<AvoidedExercise>()).map(\.exerciseID))
+    }
+
+    /// Carries on with the same data in a container that was opened anew. Nothing may be unsaved.
+    public func move(to container: ModelContainer) throws {
+        let old = context
+        context = container.mainContext
+        do { try reload() } catch {
+            context = old
+            throw error
+        }
     }
 
     public var visible: [ExerciseDefinition] { all.filter { !isHidden($0.id) } }

@@ -25,7 +25,7 @@ struct SyncSettingsView: View {
             }
             Section("Signing Out of iCloud") {
                 Text("If you sign out of iCloud, or turn off iCloud for Chalk in the Settings app, while iCloud Sync is on, your synced data is removed from this device. What is already in iCloud stays there.")
-                Text("To keep it on this device, first turn off iCloud Sync. Then close Chalk, open it again, and only after that sign out.")
+                Text("To keep it on this device, turn off iCloud Sync here first. Sign out once it says Off.")
             }
         }
         .navigationTitle("iCloud Sync")
@@ -57,6 +57,8 @@ private struct SyncStateRow: View {
     private var title: LocalizedStringKey {
         switch state {
         case .off: "Off"
+        case .switching(turningOn: true): "Turning On…"
+        case .switching(turningOn: false): "Turning Off…"
         case .waitingForRelaunch(turningOn: true): "Not Syncing Yet"
         case .waitingForRelaunch(turningOn: false): "Still Syncing"
         case .syncing: "Syncing…"
@@ -67,7 +69,7 @@ private struct SyncStateRow: View {
 
     private var detail: Text? {
         switch state {
-        case .off, .syncing:
+        case .off, .switching, .syncing:
             nil
         case .waitingForRelaunch(turningOn: true):
             Text("Close Chalk completely, then open it again to start syncing. Going to the Home Screen is not enough.")
@@ -84,7 +86,7 @@ private struct SyncStateRow: View {
         switch state {
         case .off: "icloud.slash"
         case .waitingForRelaunch: "arrow.clockwise.icloud"
-        case .syncing: "arrow.triangle.2.circlepath.icloud"
+        case .switching, .syncing: "arrow.triangle.2.circlepath.icloud"
         case .upToDate: "checkmark.icloud"
         case .problem: "exclamationmark.icloud"
         }

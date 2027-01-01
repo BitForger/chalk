@@ -5,7 +5,8 @@ import SwiftData
 import UIKit
 
 /// Sync without iCloud, for `-sync-sample`. Changes arrive through a context of its own, as from another device:
-/// - alone: a moment after launch a workout arrives.
+/// - alone: a moment after launch a workout arrives. `on-disk` does the same to a store in a temporary folder, which
+///   the switch opens anew.
 /// - `delete`: when the app comes back from the background, the routines are gone and the workouts renamed.
 /// - `stress`: again and again, something is deleted, changed or added, and now and then everything goes at once, as
 ///   when the user signs out of iCloud. `stress-on-disk` does the same to a store in a temporary folder.
@@ -15,6 +16,8 @@ enum SyncSample {
         guard let index = arguments.firstIndex(of: "-sync-sample") else { return nil }
         return index + 1 < arguments.count && !arguments[index + 1].hasPrefix("-") ? arguments[index + 1] : ""
     }
+
+    static var isOnDisk: Bool { mode?.hasSuffix("on-disk") == true }
 
     static func onDiskContainer() throws -> ModelContainer {
         try ChalkStore.container(at: .temporaryDirectory.appending(path: "Sync Sample \(UUID()).store"))

@@ -56,7 +56,7 @@ extension PersistentModel {
 }
 
 /// What was read for the screens since the last save to a store. Only the main thread gets here (see `isOnScreen`).
-private final class ReadCache {
+final class ReadCache {
     /// Every model in `children`, and any handed out for the same parent before, kept so that none of their
     /// identities is used again.
     var held: [ObjectIdentifier: any PersistentModel] = [:]
@@ -70,10 +70,16 @@ private final class ReadCache {
         let saves = shared.saves.count.load(ordering: .sequentiallyConsistent)
         if saves != shared.seenSaves {
             shared.seenSaves = saves
-            shared.held = [:]
-            shared.children = [:]
+            forget()
         }
         return shared
+    }
+
+    /// Models have the same identifiers in every container of one store, so those of a container that was replaced
+    /// would be found for the models of the new one.
+    static func forget() {
+        shared.held = [:]
+        shared.children = [:]
     }
 }
 

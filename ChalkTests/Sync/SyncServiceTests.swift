@@ -29,7 +29,7 @@ import Testing
         library = try ExerciseLibrary(context: container.mainContext)
     }
 
-    private func service(isRunning: Bool = true, isTurnedOn: Bool = true, didFailToStart: Bool = false) throws -> SyncService {
+    private func service(isRunning: Bool = true, isTurnedOn: Bool = true) throws -> SyncService {
         settings.syncsWithICloud = isTurnedOn
         let session = try WorkoutSessionStore(context: container.mainContext, defaults: nil) { [system] context in
             if system.failsSaving { throw DiskFull() }
@@ -37,7 +37,6 @@ import Testing
         }
         return SyncService(
             session: session, library: library, settings: settings, isRunning: isRunning,
-            didFailToStart: didFailToStart,
             accountStatus: { [system] in
                 system.statusChecks += 1
                 return system.status
@@ -81,28 +80,43 @@ import Testing
     // MARK: State
 
     @Test(arguments: [
-        (false, false, SyncService.State.off), (false, true, .waitingForRelaunch(turningOn: true)),
-        (true, false, .waitingForRelaunch(turningOn: false)), (true, true, .syncing),
+        (false, false, SyncService.State.off), (false, true, .problem(.notStarted)), (true, true, .syncing),
     ])
-    func theSwitchTakesEffectAtTheNextLaunch(isRunning: Bool, isTurnedOn: Bool, state: SyncService.State) throws {
+    func withoutASwitchOverTheStateIsWhatRuns(isRunning: Bool, isTurnedOn: Bool, state: SyncService.State) throws {
         #expect(try service(isRunning: isRunning, isTurnedOn: isTurnedOn).state == state)
     }
 
-    @Test func changingTheSwitchIsStoredAndLeavesWhatRuns() throws {
+    @Test func changingTheSwitchIsStoredAndToldOnce() throws {
         let sync = try service(isRunning: false, isTurnedOn: false)
+        var changes = 0
+        sync.switchChanged = { changes += 1 }
         sync.isTurnedOn = true
-        #expect(settings.syncsWithICloud && !sync.isRunning)
+        sync.isTurnedOn = true
+        #expect(settings.syncsWithICloud && !sync.isRunning && changes == 1)
+        sync.isSwitching = true
+        #expect(sync.state == .switching(turningOn: true))
+        sync.isSwitching = false
+        sync.needsRelaunch = true
         #expect(sync.state == .waitingForRelaunch(turningOn: true))
     }
 
-    /// Running with the switch off still uploads until Chalk closes. Switched on but not running, the next launch can.
+    /// What was known about the store before says nothing about the one opened anew.
+    @Test func aRestartForgetsTheLastSync() async throws {
+        let sync = try service()
+        await end(sync, .download)
+        #expect(sync.state == .upToDate(date) && sync.mayDeleteSharedCopies)
+        sync.restart(isRunning: true, following: nil)
+        #expect(sync.state == .syncing && !sync.mayDeleteSharedCopies)
+    }
+
+    /// Running with the switch off still uploads until the store is opened anew.
     @Test(arguments: [(false, false, false), (false, true, true), (true, false, true), (true, true, true)])
     func aReplaceCanReachOtherDevicesUnlessSyncIsOffAllOver(isRunning: Bool, isTurnedOn: Bool, reaches: Bool) throws {
         #expect(try service(isRunning: isRunning, isTurnedOn: isTurnedOn).reachesOtherDevices == reaches)
     }
 
     @Test func aFailedStartIsAProblemUntilTheSwitchIsOff() throws {
-        let sync = try service(isRunning: false, didFailToStart: true)
+        let sync = try service(isRunning: false)
         #expect(sync.state == .problem(.notStarted))
         sync.isTurnedOn = false
         #expect(sync.state == .off)

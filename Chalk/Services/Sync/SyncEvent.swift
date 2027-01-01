@@ -25,7 +25,7 @@ nonisolated enum SyncNotice: Equatable, Sendable {
 
 /// Why iCloud Sync does not work.
 nonisolated enum SyncProblem: Equatable, LocalizedError {
-    /// The store could not be opened with sync at this launch.
+    /// The store could not be opened with sync.
     case notStarted
     case iCloud(SharingError)
 

@@ -52,7 +52,8 @@ final class SharingService: WorkoutObserver {
     private var lookup = Lookup.notYet
     private var activities = 0
 
-    @ObservationIgnored private let container: ModelContainer
+    /// `AppModel` replaces it when the store is opened anew.
+    @ObservationIgnored var container: ModelContainer
     @ObservationIgnored private let cloud: any SharingCloud
     @ObservationIgnored private let file: SharingFile
     @ObservationIgnored private let wait: (TimeInterval) async -> Void

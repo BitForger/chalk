@@ -2,8 +2,8 @@ import XCTest
 
 final class SyncFlowTests: ChalkUITestCase {
     @MainActor
-    func testTurningSyncOffAsksToOpenChalkAgain() {
-        let app = launchChalk(["-sync-sample"])
+    func testSyncTurnsOffAndOnWhileChalkRuns() {
+        let app = launchChalk(["-sample-data", "-sync-sample", "on-disk"])
         app.openSettings()
         let row = app.buttons["iCloud Sync"].firstMatch
         app.reveal(row)
@@ -17,7 +17,16 @@ final class SyncFlowTests: ChalkUITestCase {
         let knob = app.switches["iCloud Sync"].switches.firstMatch
         knob.tapWhenThere()
 
-        XCTAssertTrue(text(containing: "open it again to stop syncing").appears())
+        XCTAssertTrue(app.staticTexts["Off"].firstMatch.appears())
+        knob.tapWhenThere()
+        XCTAssertTrue(text(containing: "Up to Date").appears())
+
+        // The screens read the store that was opened anew.
+        app.navigationBars.buttons.element(boundBy: 0).tapWhenThere()
+        app.buttons["Done"].firstMatch.tapWhenThere()
+        let routine = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Workout A, 3 exercises'")).firstMatch
+        routine.tapWhenThere()
+        XCTAssertTrue(app.buttons["Start Workout A"].firstMatch.appears())
     }
 
     /// Routines deleted on another device while a workout covers Home. Reading a deleted one once crashed iOS 18.

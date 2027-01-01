@@ -1,6 +1,15 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "To keep it on this device, turn off iCloud Sync here first. Sign out once it says Off." : {
+
+    },
+    "Turning Off…" : {
+
+    },
+    "Turning On…" : {
+
+    },
     "“%@” already exists, but it is hidden. You can still save this one." : {
 
     },
@@ -2438,9 +2447,6 @@
 
     },
     "To Failure" : {
-
-    },
-    "To keep it on this device, first turn off iCloud Sync. Then close Chalk, open it again, and only after that sign out." : {
 
     },
     "to load" : {

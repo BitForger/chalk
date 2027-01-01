@@ -13,7 +13,11 @@ struct RootView: View {
         // A stack rather than a group, which would cut from onboarding to the app without the fade.
         ZStack {
             // Not a cover: the tabs would show for a moment before it on the first launch.
-            if settings.hasFinishedOnboarding {
+            if model.isReopeningStore {
+                // The screens hold models of the store that is being replaced. Sheets stay, such as Settings with the
+                // switch.
+                Color(.systemBackground).ignoresSafeArea()
+            } else if settings.hasFinishedOnboarding {
                 TabView(selection: $router.tab) {
                     Tab("Home", systemImage: "house", value: AppTab.home) {
                         HomeView().upNextInset()

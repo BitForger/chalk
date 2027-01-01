@@ -2,11 +2,12 @@ import CloudKit
 import CoreData
 
 nonisolated extension SyncNotice {
-    /// CloudKit's reports from the moment of this call on. Ask before the store opens, or the first one can be missed.
+    /// CloudKit's reports from the moment of this call on, until nobody reads them any more.
+    /// Ask before the store opens, or the first one can be missed.
     static func fromCloudKit() -> AsyncStream<SyncNotice> {
         let (notices, continuation) = AsyncStream.makeStream(of: SyncNotice.self)
         // SwiftData posts the events of the Core Data stack it runs on.
-        _ = NotificationCenter.default.addObserver(
+        nonisolated(unsafe) let events = NotificationCenter.default.addObserver(
             forName: NSPersistentCloudKitContainer.eventChangedNotification, object: nil, queue: nil
         ) { notification in
             let key = NSPersistentCloudKitContainer.eventNotificationUserInfoKey
@@ -14,8 +15,14 @@ nonisolated extension SyncNotice {
                 continuation.yield(.event(SyncEvent(event)))
             }
         }
-        _ = NotificationCenter.default.addObserver(forName: .CKAccountChanged, object: nil, queue: nil) { _ in
+        nonisolated(unsafe) let account = NotificationCenter.default.addObserver(
+            forName: .CKAccountChanged, object: nil, queue: nil
+        ) { _ in
             continuation.yield(.accountChanged)
+        }
+        continuation.onTermination = { _ in
+            NotificationCenter.default.removeObserver(events)
+            NotificationCenter.default.removeObserver(account)
         }
         return notices
     }

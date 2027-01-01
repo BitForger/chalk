@@ -16,9 +16,9 @@ iCloud Sync keeps Chalk the same on all your devices. It is off until you turn i
 
 Only you can read this data. The developer cannot, and training partners cannot. Apple stores it under its own privacy policy.
 
-If you turn iCloud Sync off and open Chalk again, your data stays on the device, and what is in iCloud stays there too. If you sign out of iCloud, or turn iCloud off for Chalk, while iCloud Sync is on, iOS removes the synced data from that device. To keep it on the device, turn off iCloud Sync first and open Chalk once more.
+If you turn iCloud Sync off, your data stays on the device, and what is in iCloud stays there too. If you sign out of iCloud, or turn iCloud off for Chalk, while iCloud Sync is on, iOS removes the synced data from that device. To keep it on the device, turn off iCloud Sync first, and sign out once Chalk shows that it is off.
 
-To delete the data from iCloud, first turn off iCloud Sync on all your devices and open Chalk once on each. Then delete Chalk's data in the Settings app, where iCloud lists the apps that use its storage. This also deletes the copies for your training partners.
+To delete the data from iCloud, first turn off iCloud Sync on all your devices. Then delete Chalk's data in the Settings app, where iCloud lists the apps that use its storage. This also deletes the copies for your training partners.
 
 ## Sharing with a training partner
 
