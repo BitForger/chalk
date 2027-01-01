@@ -70,7 +70,7 @@ private struct RecentWorkoutRow: View {
     }
 
     private func startAgain() {
-        guard !workout.isGone else { return }
+        guard !workout.wasDeleted else { return }
         do { try app.startAgain(workout) } catch { self.error = error }
     }
 }

@@ -357,7 +357,7 @@ public final class WorkoutSessionStore {
                 }
                 moveRemovedSets(
                     of: exercise.id, to: next.id, copies: copies, tracking: definition.tracking, in: adjustments)
-                exercise.sets?.removeAll { !$0.isCompleted }
+                exercise.sets?.removeAll { set in remaining.contains { $0 === set } }
                 remaining.forEach(context.delete)
             }
         }
@@ -386,11 +386,11 @@ public final class WorkoutSessionStore {
             for adjustment in adjustments { adjustment.removedData = nil }
             for exercise in workout.orderedExercises {
                 let unfinished = exercise.orderedSets.filter { !$0.isCompleted }
-                exercise.sets?.removeAll { !$0.isCompleted }
+                exercise.sets?.removeAll { set in unfinished.contains { $0 === set } }
                 unfinished.forEach(context.delete)
             }
             let empty = workout.orderedExercises.filter { $0.orderedSets.isEmpty }
-            workout.exercises?.removeAll { $0.orderedSets.isEmpty }
+            workout.exercises?.removeAll { exercise in empty.contains { $0 === exercise } }
             empty.forEach(context.delete)
             delete(answers, except: workout)
             for (index, exercise) in workout.orderedExercises.enumerated() {

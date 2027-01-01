@@ -67,7 +67,7 @@ extension ChalkSchemaV1 {
 
 extension ChalkSchemaV1.Routine {
     public var orderedExercises: [RoutineExercise] {
-        wasDeleted ? [] : (exercises ?? []).sorted { $0.sortIndex < $1.sortIndex }
+        wasDeleted ? [] : stored(exercises).sorted { $0.sortIndex < $1.sortIndex }
     }
 
     /// Always add this way, for the same reason as `Workout.append`.
@@ -78,7 +78,7 @@ extension ChalkSchemaV1.Routine {
 
 extension ChalkSchemaV1.RoutineExercise {
     public var orderedSets: [RoutineSet] {
-        wasDeleted ? [] : (sets ?? []).sorted { $0.sortIndex < $1.sortIndex }
+        wasDeleted ? [] : stored(sets).sorted { $0.sortIndex < $1.sortIndex }
     }
 
     /// Always add this way, for the same reason as `Workout.append`.

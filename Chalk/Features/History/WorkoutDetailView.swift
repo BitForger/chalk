@@ -75,7 +75,7 @@ struct WorkoutDetailView: View {
 
     /// Runs whenever the screen appears and after every save while it is visible.
     private func load() async {
-        guard !workout.isGone else {
+        guard !workout.wasDeleted else {
             // While a failed save is being shown, closing waits for the alert.
             if failure.error == nil { close() }
             return
@@ -90,13 +90,13 @@ struct WorkoutDetailView: View {
     }
 
     private func edit() {
-        guard !workout.isGone else { return close() }
+        guard !workout.wasDeleted else { return close() }
         draft = WorkoutDraft(
             workout, library: library, weightUnit: settings.weightUnit, distanceUnit: distanceUnit)
     }
 
     private func startAgain() {
-        guard !workout.isGone else { return close() }
+        guard !workout.wasDeleted else { return close() }
         failure.attempt {
             try app.startAgain(workout)
         } then: {}
@@ -110,7 +110,7 @@ struct WorkoutDetailView: View {
     }
 
     private func delete() {
-        guard !workout.isGone else { return close() }
+        guard !workout.wasDeleted else { return close() }
         failure.attempt({ try session.delete(workout) }, then: close)
     }
 

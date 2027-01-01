@@ -68,7 +68,7 @@ struct WorkoutScreen: View {
             descriptor.fetchLimit = 1
             guard let workout = try app.session.context.fetch(descriptor).first else { return summary = nil }
             let broken = try await WorkoutRecords.find(in: workout, container: app.container)
-            guard summary?.id == id, !workout.isGone else { return }
+            guard summary?.id == id, !workout.wasDeleted else { return }
             summary = FinishedWorkoutSummary(workout, broken: broken, library: app.library, saveError: nil)
         } catch is CancellationError {
         } catch {

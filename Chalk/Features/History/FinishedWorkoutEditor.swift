@@ -93,7 +93,7 @@ struct FinishedWorkoutEditor: View {
 
     private func save() {
         guard draft != original else { return dismiss() }
-        guard !workout.isGone else { return dismiss() }
+        guard !workout.wasDeleted else { return dismiss() }
         failure.attempt {
             try draft.save(to: workout, in: session)
         } then: {

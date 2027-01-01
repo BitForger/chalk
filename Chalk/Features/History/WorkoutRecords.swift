@@ -12,7 +12,7 @@ enum WorkoutRecords {
         try Task.checkCancellation()
 
         // It can have been deleted while the history was being read.
-        guard !workout.isGone else { return [:] }
+        guard !workout.wasDeleted else { return [:] }
 
         var best = earlier.mapValues { ExerciseRecords(sets: $0.map(\.completedSet)) }
         var result: [UUID: [RecordKind]] = [:]
