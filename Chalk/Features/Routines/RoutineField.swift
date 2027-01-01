@@ -4,5 +4,5 @@ import Foundation
 enum RoutineField: Hashable {
     case name, notes
     case exerciseNotes(UUID)
-    case weight(UUID), repsLower(UUID), repsUpper(UUID), duration(UUID), distance(UUID)
+    case repsLower(UUID), repsUpper(UUID), duration(UUID), distance(UUID)
 }

@@ -11,7 +11,6 @@ struct RoutineSetRow: View {
     /// `nil` for the only set.
     let onDelete: (() -> Void)?
 
-    @Environment(AppSettings.self) private var settings
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -21,7 +20,6 @@ struct RoutineSetRow: View {
             RoutineSetKindMenu(kind: $set.kind, number: number, onDelete: onDelete)
             switch tracking {
             case .weightAndReps, .bodyweightReps:
-                weight
                 reps
             case .duration:
                 duration
@@ -32,20 +30,6 @@ struct RoutineSetRow: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Set \(number)")
-    }
-
-    private var weight: some View {
-        HStack(spacing: 6) {
-            if tracking == .bodyweightReps { Text(verbatim: "+").foregroundStyle(.secondary).accessibilityHidden(true) }
-            RoutineValueField(
-                label: tracking == .bodyweightReps ? "Added weight" : "Weight",
-                text: set.weightKilograms.map { RoutineInput.text(settings.weightUnit.value(fromKilograms: $0)) } ?? "",
-                field: .weight(set.id), focus: focus
-            ) { typed in
-                set.weightKilograms = RoutineInput.decimal(typed).map(settings.weightUnit.kilograms)
-            }
-            unit(settings.weightUnit.symbol)
-        }
     }
 
     private var reps: some View {

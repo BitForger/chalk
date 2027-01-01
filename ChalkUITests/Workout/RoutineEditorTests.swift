@@ -34,6 +34,39 @@ final class RoutineEditorTests: ChalkUITestCase {
         XCTAssertFalse(app.navigationBars["New Routine"].waitForExistence(timeout: 3))
     }
 
+    /// Exercises get the reps of the routine's goal, and another goal changes them only after asking.
+    @MainActor
+    func testGoalSetsTheRepRanges() {
+        let app = launchChalk(["-sample-data", "-unsaved-routines", UUID().uuidString])
+        startRoutine(named: "Push Day", in: app)
+        pick("Barbell Squat", in: app)
+        app.buttons["Add 1 Exercise"].firstMatch.tapWhenThere()
+        XCTAssertTrue(reps("8", "12", in: app))
+
+        choose("Get Stronger", in: app)
+        app.buttons["Keep Them"].firstMatch.tapWhenThere()
+        XCTAssertTrue(reps("8", "12", in: app))
+
+        choose("Build Muscle", in: app)
+        choose("Get Stronger", in: app)
+        app.buttons["Change Rep Ranges"].firstMatch.tapWhenThere()
+        XCTAssertTrue(reps("5", "8", in: app))
+    }
+
+    /// Whether the open exercise shows this rep range.
+    @MainActor
+    private func reps(_ lower: String, _ upper: String, in app: XCUIApplication) -> Bool {
+        let shown = NSPredicate(format: "label == 'Minimum reps' AND value == %@", lower)
+        guard app.textFields.matching(shown).firstMatch.appears() else { return false }
+        return app.textFields["Maximum reps"].firstMatch.value as? String == upper
+    }
+
+    @MainActor
+    private func choose(_ goal: String, in app: XCUIApplication) {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Goal'")).firstMatch.tapWhenThere()
+        app.buttons[goal].firstMatch.tapWhenThere()
+    }
+
     @MainActor
     private func startRoutine(named name: String, in app: XCUIApplication) {
         app.openNewRoutine()

@@ -1,15 +1,13 @@
 import ChalkCore
 import Foundation
 
-/// Describes targets in words: `3 sets · 8–12 reps · 80 kg`.
+/// Describes targets in words: `3 sets · 8–12 reps`.
 enum RoutineTargetText {
     /// One line for each run of equal sets.
-    static func lines(
-        for sets: [RoutineDraft.ExerciseSet], tracking: TrackingStyle, unit: WeightUnit
-    ) -> [String] {
+    static func lines(for sets: [RoutineDraft.ExerciseSet], tracking: TrackingStyle) -> [String] {
         var runs: [(target: String, count: Int)] = []
         for set in sets {
-            let target = target(of: set, tracking: tracking, unit: unit)
+            let target = target(of: set, tracking: tracking)
             if runs.last?.target == target { runs[runs.count - 1].count += 1 } else { runs.append((target, 1)) }
         }
         return runs.map { run in
@@ -18,9 +16,19 @@ enum RoutineTargetText {
         }
     }
 
-    private static func target(
-        of set: RoutineDraft.ExerciseSet, tracking: TrackingStyle, unit: WeightUnit
-    ) -> String {
+    /// What the next workout starts with: `Next: 140 lb × 8`, or `Next: 135 lb × 12, 11, 9` when the sets differ.
+    static func next(weightKilograms: Double?, reps: [Int], tracking: TrackingStyle, unit: WeightUnit) -> String {
+        let isEven = Set(reps).count <= 1
+        let counts = (isEven ? Array(reps.prefix(1)) : reps).map { $0.formatted() }.joined(separator: ", ")
+        guard let weightKilograms else {
+            return reps == Array(repeating: 1, count: reps.count)
+                ? String(localized: "Next: 1 rep") : String(localized: "Next: \(counts) reps")
+        }
+        let weight = unit.string(fromKilograms: weightKilograms)
+        return String(localized: "Next: \(tracking == .bodyweightReps ? "+\(weight)" : weight) × \(counts)")
+    }
+
+    private static func target(of set: RoutineDraft.ExerciseSet, tracking: TrackingStyle) -> String {
         var parts: [String] = []
         if set.kind != .working { parts.append(name(of: set.kind)) }
         switch tracking {
@@ -32,10 +40,6 @@ enum RoutineTargetText {
                 } else {
                     parts.append(lower == 1 ? String(localized: "1 rep") : String(localized: "\(lower) reps"))
                 }
-            }
-            if let weight = set.weightKilograms {
-                let text = unit.string(fromKilograms: weight)
-                parts.append(tracking == .bodyweightReps ? "+\(text)" : text)
             }
         case .duration:
             if let duration = set.durationSeconds { parts.append(duration.clock) }

@@ -35,9 +35,12 @@ private struct RoutinePageContent: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.workoutCovers) private var covers
     @Environment(ExerciseLibrary.self) private var library
+    @Environment(AppSettings.self) private var settings
     @Query private var lastWorkouts: [Workout]
     @State private var isShowingMuscles = false
     @State private var error: (any Error)?
+    /// What the next workout starts with, by the ID of the routine's exercise.
+    @State private var next: [UUID: String] = [:]
 
     init(routine: Routine, onEdit: @escaping () -> Void) {
         self.routine = routine
@@ -82,7 +85,8 @@ private struct RoutinePageContent: View {
                             NavigationLink(value: HomeRoute.exercise(exercise.exerciseID)) {
                                 RoutineExerciseSummary(
                                     number: index + 1, exercise: exercise,
-                                    supersetNumber: draft.supersetNumber(of: exercise))
+                                    supersetNumber: draft.supersetNumber(of: exercise),
+                                    next: next[exercise.id])
                             }
                             .buttonStyle(.plain)
                             .accessibilityHint("Shows exercise details")
@@ -113,6 +117,29 @@ private struct RoutinePageContent: View {
         }
         .sheet(isPresented: $isShowingMuscles) { MuscleSheet(summary: muscles, showsProgress: false) }
         .errorAlert($error)
+        .onAppear(perform: loadNext)
+        .onReceive(NotificationCenter.default.storeChanges.receive(on: RunLoop.main)) { _ in loadNext() }
+        .onChange(of: settings.raisesTargets, loadNext)
+        .onChange(of: settings.weightSteps, loadNext)
+    }
+
+    /// Works out the numbers once per change, as it reads the history of every exercise.
+    private func loadNext() {
+        guard !routine.wasDeleted else { return }
+        let reader = ProgressionReader(context: context, settings: settings)
+        do {
+            var loaded: [UUID: String] = [:]
+            for exercise in routine.orderedExercises {
+                guard let definition = library.definition(for: exercise.exerciseID),
+                      let numbers = try reader.next(for: exercise, definition: definition) else { continue }
+                loaded[exercise.id] = RoutineTargetText.next(
+                    weightKilograms: numbers.weightKilograms, reps: numbers.reps,
+                    tracking: definition.tracking, unit: settings.weightUnit)
+            }
+            next = loaded
+        } catch {
+            self.error = error
+        }
     }
 
     private func header(_ draft: RoutineDraft) -> some View {

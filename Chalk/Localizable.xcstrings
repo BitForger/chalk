@@ -1,15 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "To keep it on this device, turn off iCloud Sync here first. Sign out once it says Off." : {
-
-    },
-    "Turning Off…" : {
-
-    },
-    "Turning On…" : {
-
-    },
     "“%@” already exists, but it is hidden. You can still save this one." : {
 
     },
@@ -701,6 +692,12 @@
     "Change Plan…" : {
 
     },
+    "Change Rep Ranges" : {
+
+    },
+    "Change the rep ranges too?" : {
+
+    },
     "Changes the set type and RPE" : {
 
     },
@@ -1271,6 +1268,9 @@
     "Keep Screen Awake" : {
 
     },
+    "Keep Them" : {
+
+    },
     "Keeps Chalk the same on your iPhone and iPad through your own iCloud. Turn it on for each device." : {
 
     },
@@ -1489,6 +1489,22 @@
 
     },
     "Next: %@" : {
+
+    },
+    "Next: %@ × %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Next: %1$@ × %2$@"
+          }
+        }
+      }
+    },
+    "Next: %@ reps" : {
+
+    },
+    "Next: 1 rep" : {
 
     },
     "Night" : {
@@ -1829,6 +1845,9 @@
     "Quick Choices" : {
 
     },
+    "Raise Targets Automatically" : {
+
+    },
     "Range" : {
 
     },
@@ -1961,6 +1980,9 @@
     "Routines" : {
 
     },
+    "Routines ask for one more rep each time, then more weight once every set reaches the top of its rep range. When this is off, you see last time’s numbers." : {
+
+    },
     "RPE" : {
 
     },
@@ -2085,6 +2107,9 @@
 
     },
     "Sets in 4 weeks" : {
+
+    },
+    "Sets the rep range of exercises you add. You can change it for each exercise." : {
 
     },
     "Sets with no numbers" : {
@@ -2314,6 +2339,9 @@
     "The estimate can be wrong. It isn’t medical advice or birth control. Chalk doesn’t store or share this data." : {
 
     },
+    "The exercises in this routine would get the usual reps for the new goal." : {
+
+    },
     "The icon on Apple Watch is always cobalt." : {
 
     },
@@ -2449,6 +2477,9 @@
     "To Failure" : {
 
     },
+    "To keep it on this device, turn off iCloud Sync here first. Sign out once it says Off." : {
+
+    },
     "to load" : {
 
     },
@@ -2474,6 +2505,12 @@
 
     },
     "Try Again" : {
+
+    },
+    "Turning Off…" : {
+
+    },
+    "Turning On…" : {
 
     },
     "Type" : {

@@ -7,14 +7,15 @@ struct RoutineExerciseSummary: View {
     let number: Int?
     let exercise: RoutineDraft.Exercise
     let supersetNumber: Int?
+    /// What the next workout starts with, where that is known.
+    var next: String?
 
     @Environment(ExerciseLibrary.self) private var library
-    @Environment(AppSettings.self) private var settings
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var lines: [String] {
         let tracking = library.definition(for: exercise.exerciseID)?.tracking ?? exercise.fallbackTracking
-        return RoutineTargetText.lines(for: exercise.sets, tracking: tracking, unit: settings.weightUnit)
+        return RoutineTargetText.lines(for: exercise.sets, tracking: tracking)
     }
 
     var body: some View {
@@ -38,6 +39,11 @@ struct RoutineExerciseSummary: View {
                     Text(line)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                }
+                if let next {
+                    Text(next)
+                        .font(.subheadline.weight(.semibold))
+                        .monospacedDigit()
                 }
                 if !exercise.notes.isEmpty {
                     Text(exercise.notes)
