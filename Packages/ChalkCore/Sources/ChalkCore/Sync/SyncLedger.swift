@@ -18,36 +18,32 @@ public struct SyncLedger: Codable, Equatable, Sendable {
     var edits: [SyncKey: Edit] = [:]
     /// What is being applied, as the entry it will be. Without this, a pass that ends after storing an item and
     /// before noting it would take the item for an edit made here, which could beat a newer one.
-    var arriving: [SyncKey: Arrival] = [:]
+    var arriving: [SyncKey: Agreement] = [:]
 
     enum Entry: Codable, Equatable, Sendable {
-        /// Two digests, because another version of Chalk may write the same item differently, and that must
-        /// not send it back and forth.
-        case agreed(local: String, remote: String)
-        /// Sent, but iCloud has not answered. It may hold this version, an earlier one or none.
-        case sent(String)
+        case agreed(Agreement)
+        /// Sent, but iCloud has not answered. `over` is what it held when this was sent, `nil` for nothing.
+        case sent(String, over: Agreement?)
 
-        /// `nil` when nothing here is known to be in iCloud.
-        var local: String? {
-            if case .agreed(let local, _) = self { local } else { nil }
-        }
-
-        var remote: String {
+        /// What iCloud was last known to hold.
+        var agreement: Agreement? {
             switch self {
-            case .agreed(_, let remote): remote
-            case .sent(let digest): digest
+            case .agreed(let agreement): agreement
+            case .sent(_, let over): over
             }
         }
+    }
+
+    /// One item that iCloud holds: its digest there, and as it is here. Two digests, because another version of
+    /// Chalk may write the same item differently, and that must not send it back and forth.
+    struct Agreement: Codable, Equatable, Sendable {
+        var local: String
+        var remote: String
     }
 
     struct Edit: Codable, Equatable, Sendable {
         var digest: String
         var noticedAt: Date
-    }
-
-    struct Arrival: Codable, Equatable, Sendable {
-        var local: String
-        var remote: String
     }
 
     public init(accountID: String) {
@@ -80,12 +76,11 @@ public struct SyncLedger: Codable, Equatable, Sendable {
         var noticed: [SyncKey: Edit] = [:]
         for document in local {
             let key = document.key
-            if let arrival = arriving[key], arrival.local == document.digest {
-                settle(key, .agreed(local: arrival.local, remote: arrival.remote))
-            }
+            if let arrival = arriving[key], arrival.local == document.digest { settle(key, .agreed(arrival)) }
             switch entries[key] {
-            case .agreed(let digest, _) where digest == document.digest: continue
-            case .sent(let digest) where digest == document.digest && edits[key] == nil: continue
+            case .agreed(let agreement) where agreement.local == document.digest: continue
+            // As it was sent. A time noted before it was sent stays.
+            case .sent(let digest, _) where digest == document.digest && edits[key] == nil: continue
             // Before the first pass is through, nothing counts as newer than what iCloud holds.
             case nil where token == nil: continue
             default: break
@@ -98,7 +93,9 @@ public struct SyncLedger: Codable, Equatable, Sendable {
 
     /// Call after every batch that arrived, and save.
     public mutating func didStore(saved: [SyncDocument], deleted: [SyncKey]) {
-        for document in saved { settle(document.key, .agreed(local: document.digest, remote: document.digest)) }
+        for document in saved {
+            settle(document.key, .agreed(Agreement(local: document.digest, remote: document.digest)))
+        }
         for key in deleted { settle(key, nil) }
     }
 
@@ -108,10 +105,10 @@ public struct SyncLedger: Codable, Equatable, Sendable {
             // Skipped.
             guard let digest = digests[change.key] else { continue }
             if let document = change.document, let digest {
-                settle(change.key, .agreed(local: digest, remote: document.digest))
+                settle(change.key, .agreed(Agreement(local: digest, remote: document.digest)))
             } else {
                 // Still in iCloud: kept as known and deleted here, so that it is deleted there too.
-                settle(change.key, change.remote.map { .agreed(local: $0, remote: $0) })
+                settle(change.key, change.remote.map { .agreed(Agreement(local: $0, remote: $0)) })
             }
         }
     }

@@ -99,6 +99,7 @@ extension SyncLedger {
         _ local: [SyncDocument], with fetched: SyncFetch, inProgress: UUID?, now: Date
     ) -> SyncPlan {
         var ledger = self
+        // Before what was sent is resolved: a version sent without a noted time must not get one now.
         ledger.noteEdits(local, at: now)
         // What has not arrived by now is decided anew.
         ledger.arriving = [:]
@@ -107,21 +108,21 @@ extension SyncLedger {
 
         let here = Dictionary(local.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
         let there = Dictionary(fetched.records.map { ($0.document.key, $0) }, uniquingKeysWith: { _, last in last })
+        ledger.resolveSent(there)
         let keys = Set(here.keys).union(there.keys).union(ledger.entries.keys).union(fetched.deleted)
             .subtracting(ledger.unreadable)
 
         var outcomes: [SyncKey: Outcome] = [:]
         for key in keys {
-            let entry = ledger.entries[key]
+            let agreed = ledger.entries[key]?.agreement
             let mine: Here = if let document = here[key] {
-                entry?.local == document.digest ? .unchanged(document) : .changed(document)
+                agreed?.local == document.digest ? .unchanged(document) : .changed(document)
             } else {
                 .missing
             }
             let theirs: There = if let record = there[key] {
-                record.document.digest == entry?.remote ? .same : .news(record)
-            } else if fetched.deleted.contains(key) || (fetched.isComplete && entry?.local != nil) {
-                // One that was only sent may never have arrived.
+                record.document.digest == agreed?.remote ? .same : .news(record)
+            } else if fetched.deleted.contains(key) || (fetched.isComplete && agreed != nil) {
                 .gone
             } else {
                 .same
@@ -130,13 +131,13 @@ extension SyncLedger {
             outcomes[key] = switch (mine, theirs) {
             case (.unchanged(let document), .same): .keep(document)
             case (.unchanged(let document), .news(let record)):
-                record.holds(document) ? .agreed(document, record.document) : .save(record.document)
+                record.holds(document.digest) ? .agreed(document, record.document) : .save(record.document)
             case (.unchanged, .gone): .delete
             // Also what was never in iCloud, and what was edited here but deleted elsewhere: an edit beats
             // a deletion.
             case (.changed(let document), .same), (.changed(let document), .gone): .upload(document)
             case (.changed(let document), .news(let record)):
-                if record.holds(document) {
+                if record.holds(document.digest) {
                     .agreed(document, record.document)
                 } else {
                     ledger.isNewer(document, than: record) ? .upload(document) : .save(record.document)
@@ -148,6 +149,16 @@ extension SyncLedger {
         }
         Self.removeCopiesOfImports(&outcomes)
 
+        /// What iCloud holds of an item as of this fetch.
+        func held(_ key: SyncKey) -> Agreement? {
+            let agreed = ledger.entries[key]?.agreement
+            if let document = there[key]?.document {
+                return document.digest == agreed?.remote
+                    ? agreed : Agreement(local: document.storedDigest, remote: document.digest)
+            }
+            return fetched.isComplete || fetched.deleted.contains(key) ? nil : agreed
+        }
+
         var plan = SyncPlan(ledger: ledger)
         for (key, outcome) in outcomes.sorted(by: { $0.key < $1.key }) {
             let expected = here[key]?.digest
@@ -155,13 +166,14 @@ extension SyncLedger {
             case .nothing, .keep:
                 break
             case .agreed(let document, let remote):
-                plan.ledger.settle(key, .agreed(local: document.digest, remote: remote.digest))
+                plan.ledger.settle(key, .agreed(Agreement(local: document.digest, remote: remote.digest)))
             case .upload(let document):
                 plan.uploads.append(SyncRecord(document: document, changedAt: ledger.edits[key]?.noticedAt ?? now))
-                plan.ledger.entries[key] = .sent(document.digest)
+                // Over what is seen now, not what was agreed: a record that lost must not be news again.
+                plan.ledger.entries[key] = .sent(document.digest, over: held(key))
             case .save(let document):
                 plan.changes.append(SyncChange(key: key, document: document, expected: expected, remote: nil))
-                plan.ledger.arriving[key] = Arrival(local: document.storedDigest, remote: document.digest)
+                plan.ledger.arriving[key] = Agreement(local: document.storedDigest, remote: document.digest)
             case .delete:
                 plan.changes.append(SyncChange(key: key, document: nil, expected: expected, remote: nil))
             case .deleteRemotely:
@@ -169,17 +181,31 @@ extension SyncLedger {
             case .forget:
                 plan.ledger.settle(key, nil)
             case .removeCopy:
-                let remote = there[key]?.document.digest ?? ledger.entries[key]?.remote
+                let copy = held(key)
                 if expected != nil {
-                    plan.changes.append(SyncChange(key: key, document: nil, expected: expected, remote: remote))
+                    plan.changes.append(
+                        SyncChange(key: key, document: nil, expected: expected, remote: copy?.remote))
                 }
-                guard let remote else { continue }
+                guard let copy else { continue }
                 plan.deletions.append(key)
                 // Remembered, so that a deletion that does not arrive is tried again.
-                if expected == nil { plan.ledger.entries[key] = .agreed(local: remote, remote: remote) }
+                if expected == nil { plan.ledger.entries[key] = .agreed(copy) }
             }
         }
         return plan
+    }
+
+    /// What was sent has arrived if the record holds it. If not, it never did or has been replaced since, and
+    /// iCloud holds what it held before, unless the fetch says otherwise.
+    private mutating func resolveSent(_ records: [SyncKey: SyncRecord]) {
+        for (key, entry) in entries {
+            guard case .sent(let digest, let over) = entry, !unreadable.contains(key) else { continue }
+            if let record = records[key], record.holds(digest) {
+                entries[key] = .agreed(Agreement(local: digest, remote: record.document.digest))
+            } else {
+                entries[key] = over.map(Entry.agreed)
+            }
+        }
     }
 
     /// Whether the edit made here beats the one in iCloud. Both devices must decide alike.
@@ -203,8 +229,8 @@ extension SyncLedger {
 }
 
 private extension SyncRecord {
-    /// Whether this is what `local` is, even if another version of Chalk wrote it.
-    func holds(_ local: SyncDocument) -> Bool {
-        document.digest == local.digest || document.storedDigest == local.digest
+    /// Whether this is the item with this digest, even if another version of Chalk wrote it.
+    func holds(_ digest: String) -> Bool {
+        document.digest == digest || document.storedDigest == digest
     }
 }

@@ -4,7 +4,7 @@ import Testing
 
 /// The merge table. Items are told apart by their titles.
 @Suite struct SyncMergeTests {
-    enum Known: Sendable { case none, agreed(String), sent(String) }
+    enum Known: Sendable { case none, agreed(String), sent(String, over: String?) }
     enum Remote: Sendable { case none, deleted, record(String) }
     enum Result: Equatable, Sendable {
         case nothing, save(String), delete, upload(String), deleteRemotely
@@ -32,7 +32,8 @@ import Testing
         switch known {
         case .none: break
         case .agreed(let title): ledger.didStore(saved: [try document(title)], deleted: [])
-        case .sent(let title):
+        case .sent(let title, let over):
+            if let over { ledger.didStore(saved: [try document(over)], deleted: []) }
             ledger = ledger.merge([try document(title)], with: SyncFetch(isComplete: false)).ledger
         }
         return ledger
@@ -83,15 +84,37 @@ import Testing
         Row(.agreed("a"), nil, .record("r"), .save("r")),
         Row(.agreed("a"), nil, .deleted, .nothing),
 
-        Row(.sent("d"), "a", .record("a"), .nothing),
-        Row(.sent("d"), "d", .none, .upload("d")),
-        Row(.sent("d"), "a", .none, .upload("a")),
-        Row(.sent("d"), "a", .record("d"), .upload("a")),
-        Row(.sent("d"), "a", .deleted, .upload("a")),
-        Row(.sent("d"), nil, .none, .deleteRemotely),
-        Row(.sent("d"), nil, .record("d"), .deleteRemotely),
-        Row(.sent("d"), nil, .record("r"), .save("r")),
-        Row(.sent("d"), nil, .deleted, .nothing),
+        // Sent over nothing, and no answer.
+        Row(.sent("d", over: nil), "d", .none, .upload("d")),
+        Row(.sent("d", over: nil), "d", .record("d"), .nothing),
+        Row(.sent("d", over: nil), "d", .record("r"), .upload("d")),
+        Row(.sent("d", over: nil), "d", .deleted, .upload("d")),
+        Row(.sent("d", over: nil), "a", .none, .upload("a")),
+        Row(.sent("d", over: nil), "a", .record("a"), .nothing),
+        Row(.sent("d", over: nil), "a", .record("d"), .upload("a")),
+        Row(.sent("d", over: nil), "a", .deleted, .upload("a")),
+        Row(.sent("d", over: nil), nil, .none, .nothing),
+        Row(.sent("d", over: nil), nil, .record("d"), .deleteRemotely),
+        Row(.sent("d", over: nil), nil, .record("r"), .save("r")),
+        Row(.sent("d", over: nil), nil, .deleted, .nothing),
+
+        // Sent over an agreed version, and no answer.
+        Row(.sent("d", over: "a"), "d", .none, .upload("d")),
+        Row(.sent("d", over: "a"), "d", .record("a"), .upload("d")),
+        Row(.sent("d", over: "a"), "d", .record("d"), .nothing),
+        Row(.sent("d", over: "a"), "d", .deleted, .upload("d")),
+        Row(.sent("d", over: "a"), "a", .none, .nothing),
+        Row(.sent("d", over: "a"), "a", .record("a"), .nothing),
+        Row(.sent("d", over: "a"), "a", .record("d"), .upload("a")),
+        Row(.sent("d", over: "a"), "a", .record("r"), .save("r")),
+        Row(.sent("d", over: "a"), "a", .deleted, .delete),
+        Row(.sent("d", over: "a"), "b", .none, .upload("b")),
+        Row(.sent("d", over: "a"), nil, .none, .deleteRemotely),
+        // The upload was lost, then the item deleted here. The old version must not come back.
+        Row(.sent("d", over: "a"), nil, .record("a"), .deleteRemotely),
+        Row(.sent("d", over: "a"), nil, .record("d"), .deleteRemotely),
+        Row(.sent("d", over: "a"), nil, .record("r"), .save("r")),
+        Row(.sent("d", over: "a"), nil, .deleted, .nothing),
     ])
     func table(row: Row) throws {
         let local = try row.local.map { [try Self.document($0)] } ?? []
@@ -188,6 +211,47 @@ import Testing
         #expect(changedAt(first, now: syncDate + 99) == syncDate + 4)
     }
 
+    // MARK: No answer
+
+    /// The record that was overruled is not fetched again, so the ledger has to remember that it is there.
+    @Test func anUploadOverARecordThatLostGoesOverItAgain() throws {
+        var ledger = try Self.ledger(.agreed("a"))
+        ledger.noteEdits([try Self.document("b")], at: syncDate + 60)
+        ledger = try ledger.merge([Self.document("b")], with: Self.fetch(.record("r")), now: syncDate + 99).ledger
+        let nothing = SyncFetch(isComplete: false)
+        func next(_ local: String?) throws -> Result {
+            try result(of: ledger.merge(local.map { [try Self.document($0)] } ?? [], with: nothing))
+        }
+        #expect(try next("b") == .upload("b"))
+        #expect(try next("a") == .upload("a"))
+        #expect(try next("r") == .nothing)
+        #expect(try next(nil) == .deleteRemotely)
+    }
+
+    @Test func aTimeNotedBeforeSendingStaysWhetherOrNotItArrived() throws {
+        var ledger = try Self.ledger(.agreed("a"))
+        ledger.noteEdits([try Self.document("d")], at: syncDate + 1)
+        ledger = try ledger.merge([Self.document("d")], with: SyncFetch(isComplete: false)).ledger
+        // Put back while there is no answer.
+        ledger.noteEdits([try Self.document("a")], at: syncDate + 2)
+        func upload(after fetch: SyncFetch) throws -> SyncRecord? {
+            ledger.merge([try Self.document("a")], with: fetch, now: syncDate + 99).uploads.first
+        }
+        #expect(try upload(after: Self.fetch(.record("d")))?.changedAt == syncDate + 2)
+        #expect(try upload(after: SyncFetch(isComplete: false)) == nil)
+    }
+
+    /// Nothing was noted before the first pass, and nothing may be afterwards for the same bytes, or they would
+    /// beat what another device has written since.
+    @Test func whatWasSentOnAFirstPassDoesNotBeatWhatReplacedIt() throws {
+        var ledger = try SyncLedger(accountID: "me")
+            .merge([Self.document("d")], with: SyncFetch(isComplete: true)).ledger
+        ledger.didRead(upTo: Data([1]), appVersion: "1")
+        ledger.noteEdits([try Self.document("d")], at: syncDate + 60)
+        let plan = try ledger.merge([Self.document("d")], with: Self.fetch(.record("r")), now: syncDate + 99)
+        #expect(try result(of: plan) == .save("r"))
+    }
+
     // MARK: Fetching
 
     @Test func whatACompleteFetchLeavesOutWasDeleted() throws {
@@ -199,11 +263,15 @@ import Testing
         #expect(try plan(.agreed("a"), "b") == .upload("b"))
         #expect(try plan(.agreed("a"), nil) == .nothing)
         // It may never have arrived.
-        #expect(try plan(.sent("a"), "a") == .upload("a"))
-        #expect(try plan(.sent("a"), nil) == .deleteRemotely)
+        #expect(try plan(.sent("a", over: nil), "a") == .upload("a"))
+        #expect(try plan(.sent("a", over: nil), nil) == .nothing)
+        // What was there before it has been deleted since.
+        #expect(try plan(.sent("b", over: "a"), "a") == .delete)
+        #expect(try plan(.sent("b", over: "a"), "b") == .upload("b"))
+        #expect(try plan(.sent("b", over: "a"), nil) == .nothing)
     }
 
-    @Test(arguments: [Known.none, .agreed("a"), .sent("a")], ["b", nil])
+    @Test(arguments: [Known.none, .agreed("a"), .sent("a", over: nil), .sent("b", over: "a")], ["b", nil])
     func whatCannotBeReadIsLeftAloneOnBothSides(known: Known, local: String?) throws {
         let documents = try local.map { [try Self.document($0)] } ?? []
         let unreadable = SyncFetch(isComplete: false, unreadable: [Self.key])
@@ -328,9 +396,9 @@ import Testing
     @Test func whatWasSkippedIsNotExpectedAnyMore() throws {
         var ledger = try Self.ledger(.agreed("a"))
         ledger = try ledger.merge([Self.document("a")], with: Self.fetch(.record("b"))).ledger
-        // Skipped, because "c" was typed meanwhile, which wins and is sent. No answer comes back.
+        // Skipped, because "c" was typed meanwhile, which beats what has come since and is sent. No answer.
         ledger = try ledger.merge(
-            [Self.document("c")], with: Self.fetch(.record("b"), changedAt: syncDate - 60)).ledger
+            [Self.document("c")], with: Self.fetch(.record("r"), changedAt: syncDate - 60)).ledger
         let plan = try ledger.merge([Self.document("b")], with: SyncFetch(isComplete: false))
         #expect(try result(of: plan) == .upload("b"))
     }
@@ -407,7 +475,7 @@ private extension SyncMergeTests.Known {
     var title: String? {
         switch self {
         case .none: nil
-        case .agreed(let title), .sent(let title): title
+        case .agreed(let title), .sent(let title, _): title
         }
     }
 }
