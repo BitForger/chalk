@@ -73,7 +73,7 @@ final class AppModel {
             defaults: isTemporary ? nil : .standard)
         cyclePrompt = CyclePrompt(cycle: cycle)
         liveActivity = showsLiveActivity
-            ? LiveActivityService(session: session, restTimer: restTimer, settings: settings) : nil
+            ? LiveActivityService(session: session, restTimer: restTimer, settings: settings, library: library) : nil
         watch = WatchService(session: session, library: library, restTimer: restTimer, settings: settings, health: health)
         let cloud: any SharingCloud = sharingCloud ?? (isTemporary ? SignedOutCloud() : CloudKitSharing())
         let sharingFolder = isTemporary

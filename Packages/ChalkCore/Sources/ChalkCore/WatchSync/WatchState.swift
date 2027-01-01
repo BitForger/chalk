@@ -94,7 +94,7 @@ public struct WorkoutSnapshot: Codable, Equatable, Sendable, Identifiable {
         public var supersetID: UUID?
         /// The user's rest time for this exercise. Zero means no rest.
         public var restSeconds: Double
-        /// The plan's advice. `nil` when there is none, or the phone is too old to send it.
+        /// What progression advises. `nil` when there is none, or the phone is too old to send it.
         public let advice: Advice?
         public var sets: [Set] {
             didSet { sets = Self.derived(sets, advice: advice) }
@@ -145,7 +145,7 @@ public struct WorkoutSnapshot: Codable, Equatable, Sendable, Identifiable {
         }
     }
 
-    /// The plan's advice for one exercise.
+    /// What progression advises for one exercise.
     public struct Advice: Codable, Equatable, Sendable {
         /// The advised weight, before any weight logged in this workout.
         public var weightKilograms: Double?
@@ -167,7 +167,7 @@ public struct WorkoutSnapshot: Codable, Equatable, Sendable, Identifiable {
         public var values: WatchSetValues
         /// The matching set from the last time.
         public var previous: WatchSetValues?
-        /// What the plan advises for a working set.
+        /// What is advised for a working set.
         public var advised: WatchSetValues?
         public var targetRepsLower: Int?
         public var targetRepsUpper: Int?
@@ -200,15 +200,15 @@ public struct WorkoutSnapshot: Codable, Equatable, Sendable, Identifiable {
         }
 
         /// What to show before the user changes anything, in the same order as on the phone: logged values,
-        /// an exact rep target, the plan's advice, then last time. Without a last time, the set above and
-        /// then the target. On a lighter day the advice comes before the exact target.
+        /// an exact rep target, the advice, then last time. Without a last time, the set above and
+        /// then the target. On a lighter day, and when it asks for more, the advice comes before the exact target.
         public var suggested: WatchSetValues {
             guard !isCompleted else { return values }
             let advised = advised ?? WatchSetValues()
             var result = values
             if surroundings.isLighter { result = result.filled(from: advised) }
             if let reps = targetRepsLower, reps == targetRepsUpper {
-                result = result.filled(from: WatchSetValues(reps: reps))
+                result = result.filled(from: WatchSetValues(reps: max(reps, advised.reps ?? 0)))
             }
             result = result.filled(from: advised)
             if let previous { return result.filled(from: previous) }

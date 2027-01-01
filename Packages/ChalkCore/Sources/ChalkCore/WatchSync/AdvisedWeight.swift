@@ -1,4 +1,4 @@
-/// The one rule of the plan's advice that depends on the workout in progress. The phone applies it to the
+/// The one rule of the advice that depends on the workout in progress. The phone applies it to the
 /// stored sets and the watch to its copy, so that they suggest the same weight.
 enum AdvisedWeight {
     struct Set {

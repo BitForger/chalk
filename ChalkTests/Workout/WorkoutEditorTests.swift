@@ -434,11 +434,11 @@ import Testing
         #expect(editor.suggestion(for: .reps, in: set) == 6)
     }
 
-    @Test func aWeightStoredInTheRoutineWins() throws {
+    @Test func aWeightStoredInTheRoutineGivesWayToHistory() throws {
         let (editor, exercise) = try planEditor(routineWeight: 40)
         let set = exercise.orderedSets[0]
         _ = editor.toggle(set, in: exercise)
-        #expect(set.weightKilograms == 40)
+        #expect(set.weightKilograms == 62.5)
     }
 
     @Test func otherWorkoutsSuggestLastTime() throws {

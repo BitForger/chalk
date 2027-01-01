@@ -203,6 +203,17 @@ public final class WorkoutSessionStore {
         let workout = Workout(title: routine.name, startedAt: date)
         workout.notes = routine.notes
         workout.routineID = routine.id
+        // A weight saved in the routine is only a start. Once there is a history, that says what to lift, and a
+        // weight filled in here would hide it. Warm-ups go by their own.
+        let history = WorkoutHistory(context: context)
+        let done = Dictionary(
+            try Set(routine.orderedExercises.map(\.exerciseID)).map { ($0, try history.previousSets(for: $0)) },
+            uniquingKeysWith: { first, _ in first })
+        func startingWeight(_ template: RoutineSet, _ exerciseID: String) -> Double? {
+            let isWarmUp = template.kind == .warmUp
+            let hasHistory = done[exerciseID]?.contains { ($0.kind == .warmUp) == isWarmUp && $0.weightKilograms != nil }
+            return hasHistory == true ? nil : template.weightKilograms
+        }
         return try start(workout) { workout in
             for (index, source) in routine.orderedExercises.enumerated() {
                 let exercise = WorkoutExercise(
@@ -212,7 +223,8 @@ public final class WorkoutSessionStore {
                 workout.append(exercise)
                 for (setIndex, template) in source.orderedSets.enumerated() {
                     let set = WorkoutSet(
-                        sortIndex: setIndex, kind: template.kind, weightKilograms: template.weightKilograms,
+                        sortIndex: setIndex, kind: template.kind,
+                        weightKilograms: startingWeight(template, source.exerciseID),
                         durationSeconds: template.durationSeconds, distanceMeters: template.distanceMeters)
                     set.targetRepsLower = template.targetRepsLower
                     set.targetRepsUpper = template.targetRepsUpper
@@ -222,7 +234,9 @@ public final class WorkoutSessionStore {
         }
     }
 
-    /// Starts a new workout with the same exercises and sets, none of them ticked off.
+    /// Starts a new workout with the same exercises and sets, none of them ticked off. The sets start with what was
+    /// done that time, except working sets of a routine with a rep target: those get the next numbers, like the
+    /// routine itself.
     @discardableResult
     public func startRepeat(of previous: Workout, at date: Date = .now) throws -> Workout {
         try require(previous)
@@ -234,8 +248,11 @@ public final class WorkoutSessionStore {
                     exerciseID: source.exerciseID, exerciseName: source.exerciseName, sortIndex: index)
                 exercise.supersetID = source.supersetID
                 workout.append(exercise)
+                let movesOn = previous.routineID != nil
+                    && ProgressionReader.range(source.orderedSets.filter(ProgressionReader.isWorking)) != nil
                 for (setIndex, old) in source.orderedSets.enumerated() {
                     let set = old.copy(sortIndex: setIndex)
+                    if movesOn, ProgressionReader.isWorking(set) { (set.weightKilograms, set.reps) = (nil, nil) }
                     exercise.append(set)
                 }
             }

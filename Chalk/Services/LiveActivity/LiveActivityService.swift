@@ -14,15 +14,22 @@ final class LiveActivityService: WorkoutObserver {
     private let session: WorkoutSessionStore
     private let restTimer: RestTimer
     private let settings: AppSettings
+    private let library: ExerciseLibrary
+
+    /// What is suggested for the exercises of the workout, by workout exercise and exercise ID. History does not
+    /// change during a workout, and reading it after every change would take time.
+    private var readings: [String: ProgressionReader.Reading?] = [:]
+    private var seenPlanChanges = 0
 
     private let defaults = UserDefaults(suiteName: ChalkStore.appGroup)
     private var work: Task<Void, Never>?
     private var needsWork = false
 
-    init(session: WorkoutSessionStore, restTimer: RestTimer, settings: AppSettings) {
+    init(session: WorkoutSessionStore, restTimer: RestTimer, settings: AppSettings, library: ExerciseLibrary) {
         self.session = session
         self.restTimer = restTimer
         self.settings = settings
+        self.library = library
 
         restTimer.onChange { [weak self] in self?.update() }
         RestCommands.connect { [weak self] in await self?.perform($0) }
@@ -41,7 +48,11 @@ final class LiveActivityService: WorkoutObserver {
 
     // MARK: WorkoutObserver
 
-    func workoutDidStart(_ workout: Workout) { update() }
+    func workoutDidStart(_ workout: Workout) {
+        readings = [:]
+        update()
+    }
+
     func workoutDidChange(_ workout: Workout) { update() }
     func workoutDidDiscard(id: UUID) { update() }
 
@@ -58,11 +69,15 @@ final class LiveActivityService: WorkoutObserver {
     /// A new activity can only be started while the app is open, so one that is missing is started here.
     /// That covers workouts begun on the watch and the system's 8-hour limit.
     @objc private func appDidBecomeActive() {
+        readings = [:]
         update()
     }
 
     /// Picks up settings changed in the app, such as the weight unit, before the activity is next seen.
-    @objc private func appWillResignActive() { update() }
+    @objc private func appWillResignActive() {
+        readings = [:]
+        update()
+    }
 
     /// Covers changes no observer reports: routines, imports and settings.
     @objc private func appDidEnterBackground() { reloadWidgets() }
@@ -113,7 +128,7 @@ final class LiveActivityService: WorkoutObserver {
             // Some time after rest ends the system redraws the activity as stale, without the app having to run.
             // Until then the countdown shows 0:00.
             return ActivityContent(
-                state: WorkoutActivityState(workout: workout, unit: settings.weightUnit, rest: rest),
+                state: WorkoutActivityState(workout: workout, unit: settings.weightUnit, rest: rest, suggested: suggested),
                 staleDate: rest?.upperBound)
         }
 
@@ -134,6 +149,26 @@ final class LiveActivityService: WorkoutObserver {
                 Self.logger.error("Could not start the Live Activity: \(error)")
             }
         }
+    }
+
+    /// The numbers the workout screen shows in an empty set that has advice.
+    private func suggested(_ set: WorkoutSet) -> (weightKilograms: Double?, reps: Int?) {
+        guard let exercise = set.exercise else { return (nil, nil) }
+        if session.planChanges != seenPlanChanges {
+            seenPlanChanges = session.planChanges
+            readings = [:]
+        }
+        // An exercise can be swapped for another and keep its place.
+        let key = "\(exercise.id) \(exercise.exerciseID)"
+        if readings[key] == nil {
+            do {
+                readings[key] = .some(try ProgressionReader(context: session.context, settings: settings)
+                    .reading(for: exercise, definition: library.definition(for: exercise)))
+            } catch {
+                Self.logger.error("Could not read what to suggest: \(error)")
+            }
+        }
+        return readings[key]??.values(for: set, in: exercise) ?? (nil, nil)
     }
 
     private var lastStarted: LiveActivityPlan.Started? {

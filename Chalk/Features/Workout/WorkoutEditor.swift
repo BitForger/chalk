@@ -26,10 +26,10 @@ final class WorkoutEditor {
     /// The set ticked last on this screen, for saying so while resting.
     private(set) var lastCompletedID: UUID?
     private var previous: [String: [LoggedSetValues]] = [:]
-    /// Advice for the exercises of a workout from a plan, by workout exercise ID. Read from history only,
+    /// Advice for the exercises of a workout from a routine, by workout exercise ID. Read from history only,
     /// so nothing on screen changes while sets are being logged.
     private(set) var readings: [UUID: ProgressionReader.Reading] = [:]
-    /// Only a workout from a plan has advice, so only it can be made lighter or shorter.
+    /// Only a workout from a plan can be made lighter or shorter.
     private(set) var isFromPlan = false
     /// How today's workout was adjusted, or `nil` when it is as planned.
     private(set) var adjustment: SessionAdjustment?
@@ -312,7 +312,7 @@ final class WorkoutEditor {
 
     private func loadProgression() throws {
         seenPlanChanges = session.planChanges
-        let reader = ProgressionReader(context: session.context, steps: settings.weightSteps)
+        let reader = ProgressionReader(context: session.context, settings: settings)
         readings = [:]
         for exercise in workout.orderedExercises {
             readings[exercise.id] = try reader.reading(for: exercise, definition: library.definition(for: exercise))
@@ -350,15 +350,15 @@ final class WorkoutEditor {
         return suggestion(for: value, in: set, previous: set.exercise.flatMap { previousSet(for: set, in: $0) })
     }
 
-    /// An exact target comes first, then the plan's advice, then the last performance, then the set above
-    /// in this workout.
+    /// An exact target comes first unless the advice asks for more, then the advice, then the last performance,
+    /// then the set above in this workout.
     func suggestion(for value: SetEntryValue, in set: WorkoutSet, previous: LoggedSetValues?) -> Double? {
         guard !set.wasDeleted else { return nil }
         let advised = advised(value, in: set)
         // On a lighter day the advice asks for fewer reps than an exact target does.
         let isLighter = set.exercise.flatMap { readings[$0.id] }?.isLighter == true
         if value == .reps, !(isLighter && advised != nil),
-           let lower = set.targetRepsLower, lower == set.targetRepsUpper { return Double(lower) }
+           let lower = set.targetRepsLower, lower == set.targetRepsUpper { return max(Double(lower), advised ?? 0) }
         if let advised { return advised }
         if let previous { return previous[value] }
         let above = set.exercise?.orderedSets.last {
@@ -368,7 +368,7 @@ final class WorkoutEditor {
         return value == .reps ? (set.targetRepsLower ?? set.targetRepsUpper).map(Double.init) : nil
     }
 
-    /// What the plan's advice puts in a set.
+    /// What the advice puts in a set.
     private func advised(_ value: SetEntryValue, in set: WorkoutSet) -> Double? {
         guard let exercise = set.exercise,
               let advice = readings[exercise.id]?.values(for: set, in: exercise) else { return nil }

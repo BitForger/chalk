@@ -22,6 +22,8 @@ public final class AppSettings {
     public var startsRestAutomatically: Bool { didSet { defaults.set(startsRestAutomatically, forKey: Key.autoRest) } }
     public var restSound: RestSound { didSet { defaults.set(restSound.rawValue, forKey: Key.restSound) } }
     public var keepsScreenAwake: Bool { didSet { defaults.set(keepsScreenAwake, forKey: Key.awake) } }
+    /// Whether a routine's numbers go up after each workout. Off shows last time's.
+    public var raisesTargets: Bool { didSet { defaults.set(raisesTargets, forKey: Key.raises) } }
     public var savesToHealth: Bool { didSet { defaults.set(savesToHealth, forKey: Key.health) } }
     /// Off until the user turns on suggestions from Cycle Tracking.
     public var usesCycleData: Bool { didSet { defaults.set(usesCycleData, forKey: Key.cycle) } }
@@ -57,6 +59,7 @@ public final class AppSettings {
         startsRestAutomatically = defaults.object(forKey: Key.autoRest) as? Bool ?? true
         restSound = defaults.string(forKey: Key.restSound).flatMap(RestSound.init) ?? .chime
         keepsScreenAwake = defaults.bool(forKey: Key.awake)
+        raisesTargets = defaults.object(forKey: Key.raises) as? Bool ?? true
         savesToHealth = defaults.bool(forKey: Key.health)
         usesCycleData = defaults.bool(forKey: Key.cycle)
         usesWatch = defaults.bool(forKey: Key.watch)
@@ -83,6 +86,7 @@ public final class AppSettings {
         static let autoRest = "startsRestAutomatically"
         static let restSound = "restSound"
         static let awake = "keepsScreenAwake"
+        static let raises = "raisesTargets"
         static let health = "savesToHealth"
         static let watch = "usesWatch"
         static let cycle = "usesCycleData"

@@ -110,6 +110,40 @@ import Testing
         expectSameNumbers(try snapshot(), workout, "as sent by the phone")
     }
 
+    /// A routine of the user's own with a rep range, done once with fewer reps from set to set.
+    private func ownRoutine(done reps: [Int]) throws -> Routine {
+        var draft = RoutineDraft()
+        draft.name = "Own"
+        draft.add(library.definition(for: "Barbell_Squat")!, reps: 8...12)
+        var exercise = draft.exercises[0]
+        while exercise.sets.count < reps.count { exercise.addSet() }
+        draft.update(exercise)
+        let routine = try RoutineStore(context: container.mainContext).save(draft)
+        let earlier = try session.start(routine, at: .now.addingTimeInterval(-86_400))
+        for (set, count) in zip(earlier.orderedExercises[0].orderedSets, reps) {
+            try session.edit(earlier) { _ in (set.weightKilograms, set.reps) = (100, count) }
+            try session.setCompleted(true, set, at: .now.addingTimeInterval(-86_000))
+        }
+        try session.finish(at: .now.addingTimeInterval(-85_000))
+        return routine
+    }
+
+    @Test(arguments: [([12, 10, 8], [12, 11, 9], 100), ([12, 12, 12], [8, 8, 8], 102.5)] as [([Int], [Int], Double)])
+    func ownRoutinesMoveOnTheSameOnPhoneAndWatch(done: [Int], next: [Int], weight: Double) throws {
+        let workout = try start(ownRoutine(done: done))
+        let shown = try snapshot()
+        #expect(shown.exercises[0].sets.map(\.suggested.reps) == next)
+        #expect(shown.exercises[0].sets.map(\.suggested.weightKilograms) == next.map { _ in weight })
+        #expect(shown.isLighter == nil, "only a plan's workout can be made lighter")
+        expectSameNumbers(shown, workout, "an own routine")
+
+        settings.raisesTargets = false
+        let still = try snapshot()
+        #expect(still.exercises[0].sets.map(\.suggested.reps) == done)
+        #expect(still.exercises[0].sets.map(\.suggested.weightKilograms) == done.map { _ in 100 })
+        expectSameNumbers(still, workout, "switched off")
+    }
+
     @Test mutating func otherWorkoutsSuggestTheSameAndCannotGoLighter() throws {
         let routine = Routine(name: "Own")
         container.mainContext.insert(routine)

@@ -93,6 +93,44 @@ struct ProgressionRuleTests {
         expect(try suggest([session(60, [12, 12, 11])]), 60, 12)
     }
 
+    /// Uneven sets each go up by one and wait at the top, so 12, 10, 8 takes four workouts to add weight.
+    @Test(arguments: [true, false])
+    func eachSetMovesOnByItself(usesWeight: Bool) throws {
+        let target = usesWeight ? range : bodyweight
+        let weeks = [[12, 10, 8], [12, 11, 9], [12, 12, 10], [12, 12, 11], [12, 12, 12]]
+        for (done, next) in zip(weeks, weeks.dropFirst()) {
+            let result = try suggest([session(usesWeight ? 60 : nil, done, planned: 3)], target)
+            #expect((0..<3).map(result.reps) == next)
+            #expect(result.weightKilograms == (usesWeight ? 60 : nil))
+            #expect(result.reason == .addRepBelowTop(top: 12))
+        }
+        if usesWeight {
+            let up = try suggest([session(60, [12, 12, 12], planned: 3)])
+            #expect((0..<3).map(up.reps) == [8, 8, 8] && up.weightKilograms == 62.5)
+        }
+    }
+
+    @Test func fewerRepsWithoutAKnownAimAreNotCalledTough() throws {
+        let fives = [session(100, [5, 5, 5], ago: 3), session(100, [5, 5, 5], ago: 6)]
+        #expect(try suggest(fives).reason == .matchRepRange(lower: 8, upper: 12))
+        let missed = [
+            session(100, [5, 5, 5], ago: 3, target: 8...12), session(100, [5, 5, 5], ago: 6, target: 8...12)
+        ]
+        #expect(try suggest(missed).reason == .reduceWeight)
+        #expect(try suggest(fives).weightKilograms == suggest(missed).weightKilograms)
+    }
+
+    @Test func setsWithoutAnEarlierOneAimForTheLowest() throws {
+        let result = try suggest([session(60, [11, 9], planned: 3)])
+        #expect((0..<3).map(result.reps) == [12, 10, 10])
+        // The heavy single says nothing about 60 kg.
+        let single = try suggest([mixed([(70, 3), (60, 10), (60, 9)])])
+        #expect((0..<3).map(single.reps) == [10, 11, 10])
+        // Short of the range, no set asks for less than its bottom.
+        #expect((0..<3).map(try suggest([session(60, [10, 9, 5])]).reps) == [11, 10, 8])
+        #expect((0..<2).map(try suggest([session(10, [14, 12], unit: .pounds)], range, lb).reps) == [15, 13])
+    }
+
     @Test func oneMissRepeats() throws {
         let result = try suggest([session(60, [8, 7, 6])])
         expect(result, 60, 8)

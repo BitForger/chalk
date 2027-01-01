@@ -75,10 +75,14 @@ final class LiveWorkoutTests: ChalkUITestCase {
 
         let options = app.buttons["Options for Barbell Squat"].firstMatch
         XCTAssertTrue(app.buttons["Set 3"].firstMatch.appears())
+        // Chalk only asks about sets that hold a number of their own, not just a suggestion.
+        let more = app.buttons["Increase, Reps"].firstMatch
+        more.tapWhenThere()
         options.tapWhenThere()
         app.buttons["Delete Set"].firstMatch.tapWhenThere()
         confirm("Delete Set", in: app)
         XCTAssertTrue(app.buttons["Set 3"].firstMatch.disappears())
+        more.tapWhenThere()
         options.tapWhenThere()
         app.buttons["Remove Exercise"].firstMatch.tapWhenThere()
         confirm("Remove Exercise", in: app)

@@ -5,7 +5,7 @@ extension WorkoutSnapshot {
     ///   - previous: completed sets from the last time, by exercise ID.
     ///   - restSeconds: the rest time by exercise ID.
     ///   - isLighter: `nil` for a workout that is not from a plan.
-    ///   - advice: the plan's advice for an exercise.
+    ///   - advice: what progression advises for an exercise.
     @MainActor
     public init(
         _ workout: Workout, units: DisplayUnits, savesToHealth: Bool, startsRest: Bool, rest: Rest?,

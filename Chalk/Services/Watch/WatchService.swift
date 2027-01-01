@@ -31,7 +31,7 @@ final class WatchService: WorkoutObserver {
 
     @ObservationIgnored private(set) var log: PhoneSyncLog
     @ObservationIgnored private var previousSets: [String: [WorkoutSet]] = [:]
-    /// The plan's advice by workout exercise ID, read from history once and again only when what it depends
+    /// The advice by workout exercise ID, read from history once and again only when what it depends
     /// on changes.
     @ObservationIgnored private var readings: [UUID: (basis: ReadingBasis, reading: ProgressionReader.Reading?)] = [:]
     @ObservationIgnored private var wasInUse = false
@@ -45,6 +45,7 @@ final class WatchService: WorkoutObserver {
         var targets: Set<[Int?]>
         var adjustment: SessionAdjustment?
         var steps: WeightSteps
+        var raisesTargets: Bool
     }
 
     static var isSupported: Bool { WatchLink.isSupported }
@@ -84,7 +85,7 @@ final class WatchService: WorkoutObserver {
     /// Calls `settingsDidChange` whenever something the watch shows changes outside of a workout edit.
     private func followSettings() {
         withObservationTracking {
-            _ = (settings.usesWatch, settings.savesToHealth, settings.weightUnit, settings.weightSteps)
+            _ = (settings.usesWatch, settings.savesToHealth, settings.weightUnit, settings.weightSteps, settings.raisesTargets)
             _ = (settings.defaultRestSeconds, settings.startsRestAutomatically)
             _ = (library.all, library.restSeconds(for: ""), session.active)
         } onChange: { [weak self] in
@@ -239,10 +240,8 @@ final class WatchService: WorkoutObserver {
         let isFromPlan = try workout.routineID.flatMap { try plans.plan(containing: $0) } != nil
         let adjustment = isFromPlan ? try session.adjustment(of: workout) : nil
         var advice: [UUID: ProgressionReader.Reading] = [:]
-        if isFromPlan {
-            for exercise in workout.orderedExercises {
-                advice[exercise.id] = try reading(of: exercise, adjustment: adjustment)
-            }
+        for exercise in workout.orderedExercises {
+            advice[exercise.id] = try reading(of: exercise, adjustment: adjustment)
         }
         return WorkoutSnapshot(
             workout,
@@ -258,9 +257,9 @@ final class WatchService: WorkoutObserver {
             targets: Set(exercise.orderedSets.filter(ProgressionReader.isWorking).map {
                 [$0.targetRepsLower, $0.targetRepsUpper]
             }),
-            adjustment: adjustment, steps: settings.weightSteps)
+            adjustment: adjustment, steps: settings.weightSteps, raisesTargets: settings.raisesTargets)
         if let known = readings[exercise.id], known.basis == basis { return known.reading }
-        let reading = try ProgressionReader(context: session.context, steps: basis.steps)
+        let reading = try ProgressionReader(context: session.context, settings: settings)
             .reading(for: exercise, definition: library.definition(for: exercise))
         readings[exercise.id] = (basis, reading)
         return reading

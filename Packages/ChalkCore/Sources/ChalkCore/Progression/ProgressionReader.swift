@@ -3,7 +3,7 @@ import SwiftData
 
 /// Turns workout history into what `ProgressionAdvisor` needs, for one exercise of a workout.
 ///
-/// Only workouts from a plan's routine get advice. Everything else is left as it was.
+/// Workouts started from a routine get advice, whether or not it belongs to a plan. Everything else is left as it was.
 @MainActor
 public struct ProgressionReader {
     /// The advice for one exercise of a workout.
@@ -15,6 +15,8 @@ public struct ProgressionReader {
         public let suggestion: ProgressionAdvisor.Suggestion
         /// The user chose to take this workout easier.
         public let isLighter: Bool
+        /// Working sets of the same exercise earlier in the workout, which continue one count.
+        fileprivate let setsBefore: Int
         fileprivate let unit: WeightUnit
         fileprivate let step: Double
 
@@ -39,7 +41,8 @@ public struct ProgressionReader {
                 AdvisedWeight.Set(kind: $0.kind, isCompleted: $0.isCompleted, weightKilograms: $0.weightKilograms)
             }
             let weight = AdvisedWeight.value(above: above, advice: suggestion.weightKilograms, isLighter: isLighter)
-            return (weight, suggestion.reps)
+            let index = setsBefore + above.count { AdvisedWeight.isWorking($0.kind) }
+            return (weight, suggestion.reps(forSet: index))
         }
     }
 
@@ -48,10 +51,18 @@ public struct ProgressionReader {
 
     private let context: ModelContext
     private let steps: WeightSteps
+    private let raisesTargets: Bool
 
-    public init(context: ModelContext, steps: WeightSteps) {
+    /// - Parameter raisesTargets: `false` gives no advice, so that last time's numbers are shown instead. Except on
+    ///   a day the user chose to take easier, which is a request for advice.
+    public init(context: ModelContext, steps: WeightSteps, raisesTargets: Bool = true) {
         self.context = context
         self.steps = steps
+        self.raisesTargets = raisesTargets
+    }
+
+    public init(context: ModelContext, settings: AppSettings) {
+        self.init(context: context, steps: settings.weightSteps, raisesTargets: settings.raisesTargets)
     }
 
     /// Warm-ups and drop sets say nothing about progress and get no advice.
@@ -59,55 +70,81 @@ public struct ProgressionReader {
         AdvisedWeight.isWorking(set.kind)
     }
 
-    /// `nil` when there is nothing to advise: the workout is not from a plan, the exercise has no rep range
+    /// `nil` when there is nothing to advise: the workout is not from a routine, the exercise has no rep range
     /// or does not count reps, or its sets aim for different ranges, such as a pyramid.
     public func reading(
         for exercise: WorkoutExercise, definition: ExerciseDefinition, now: Date = .now
     ) throws -> Reading? {
-        guard definition.tracking == .weightAndReps || definition.tracking == .bodyweightReps,
-              let workout = exercise.workout, let routineID = workout.routineID,
-              let range = Self.range(exercise.orderedSets.filter(Self.isWorking)) else { return nil }
-        let plans = PlanStore(context: context)
-        guard let plan = try plans.plan(containing: routineID) else { return nil }
-
-        let id = exercise.exerciseID
-        let target = ProgressionAdvisor.Target(
-            repsLower: range.lowerBound, repsUpper: range.upperBound,
-            usesWeight: definition.tracking == .weightAndReps)
-        let otherDays = Set(
-            try plans.routines(of: plan)
-                .flatMap(\.orderedExercises)
-                .filter { $0.exerciseID == id }
-                .compactMap { Self.range($0.orderedSets.filter { $0.kind == .working || $0.kind == .failure }) }
-        ).subtracting([range])
-        var sessions = try sessions(of: id, before: workout.startedAt)
-        // A heavy day and a light day are judged apart. The other one still counts as training, so it is
-        // passed on as a light day. Until this range has been done once, the other is all there is to go on.
-        if sessions.contains(where: { $0.targetReps == range && !$0.isLighter }) {
-            for index in sessions.indices {
-                if let done = sessions[index].targetReps, otherDays.contains(done) { sessions[index].isLighter = true }
-            }
-        }
-
-        let step = steps.step(for: definition.equipment)
-        let advisor = ProgressionAdvisor(unit: steps.unit, step: step)
+        guard let workout = exercise.workout, let routineID = workout.routineID,
+              let target = Self.target(Self.range(exercise.orderedSets.filter(Self.isWorking)), definition)
+        else { return nil }
         let adjustment = try context.adjustments(for: [workout.id]).last
         let isLighter = adjustment?.isLighter == true
-        guard let suggestion = isLighter
+        guard raisesTargets || isLighter else { return nil }
+
+        let id = exercise.exerciseID
+        let step = steps.step(for: definition.equipment)
+        let advisor = ProgressionAdvisor(unit: steps.unit, step: step)
+        let sessions = try sessions(of: id, for: target, before: workout.startedAt)
+        guard var suggestion = isLighter
             ? advisor.lighterSuggestion(for: target, sessions: sessions, now: now)
             : advisor.suggestion(for: target, sessions: sessions, now: now)
         else { return nil }
         let routine = try routine(routineID)
-        let planned = routine?.orderedExercises.filter { $0.exerciseID == id }
+        let planned = routine?.orderedExercises.filter { $0.exerciseID == id } ?? []
+        if suggestion.reason == .findStartingWeight, Self.savedWeight(planned) != nil {
+            suggestion.reason = .startWithSavedWeight
+        }
         // A workout started before the plan was rewritten asks for what the old one did.
-        let isFromOldPlan = workout.startedAt < (try rewrittenAt(plan))
-        let isPlanKnown = planned?.count == 1 && adjustment?.wasShortened != true && !isFromOldPlan
+        let rewritten = try PlanStore(context: context).plan(containing: routineID).map(rewrittenAt) ?? .distantPast
+        let isPlanKnown = planned.count == 1 && adjustment?.wasShortened != true && workout.startedAt >= rewritten
+        let earlier = workout.orderedExercises.prefix { $0 !== exercise }.filter { $0.exerciseID == id }
         return Reading(
-            target: target, plannedSets: isPlanKnown ? planned.flatMap(Self.workingCount) : nil,
-            suggestion: suggestion, isLighter: isLighter, unit: steps.unit, step: step)
+            target: target, plannedSets: isPlanKnown ? Self.workingCount(planned) : nil,
+            suggestion: suggestion, isLighter: isLighter,
+            setsBefore: earlier.flatMap(\.orderedSets).count(where: Self.isWorking), unit: steps.unit, step: step)
+    }
+
+    /// What starting the routine now would put in an exercise's working sets, for showing it beforehand.
+    /// `nil` when there is no advice, or no weight to go on yet.
+    public func next(
+        for exercise: RoutineExercise, definition: ExerciseDefinition, now: Date = .now
+    ) throws -> (weightKilograms: Double?, reps: [Int])? {
+        let working = exercise.orderedSets.filter { AdvisedWeight.isWorking($0.kind) }
+        guard raisesTargets, let target = Self.target(Self.range(working), definition) else { return nil }
+        let advisor = ProgressionAdvisor(unit: steps.unit, step: steps.step(for: definition.equipment))
+        let sessions = try sessions(of: exercise.exerciseID, for: target, before: now)
+        guard let suggestion = advisor.suggestion(for: target, sessions: sessions, now: now) else { return nil }
+        let isNew = suggestion.reason == .findStartingWeight || suggestion.reason == .findStartingReps
+        let weight = suggestion.weightKilograms ?? (isNew ? Self.savedWeight([exercise]) : nil)
+        if isNew, weight == nil { return nil }
+        // The same exercise earlier in the routine has used up the first of last time's sets.
+        let earlier = exercise.routine?.orderedExercises.prefix { $0 !== exercise }
+            .filter { $0.exerciseID == exercise.exerciseID } ?? []
+        let setsBefore = Self.workingCount(earlier) ?? 0
+        return (weight, working.indices.map { suggestion.reps(forSet: setsBefore + $0) })
     }
 
     // MARK: - History
+
+    /// The exercise's history as seen from a rep range.
+    private func sessions(
+        of exerciseID: String, for target: ProgressionAdvisor.Target, before date: Date
+    ) throws -> [ProgressionAdvisor.Session] {
+        var sessions = try sessions(of: exerciseID, before: date)
+        // A heavy day and a light day are judged apart. The other one still counts as training, so it is
+        // passed on as a light day. Until this range has been done once, the other is all there is to go on.
+        let range = target.repsLower...target.repsUpper
+        guard sessions.contains(where: { $0.targetReps == range && !$0.isLighter }) else { return sessions }
+        let others = Set(
+            try context.fetch(FetchDescriptor<RoutineExercise>(predicate: #Predicate { $0.exerciseID == exerciseID }))
+                .compactMap { Self.range($0.orderedSets.filter { AdvisedWeight.isWorking($0.kind) }) }
+        ).subtracting([range])
+        for index in sessions.indices {
+            if let done = sessions[index].targetReps, others.contains(done) { sessions[index].isLighter = true }
+        }
+        return sessions
+    }
 
     /// The newest finished workouts with a completed working set of the exercise, newest first.
     private func sessions(of exerciseID: String, before date: Date) throws -> [ProgressionAdvisor.Session] {
@@ -171,12 +208,27 @@ public struct ProgressionReader {
         return ProgressionAdvisor.CompletedSet(weightKilograms: set.weightKilograms, reps: reps)
     }
 
+    private static func target(
+        _ range: ClosedRange<Int>?, _ definition: ExerciseDefinition
+    ) -> ProgressionAdvisor.Target? {
+        guard let range, definition.tracking == .weightAndReps || definition.tracking == .bodyweightReps else { return nil }
+        return .init(
+            repsLower: range.lowerBound, repsUpper: range.upperBound,
+            usesWeight: definition.tracking == .weightAndReps)
+    }
+
+    /// The weight an exercise starts with when it was never done.
+    private static func savedWeight(_ exercises: [RoutineExercise]) -> Double? {
+        exercises.flatMap(\.orderedSets).first { AdvisedWeight.isWorking($0.kind) && $0.weightKilograms != nil }?
+            .weightKilograms
+    }
+
     private static func workingCount(_ exercises: [RoutineExercise]) -> Int? {
-        let count = exercises.flatMap(\.orderedSets).count { $0.kind == .working || $0.kind == .failure }
+        let count = exercises.flatMap(\.orderedSets).count { AdvisedWeight.isWorking($0.kind) }
         return count > 0 ? count : nil
     }
 
-    private static func range(_ sets: [WorkoutSet]) -> ClosedRange<Int>? {
+    static func range(_ sets: [WorkoutSet]) -> ClosedRange<Int>? {
         range(sets.map { ($0.targetRepsLower, $0.targetRepsUpper) })
     }
 
