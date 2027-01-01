@@ -507,6 +507,9 @@
     "App Icon" : {
 
     },
+    "App settings such as units, your plate settings and anything Chalk reads from Apple Health." : {
+
+    },
     "Appearance" : {
 
     },
@@ -728,6 +731,12 @@
 
     },
     "Close" : {
+
+    },
+    "Close Chalk completely, then open it again to start syncing. Going to the Home Screen is not enough." : {
+
+    },
+    "Close Chalk completely, then open it again to stop syncing. Going to the Home Screen is not enough." : {
 
     },
     "Closest without going over is %@. %@ cannot be loaded with these plates." : {
@@ -1141,9 +1150,6 @@
     "I Have History in Another App" : {
 
     },
-    "iCloud Sync couldn’t start. Your workouts are on this device. Check that it has free storage, then open Chalk again." : {
-
-    },
     "iCloud is busy right now. Try again in a few minutes." : {
 
     },
@@ -1153,7 +1159,16 @@
     "iCloud isn’t allowed on this device. Check the restrictions in Screen Time." : {
 
     },
+    "iCloud Sync" : {
+
+    },
+    "iCloud Sync couldn’t start. Your workouts are on this device. Check that it has free storage, then open Chalk again." : {
+
+    },
     "If nothing is suggested, check that Chalk may read Cycle Tracking in Settings." : {
+
+    },
+    "If you sign out of iCloud, or turn off iCloud for Chalk in the Settings app, while iCloud Sync is on, your synced data is removed from this device. What is already in iCloud stays there." : {
 
     },
     "Import" : {
@@ -1237,6 +1252,9 @@
     "Keep Screen Awake" : {
 
     },
+    "Keeps Chalk the same on your iPhone and iPad through your own iCloud. Turn it on for each device." : {
+
+    },
     "Kilograms" : {
 
     },
@@ -1257,6 +1275,9 @@
       }
     },
     "Last Problem" : {
+
+    },
+    "Last synced %@" : {
 
     },
     "Last time %@." : {
@@ -1554,6 +1575,12 @@
 
     },
     "Not Saved" : {
+
+    },
+    "Not Syncing" : {
+
+    },
+    "Not Syncing Yet" : {
 
     },
     "Not trained: %@" : {
@@ -2116,6 +2143,9 @@
     "Sign in to iCloud in the Settings app and allow Chalk to use it, then try again." : {
 
     },
+    "Signing Out of iCloud" : {
+
+    },
     "Skip" : {
 
     },
@@ -2162,6 +2192,12 @@
 
     },
     "Starts At" : {
+
+    },
+    "Stays on Each Device" : {
+
+    },
+    "Still Syncing" : {
 
     },
     "Stop" : {
@@ -2227,6 +2263,9 @@
 
     },
     "Swipe right on an exercise to add it to your favorites." : {
+
+    },
+    "Syncing…" : {
 
     },
     "System" : {
@@ -2388,6 +2427,9 @@
     "To Failure" : {
 
     },
+    "To keep it on this device, first turn off iCloud Sync. Then close Chalk, open it again, and only after that sign out." : {
+
+    },
     "to load" : {
 
     },
@@ -2443,6 +2485,9 @@
 
     },
     "Up Next" : {
+
+    },
+    "Up to Date" : {
 
     },
     "Updated %@" : {
@@ -2552,6 +2597,9 @@
     "What Stays Private" : {
 
     },
+    "What Syncs" : {
+
+    },
     "What you fill in for each set." : {
 
     },
@@ -2639,6 +2687,9 @@
     "Workouts your partner finishes appear here." : {
 
     },
+    "Workouts, routines, plans, custom exercises and exercise settings such as favorites, notes and rest times." : {
+
+    },
     "Yes" : {
 
     },
@@ -2664,6 +2715,9 @@
 
     },
     "You can’t see these workouts anymore. Ask your training partner for a new invitation." : {
+
+    },
+    "You finish a workout on the device where you started it. Your other devices show it after that." : {
 
     },
     "You haven’t invited anyone yet." : {

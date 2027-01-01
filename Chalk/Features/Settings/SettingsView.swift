@@ -107,6 +107,11 @@ struct SettingsView: View {
                         SettingsLabel("Training Partners", systemImage: "person.2.fill", color: .green)
                     }
                     NavigationLink {
+                        SyncSettingsView()
+                    } label: {
+                        SettingsLabel("iCloud Sync", systemImage: "arrow.triangle.2.circlepath.icloud.fill", color: .blue)
+                    }
+                    NavigationLink {
                         DataTransferView()
                     } label: {
                         SettingsLabel("Import & Backup", systemImage: "arrow.up.arrow.down", color: .teal)

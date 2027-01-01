@@ -1,6 +1,25 @@
 import XCTest
 
 final class SyncFlowTests: ChalkUITestCase {
+    @MainActor
+    func testTurningSyncOffAsksToOpenChalkAgain() {
+        let app = launchChalk(["-sync-sample"])
+        app.openSettings()
+        let row = app.buttons["iCloud Sync"].firstMatch
+        app.reveal(row)
+        row.tapWhenThere()
+
+        func text(containing part: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
+        }
+        XCTAssertTrue(text(containing: "Up to Date").appears())
+        // The row is a switch too, but only its knob takes the tap.
+        let knob = app.switches["iCloud Sync"].switches.firstMatch
+        knob.tapWhenThere()
+
+        XCTAssertTrue(text(containing: "open it again to stop syncing").appears())
+    }
+
     /// Routines deleted on another device while a workout covers Home. Reading a deleted one once crashed iOS 18.
     @MainActor
     func testRoutinesDeletedElsewhereWhileHomeIsCovered() {
