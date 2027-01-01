@@ -32,6 +32,10 @@ public final class AppSettings {
     public var showsHistoryAsMonth: Bool { didSet { defaults.set(showsHistoryAsMonth, forKey: Key.historyMonth) } }
     /// Exercises followed on Progress, in display order.
     public var pinnedExerciseIDs: [String] { didSet { defaults.set(pinnedExerciseIDs, forKey: Key.pinned) } }
+    /// Whether the user wants their data in iCloud. Read at launch, so a change takes effect at the next one.
+    public var syncsWithICloud: Bool { didSet { defaults.set(syncsWithICloud, forKey: Key.sync) } }
+    /// Set once `ChalkStore.stampDates` has run on this device's store, and never cleared.
+    public var hasStampedDates: Bool { didSet { defaults.set(hasStampedDates, forKey: Key.stamped) } }
 
     /// The weight steps for the current unit.
     public var weightSteps: WeightSteps {
@@ -60,6 +64,8 @@ public final class AppSettings {
         hasFinishedOnboarding = defaults.bool(forKey: Key.onboarding)
         showsHistoryAsMonth = defaults.bool(forKey: Key.historyMonth)
         pinnedExerciseIDs = defaults.stringArray(forKey: Key.pinned) ?? []
+        syncsWithICloud = defaults.bool(forKey: Key.sync)
+        hasStampedDates = defaults.bool(forKey: Key.stamped)
         kilogramSteps = Self.steps(.kilograms, in: defaults)
         poundSteps = Self.steps(.pounds, in: defaults)
     }
@@ -84,6 +90,8 @@ public final class AppSettings {
         static let onboarding = "hasFinishedOnboarding"
         static let historyMonth = "showsHistoryAsMonth"
         static let pinned = "pinnedExerciseIDs"
+        static let sync = "syncsWithICloud"
+        static let stamped = "hasStampedDates"
         static func steps(_ unit: WeightUnit) -> String { "weightSteps.\(unit.rawValue)" }
     }
 }
