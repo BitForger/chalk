@@ -100,7 +100,7 @@ extension ChalkSchemaV1.Workout {
     public var isActive: Bool { endedAt == nil }
 
     public var orderedExercises: [WorkoutExercise] {
-        wasDeleted ? [] : (exercises ?? []).sorted { $0.sortIndex < $1.sortIndex }
+        wasDeleted ? [] : stored(exercises).sorted { $0.sortIndex < $1.sortIndex }
     }
 
     /// Always add this way. Setting `exercise.workout` stores the same thing, but iOS 18 then does not update screens.
@@ -125,7 +125,7 @@ extension ChalkSchemaV1.Workout {
 
 extension ChalkSchemaV1.WorkoutExercise {
     public var orderedSets: [WorkoutSet] {
-        wasDeleted ? [] : (sets ?? []).sorted { $0.sortIndex < $1.sortIndex }
+        wasDeleted ? [] : stored(sets).sorted { $0.sortIndex < $1.sortIndex }
     }
 
     /// Always add this way, for the same reason as `Workout.append`.

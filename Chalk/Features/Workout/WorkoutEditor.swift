@@ -181,7 +181,7 @@ final class WorkoutEditor {
         case (.title, .text(let text)): workout.title = text
         case (.notes, .text(let text)): workout.notes = text
         case (.exerciseNotes(let id), .text(let text)):
-            workout.exercises?.first { $0.id == id }?.notes = text
+            workout.orderedExercises.first { $0.id == id }?.notes = text
         case (.set, .number(let number, let value)):
             if let set = set(for: field) { value.store(number, in: set) }
         default: break
@@ -192,7 +192,7 @@ final class WorkoutEditor {
 
     private func set(withID id: UUID) -> WorkoutSet? {
         for exercise in workout.orderedExercises {
-            if let set = exercise.sets?.first(where: { $0.id == id }) { return set }
+            if let set = exercise.orderedSets.first(where: { $0.id == id }) { return set }
         }
         return nil
     }
@@ -201,7 +201,7 @@ final class WorkoutEditor {
         switch field {
         case .title: workout.title
         case .notes: workout.notes
-        case .exerciseNotes(let id): workout.exercises?.first { $0.id == id }?.notes ?? ""
+        case .exerciseNotes(let id): workout.orderedExercises.first { $0.id == id }?.notes ?? ""
         case .set(_, let value): set(for: field).map { format.text(value.stored(in: $0), for: value) } ?? ""
         }
     }
@@ -581,7 +581,7 @@ final class WorkoutEditor {
     }
 
     private func repairSupersets() throws {
-        guard workout.exercises?.contains(where: { $0.supersetID != nil }) == true else { return }
+        guard workout.orderedExercises.contains(where: { $0.supersetID != nil }) else { return }
         try session.edit(workout) { WorkoutSupersets.repair($0.orderedExercises) }
     }
 

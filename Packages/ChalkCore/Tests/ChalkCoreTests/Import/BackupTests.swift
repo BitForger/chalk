@@ -167,6 +167,17 @@ import Testing
         #expect(try store.safetyCopies.all().count == 1)
     }
 
+    @Test func aSafetyCopyCanBeKeptAtAnyTime() async throws {
+        #expect(try await !store.transfer.saveSafetyCopy())
+        #expect(try store.safetyCopies.all().isEmpty)
+
+        try store.addWorkout("Old")
+        let before = try await store.transfer.backup()
+        #expect(try await store.transfer.saveSafetyCopy(at: before.createdAt))
+        let copy = try #require(try store.safetyCopies.all().first)
+        #expect(try ChalkBackup(data: Data(contentsOf: copy.url)) == before)
+    }
+
     @Test func aFailureLeavesEverythingAsItWas() async throws {
         struct Failure: Error {}
         try store.fillEveryField()
@@ -205,7 +216,10 @@ import Testing
         _ = try await store.transfer.restore(backup, mode: .replace)
         #expect(try store.workouts().filter(\.isActive).map(\.title) == ["Newer"])
         #expect(try store.workouts().first?.endedAt == day + 30)
-        await #expect(throws: TransferError.workoutInProgress) { try await store.transfer.restore(backup, mode: .replace) }
+        let mine = try store.workouts().first { $0.isActive }?.id
+        await #expect(throws: TransferError.workoutInProgress) {
+            try await store.transfer.restore(backup, mode: .replace, ownWorkoutID: mine)
+        }
 
         let busy = try TestStore()
         try busy.addWorkout("Mine", start: day - 86_400, finished: false)

@@ -20,6 +20,9 @@
     "1 rep" : {
 
     },
+    "A workout is in progress on another device. Finish or discard it there, then try again once it has synced. You can also replace your data a day after that workout started." : {
+
+    },
     "Abductors" : {
 
     },
@@ -203,6 +206,9 @@
     "Routine %lld" : {
 
     },
+    "Routine Deleted" : {
+
+    },
     "Same again. Get it steady before adding more." : {
 
     },
@@ -273,6 +279,9 @@
     "This plan is too big for a plan file." : {
 
     },
+    "This routine was deleted on another device." : {
+
+    },
     "This weight should suit %lld to %lld reps better." : {
       "localizations" : {
         "en" : {
@@ -284,6 +293,9 @@
       }
     },
     "This weight should suit sets of %lld better." : {
+
+    },
+    "This workout was deleted on another device." : {
 
     },
     "Traps" : {
@@ -308,6 +320,9 @@
 
     },
     "Upper Body" : {
+
+    },
+    "Workout Deleted" : {
 
     },
     "Workout in Progress" : {

@@ -50,19 +50,16 @@ public struct StatisticsReader: Sendable {
     /// Everything logged for one exercise.
     @concurrent
     public func history(for exerciseID: String) async throws -> ExerciseHistory {
-        let context = ModelContext(container)
-        let entries = try context.fetch(FetchDescriptor<WorkoutExercise>(
-            predicate: #Predicate { $0.exerciseID == exerciseID }, sortBy: [SortDescriptor(\.sortIndex)]
-        ))
-        var workouts: [UUID: LoggedWorkout] = [:]
-        for entry in entries {
-            try Task.checkCancellation()
-            guard let workout = entry.workout, !workout.isActive else { continue }
-            let sets = entry.orderedSets.filter { $0.isCompleted && $0.kind != .warmUp }.map(LoggedSet.init)
-            workouts[workout.id, default: LoggedWorkout(id: workout.id, startedAt: workout.startedAt)]
-                .exercises.append(LoggedExercise(exerciseID: exerciseID, name: entry.exerciseName, sets: sets))
+        try ModelContext(container).readingFinishedEntries(of: [exerciseID]) { entries in
+            var workouts: [UUID: LoggedWorkout] = [:]
+            for (entry, workout) in entries {
+                try Task.checkCancellation()
+                let sets = entry.orderedSets.filter { $0.isCompleted && $0.kind != .warmUp }.map(LoggedSet.init)
+                workouts[workout.id, default: LoggedWorkout(id: workout.id, startedAt: workout.startedAt)]
+                    .exercises.append(LoggedExercise(exerciseID: exerciseID, name: entry.exerciseName, sets: sets))
+            }
+            return ExerciseHistory(exerciseID: exerciseID, workouts: Array(workouts.values))
         }
-        return ExerciseHistory(exerciseID: exerciseID, workouts: Array(workouts.values))
     }
 }
 

@@ -5,6 +5,7 @@ import SwiftUI
 struct RestorePreview: View {
     let backup: ChalkBackup
     let currentWorkouts: Int
+    let reachesOtherDevices: Bool
     let onRestore: (RestoreMode) -> Void
 
     @Environment(WorkoutSessionStore.self) private var session
@@ -33,9 +34,13 @@ struct RestorePreview: View {
                 .foregroundStyle(session.active == nil ? Color.red : Color.secondary)
                 .disabled(session.active != nil)
             } footer: {
-                Text(session.active == nil
-                    ? "Makes Chalk match this file exactly. A copy of your current data is saved first, so you can go back."
-                    : "Finish or discard your current workout before replacing your data.")
+                if session.active != nil {
+                    Text("Finish or discard your current workout before replacing your data.")
+                } else if reachesOtherDevices {
+                    Text("Makes Chalk match this file exactly. This also replaces the data on your other devices that sync. A copy of your current data is saved first, so you can go back.")
+                } else {
+                    Text("Makes Chalk match this file exactly. A copy of your current data is saved first, so you can go back.")
+                }
             }
         }
     }
@@ -43,7 +48,9 @@ struct RestorePreview: View {
     private func requestReplace() {
         confirm(
             Text("Replace all data in Chalk?"),
-            message: Text("^[\(currentWorkouts) workout](inflect: true) now in Chalk will be replaced by ^[\(backup.workouts.count) workout](inflect: true) from this file. A copy of your current data is saved first under Automatic Backups."),
+            message: reachesOtherDevices
+                ? Text("^[\(currentWorkouts) workout](inflect: true) now in Chalk will be replaced by ^[\(backup.workouts.count) workout](inflect: true) from this file, also on your other devices that sync. A copy of your current data is saved first under Automatic Backups.")
+                : Text("^[\(currentWorkouts) workout](inflect: true) now in Chalk will be replaced by ^[\(backup.workouts.count) workout](inflect: true) from this file. A copy of your current data is saved first under Automatic Backups."),
             button: "Replace Everything") { onRestore(.replace) }
     }
 }

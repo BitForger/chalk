@@ -100,11 +100,11 @@ import Testing
 
     @Test func deletedWorkoutsAreRecognised() throws {
         let workout = try store.log("Leg Day", exercises: [(HistoryTestStore.squat, [store.lift(100, 5)])])
-        #expect(!workout.isGone)
+        #expect(!workout.wasDeleted)
         store.container.mainContext.delete(workout)
-        #expect(workout.isGone)
+        #expect(workout.wasDeleted)
         try store.container.mainContext.save()
-        #expect(workout.isGone)
+        #expect(workout.wasDeleted)
     }
 
     /// The change has happened when only saving failed, so the screen must carry on once the alert closes.

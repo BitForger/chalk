@@ -62,22 +62,23 @@ struct WorkoutDetailView: View {
         .task(id: revision) { await load() }
         .onReceive(
             // Another workout may have changed, and with it which sets here were records.
-            NotificationCenter.default.publisher(for: ModelContext.didSave).receive(on: RunLoop.main)
+            NotificationCenter.default.storeChanges.receive(on: RunLoop.main)
         ) { _ in
             revision += 1
         }
-        .sheet(item: $draft) { draft in
+        .sheet(item: $draft, onDismiss: { revision += 1 }) { draft in
             FinishedWorkoutEditor(workout: workout, draft: draft) { revision += 1 }
         }
-        .sheet(isPresented: $isSavingAsRoutine) { RoutineEditorView(workout: workout) }
+        .sheet(isPresented: $isSavingAsRoutine, onDismiss: { revision += 1 }) { RoutineEditorView(workout: workout) }
         .errorAlert($failure)
     }
 
     /// Runs whenever the screen appears and after every save while it is visible.
     private func load() async {
-        guard !workout.isGone else {
-            // While a failed save is being shown, closing waits for the alert.
-            if failure.error == nil { close() }
+        // Reading it anew also brings in what another device changed, which iOS 18 does not do by itself.
+        guard (try? session.context.refetch(workout)) != false else {
+            // While a failed save is being shown, closing waits for the alert, and an open editor is not taken away.
+            if failure.error == nil, draft == nil, !isSavingAsRoutine { close() }
             return
         }
         do {
@@ -90,13 +91,13 @@ struct WorkoutDetailView: View {
     }
 
     private func edit() {
-        guard !workout.isGone else { return close() }
+        guard !workout.wasDeleted else { return close() }
         draft = WorkoutDraft(
             workout, library: library, weightUnit: settings.weightUnit, distanceUnit: distanceUnit)
     }
 
     private func startAgain() {
-        guard !workout.isGone else { return close() }
+        guard !workout.wasDeleted else { return close() }
         failure.attempt {
             try app.startAgain(workout)
         } then: {}
@@ -110,7 +111,7 @@ struct WorkoutDetailView: View {
     }
 
     private func delete() {
-        guard !workout.isGone else { return close() }
+        guard !workout.wasDeleted else { return close() }
         failure.attempt({ try session.delete(workout) }, then: close)
     }
 

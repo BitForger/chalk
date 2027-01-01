@@ -63,7 +63,7 @@ struct DataTransferView: View {
                 } header: {
                     Text("Automatic Backups")
                 } footer: {
-                    Text("Chalk saves one of these before it replaces your data. Tap one to get that data back.")
+                    Text("Chalk saves one of these before it replaces your data, and before it first syncs with iCloud. Tap one to get that data back.")
                 }
             }
             if let savedFileName {

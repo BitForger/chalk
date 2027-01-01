@@ -10,6 +10,8 @@ public enum TransferError: LocalizedError, Equatable {
     /// `app` is a product name, so it is not translated.
     case newerVersion(app: String)
     case workoutInProgress
+    /// A recent workout in progress that this device did not start. Sync brought it.
+    case workoutOnAnotherDevice
     case safetyCopyFailed
     case planTooLarge
     case newerPlan
@@ -32,6 +34,8 @@ public enum TransferError: LocalizedError, Equatable {
             String(localized: "This backup comes from a newer version of \(app), which this version of Chalk can’t read. Update Chalk and try again.", bundle: .module)
         case .workoutInProgress:
             String(localized: "Finish or discard your current workout before replacing your data.", bundle: .module)
+        case .workoutOnAnotherDevice:
+            String(localized: "A workout is in progress on another device. Finish or discard it there, then try again once it has synced. You can also replace your data a day after that workout started.", bundle: .module)
         case .safetyCopyFailed:
             String(localized: "Chalk couldn’t save a copy of your current data first, so nothing was replaced.", bundle: .module)
         case .planTooLarge:

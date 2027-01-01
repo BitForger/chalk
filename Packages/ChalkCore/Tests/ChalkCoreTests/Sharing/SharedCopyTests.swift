@@ -9,6 +9,8 @@ import Testing
 
     init() throws {
         container = try ChalkStore.inMemory()
+        // As in the app. Otherwise a slow machine can save an edit before the test does.
+        container.mainContext.autosaveEnabled = false
     }
 
     private var context: ModelContext { container.mainContext }

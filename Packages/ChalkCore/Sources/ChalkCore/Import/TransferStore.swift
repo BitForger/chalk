@@ -11,6 +11,8 @@ public struct RestoreResult: Equatable, Sendable {
     public var knownWorkouts = 0
     /// The data that was replaced can be found in the safety copies. False if there was none.
     public var savedSafetyCopy = false
+    /// The workout in progress that came with the backup. Pass it to `WorkoutSessionStore.reload(adopting:)`.
+    public var activeWorkoutID: UUID?
 }
 
 public enum ExerciseChoice: Equatable, Sendable {
@@ -44,7 +46,7 @@ public struct ImportPlan: Sendable {
 /// Backs up, restores and imports away from the main thread.
 ///
 /// Every call uses its own context and saves once at the end, so a failure leaves the stored data as it was.
-/// Afterwards call `WorkoutSessionStore.reload()` and `ExerciseLibrary.reload()`.
+/// Afterwards call `WorkoutSessionStore.reload(adopting:)` and `ExerciseLibrary.reload()`.
 public actor TransferStore {
     private let container: ModelContainer
     private let catalog: ExerciseCatalog
@@ -76,11 +78,7 @@ public actor TransferStore {
     // MARK: Writing files
 
     public func backup(at date: Date = .now) throws -> ChalkBackup {
-        try currentBackup(makeContext(), at: date)
-    }
-
-    private func currentBackup(_ context: ModelContext, at date: Date) throws -> ChalkBackup {
-        var backup = try ChalkBackup(context: context, createdAt: date)
+        var backup = try ChalkBackup(context: makeContext(), createdAt: date)
         backup.plateSettings = plateSettings
         return backup
     }
@@ -97,26 +95,44 @@ public actor TransferStore {
         try makeContext().fetchCount(FetchDescriptor<Workout>())
     }
 
+    // MARK: Safety copies
+
+    /// Keeps a copy of everything, for before a change that cannot be undone. False if there is nothing to keep.
+    @discardableResult
+    public func saveSafetyCopy(at date: Date = .now) throws -> Bool {
+        let current = try backup(at: date)
+        guard !current.isEmpty else { return false }
+        try safetyCopies.save(current)
+        return true
+    }
+
     // MARK: Restoring
 
     /// - `merge` adds what is missing and leaves everything already stored as it is.
-    /// - `replace` saves a safety copy, then swaps all data for the backup's.
-    ///   It refuses while a workout is in progress.
-    public func restore(_ backup: ChalkBackup, mode: RestoreMode, now: Date = .now) throws -> RestoreResult {
+    /// - `replace` saves a safety copy, then swaps all data for the backup's. It refuses while this device has a
+    ///   workout in progress, or another one was started in the last day.
+    /// - Parameters:
+    ///   - ownWorkoutID: The workout this device has in progress.
+    ///   - stampsDates: Whether `ChalkStore.stampDates` has run on this store. Items new to it then get a date of
+    ///     their own, as that gave the others.
+    public func restore(
+        _ backup: ChalkBackup, mode: RestoreMode, ownWorkoutID: UUID? = nil, stampsDates: Bool = false, now: Date = .now
+    ) throws -> RestoreResult {
         let context = makeContext()
-        let isActive = try context.fetchCount(FetchDescriptor<Workout>(predicate: #Predicate { $0.endedAt == nil })) > 0
+        let unfinished = try context.fetch(FetchDescriptor<Workout>(predicate: #Predicate { $0.endedAt == nil }))
         var added = backup
+        var replaced = StoredDates()
         var result = RestoreResult()
 
         switch mode {
         case .replace:
-            if isActive { throw TransferError.workoutInProgress }
-            let current = try currentBackup(context, at: now)
-            if !current.isEmpty {
-                try safetyCopies.save(current)
-                result.savedSafetyCopy = true
-            }
+            // Sync brings the workouts of other devices too. One left there long ago must not block this for good.
+            let dayAgo = now.addingTimeInterval(-24 * 60 * 60)
+            if unfinished.contains(where: { $0.id == ownWorkoutID }) { throw TransferError.workoutInProgress }
+            if unfinished.contains(where: { $0.startedAt > dayAgo }) { throw TransferError.workoutOnAnotherDevice }
+            result.savedSafetyCopy = try saveSafetyCopy(at: now)
             added = backup.repaired()
+            replaced = try StoredDates(context)
             try deleteEverything(in: context)
         case .merge:
             let known = try KnownWorkouts(context)
@@ -142,9 +158,10 @@ public actor TransferStore {
                 try context.fetch(FetchDescriptor<PlanReview>()).map { ($0.planID, $0.reviewedAt) },
                 uniquingKeysWith: max)
             added.planReviews.removeAll { $0.reviewedAt <= reviewed[$0.planID] ?? .distantPast }
-            added = added.repaired(allowsActive: !isActive)
+            added = added.repaired(allowsActive: unfinished.isEmpty)
             result.knownWorkouts = backup.workouts.count - added.workouts.count
         }
+        added.settleDates(keeping: replaced, stamping: stampsDates)
 
         added.workouts.forEach { $0.insert(into: context) }
         added.routines.forEach { $0.insert(into: context) }
@@ -161,6 +178,7 @@ public actor TransferStore {
         result.addedWorkouts = added.workouts.count
         result.addedRoutines = added.routines.count
         result.addedExercises = added.customExercises.count
+        result.activeWorkoutID = added.workouts.first { $0.endedAt == nil }?.id
         return result
     }
 

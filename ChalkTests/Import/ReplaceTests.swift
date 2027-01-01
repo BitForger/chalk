@@ -34,7 +34,7 @@ import Testing
 
     private func replace(with backup: ChalkBackup) async throws {
         try session.saveIfNeeded()
-        _ = try await transfer.restore(backup, mode: .replace)
+        _ = try await transfer.restore(backup, mode: .replace, ownWorkoutID: session.active?.id)
         try session.reload()
         try library.reload()
     }

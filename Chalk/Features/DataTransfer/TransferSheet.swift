@@ -117,10 +117,15 @@ struct TransferSheet: View {
         case .reading:
             ProgressView("Reading File…")
         case .backup(let backup, let currentWorkouts):
-            RestorePreview(backup: backup, currentWorkouts: currentWorkouts) { mode in
+            RestorePreview(
+                backup: backup, currentWorkouts: currentWorkouts,
+                reachesOtherDevices: model.sync.reachesOtherDevices
+            ) { mode in
                 Task {
                     await run(returningTo: phase, replaces: mode == .replace) { store in
-                        let result = try await store.restore(backup, mode: mode)
+                        let result = try await store.restore(
+                            backup, mode: mode, ownWorkoutID: model.session.active?.id,
+                            stampsDates: model.settings.hasStampedDates)
                         model.plates.restore(backup.plateSettings, mode: mode)
                         return result
                     }
@@ -198,8 +203,17 @@ struct TransferSheet: View {
         returningTo preview: Phase, replaces: Bool = false, _ action: @escaping (TransferStore) async throws -> RestoreResult
     ) async {
         phase = .working
-        if replaces { Replacement.shared.isRunning = true }
-        defer { if replaces { Replacement.shared.isRunning = false } }
+        if replaces {
+            Replacement.shared.isRunning = true
+            model.sync.isReplacingData = true
+        }
+        defer {
+            if replaces {
+                Replacement.shared.isRunning = false
+                model.sync.isReplacingData = false
+            }
+        }
+        let restoredWorkoutID: UUID?
         do {
             // A change that could not be saved earlier would be missed now and written over the result later.
             try model.session.saveIfNeeded()
@@ -208,6 +222,7 @@ struct TransferSheet: View {
             let result = try await action(
                 TransferStore(container: model.container, plateSettings: model.plates.record))
             phase = .done(result, replaced: replaces)
+            restoredWorkoutID = result.activeWorkoutID
         } catch {
             // Nothing was changed, so the user can try again.
             phase = preview
@@ -215,7 +230,7 @@ struct TransferSheet: View {
             return
         }
         do {
-            try model.session.reload()
+            try model.session.reload(adopting: restoredWorkoutID)
             try model.library.reload()
         } catch {
             self.error = error

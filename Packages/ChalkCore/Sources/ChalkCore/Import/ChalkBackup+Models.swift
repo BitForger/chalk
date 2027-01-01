@@ -9,11 +9,15 @@ extension ChalkBackup {
         var workouts = FetchDescriptor<Workout>(sortBy: [SortDescriptor(\.startedAt)])
         workouts.relationshipKeyPathsForPrefetching = [\.exercises]
         self.createdAt = createdAt
-        // Kept alive while the records are made, so that sets are read in one go and not one exercise at a time.
+        // Kept alive while the records are made, so that sets are read in one go and not one exercise at a time, and
+        // are loaded should another context delete them (see `WasDeleted.swift`).
         let loaded = try (context.fetch(FetchDescriptor<WorkoutSet>()), context.fetch(FetchDescriptor<WorkoutExercise>()))
         self.workouts = try withExtendedLifetime(loaded) { try context.fetch(workouts).map(WorkoutRecord.init) }
-        routines = try context.fetch(FetchDescriptor<Routine>(sortBy: [SortDescriptor(\.sortIndex), SortDescriptor(\.createdAt)]))
-            .map(RoutineRecord.init)
+        let targets = try (context.fetch(FetchDescriptor<RoutineSet>()), context.fetch(FetchDescriptor<RoutineExercise>()))
+        routines = try withExtendedLifetime(targets) {
+            try context.fetch(FetchDescriptor<Routine>(sortBy: [SortDescriptor(\.sortIndex), SortDescriptor(\.createdAt)]))
+                .map(RoutineRecord.init)
+        }
         customExercises = try context.fetch(FetchDescriptor<CustomExercise>(sortBy: [SortDescriptor(\.createdAt)]))
             .map(CustomExerciseRecord.init)
         exercisePreferences = try context.fetch(FetchDescriptor<ExercisePreference>(sortBy: [SortDescriptor(\.exerciseID)]))

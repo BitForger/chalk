@@ -46,7 +46,8 @@ final class StatisticsLoader<Value: Sendable> {
         guard subscriptions.isEmpty else { return }
         // Any save can matter, including imports. The rest change what "today" and "this week" mean.
         let names = [
-            ModelContext.didSave, .NSCalendarDayChanged, .NSSystemTimeZoneDidChange, NSLocale.currentLocaleDidChangeNotification,
+            ModelContext.didSave, SyncService.didTakeIn, .NSCalendarDayChanged, .NSSystemTimeZoneDidChange,
+            NSLocale.currentLocaleDidChangeNotification,
         ]
         for name in names {
             NotificationCenter.default.publisher(for: name)
