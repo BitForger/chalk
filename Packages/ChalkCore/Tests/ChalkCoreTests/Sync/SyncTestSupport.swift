@@ -55,3 +55,18 @@ func fillEveryKind(in container: ModelContainer) throws {
     context.insert(AvoidedExercise(exerciseID: "Plank"))
     try context.save()
 }
+
+extension SyncLedger {
+    /// A pass with no workout in progress.
+    func merge(_ local: [SyncDocument], with fetched: SyncFetch, now: Date = syncDate) -> SyncPlan {
+        merge(local, with: fetched, inProgress: nil, now: now)
+    }
+}
+
+extension SyncDocument {
+    /// The same item as an app that writes it differently would have uploaded it.
+    func writtenByAnotherVersion() throws -> SyncDocument {
+        let text = String(decoding: data, as: UTF8.self)
+        return try SyncDocument(key: key, data: Data(#"{"fromTheFuture":1,\#(text.dropFirst())"#.utf8))
+    }
+}
