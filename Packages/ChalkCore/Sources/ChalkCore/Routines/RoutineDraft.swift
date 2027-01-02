@@ -29,6 +29,12 @@ public struct RoutineDraft: Hashable, Codable, Sendable {
             self.lower = lower
             self.upper = upper
         }
+
+        /// `nil` when there is no number at all.
+        public var ordered: ClosedRange<Int>? {
+            guard let first = lower ?? upper, let second = upper ?? lower else { return nil }
+            return min(first, second)...max(first, second)
+        }
     }
 
     public struct ExerciseSet: Identifiable, Hashable, Codable, Sendable {
@@ -200,8 +206,8 @@ extension RoutineDraft.Exercise {
 extension RoutineDraft.ExerciseSet {
     /// The lower and upper target in the right order. Both are the same for a plain count.
     public var orderedReps: (lower: Int?, upper: Int?) {
-        guard let first = repsLower ?? repsUpper, let second = repsUpper ?? repsLower else { return (nil, nil) }
-        return (min(first, second), max(first, second))
+        let range = RoutineDraft.RepRange(lower: repsLower, upper: repsUpper).ordered
+        return (range?.lowerBound, range?.upperBound)
     }
 }
 

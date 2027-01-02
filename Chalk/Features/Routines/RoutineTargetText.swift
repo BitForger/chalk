@@ -41,13 +41,8 @@ enum RoutineTargetText {
         if set.kind != .working { parts.append(name(of: set.kind)) }
         switch tracking {
         case .weightAndReps, .bodyweightReps:
-            let reps = set.orderedReps
-            if let lower = reps.lower, let upper = reps.upper {
-                if lower != upper {
-                    parts.append(String(localized: "\(lower)–\(upper) reps"))
-                } else {
-                    parts.append(lower == 1 ? String(localized: "1 rep") : String(localized: "\(lower) reps"))
-                }
+            if let range = RoutineDraft.RepRange(lower: set.repsLower, upper: set.repsUpper).ordered {
+                parts.append(reps(range))
             }
         case .duration:
             if let duration = set.durationSeconds { parts.append(duration.clock) }
@@ -58,6 +53,12 @@ enum RoutineTargetText {
             if let duration = set.durationSeconds { parts.append(duration.clock) }
         }
         return parts.joined(separator: " · ")
+    }
+
+    static func reps(_ range: ClosedRange<Int>) -> String {
+        let (lower, upper) = (range.lowerBound, range.upperBound)
+        guard lower == upper else { return String(localized: "\(lower)–\(upper) reps") }
+        return lower == 1 ? String(localized: "1 rep") : String(localized: "\(lower) reps")
     }
 
     static func name(of kind: SetKind) -> String {

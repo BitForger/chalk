@@ -635,6 +635,12 @@
     "Chalk" : {
 
     },
+    "Chalk asks for one more rep each time, up to the maximum." : {
+
+    },
+    "Chalk asks for one more rep each time, up to the maximum. Then it raises the weight." : {
+
+    },
     "Chalk can’t reach iCloud. Check your internet connection, then try again." : {
 
     },
@@ -1371,7 +1377,7 @@
     "Matched Exercises" : {
 
     },
-    "Maximum reps" : {
+    "Maximum" : {
 
     },
     "Merge with My Data" : {
@@ -1389,7 +1395,7 @@
     "min" : {
 
     },
-    "Minimum reps" : {
+    "Minimum" : {
 
     },
     "Minutes" : {
@@ -2100,7 +2106,7 @@
     "Sets in 4 weeks" : {
 
     },
-    "Sets the rep range of every exercise. You can change it for each one. Your sets keep their reps and weight." : {
+    "Sets the rep range of every exercise. To change just one, use its menu. Your sets keep their reps and weight." : {
 
     },
     "Sets with no numbers" : {

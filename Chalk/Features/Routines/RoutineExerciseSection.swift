@@ -6,6 +6,7 @@ struct RoutineExerciseSection: View {
     @Binding var draft: RoutineDraft
     @Binding var exercise: RoutineDraft.Exercise
     let focus: FocusState<RoutineField?>.Binding
+    let onRepRange: () -> Void
 
     @Environment(ExerciseLibrary.self) private var library
     @Environment(\.confirm) private var confirm
@@ -15,7 +16,10 @@ struct RoutineExerciseSection: View {
     private var definition: ExerciseDefinition? { library.definition(for: exercise.exerciseID) }
     private var tracking: TrackingStyle { definition?.tracking ?? exercise.fallbackTracking }
     private var name: String { definition?.name ?? exercise.name }
-    private var usesReps: Bool { tracking == .weightAndReps || tracking == .bodyweightReps }
+    private var hasRepRange: Bool {
+        (tracking == .weightAndReps || tracking == .bodyweightReps)
+            && exercise.sets.contains { $0.kind == .working || $0.kind == .failure }
+    }
 
     var body: some View {
         Section {
@@ -44,7 +48,6 @@ struct RoutineExerciseSection: View {
                     .font(.subheadline)
                     .focused(focus, equals: .exerciseNotes(exercise.id))
             }
-            if usesReps { repRange }
             ForEach(Array(exercise.sets.enumerated()), id: \.element.id) { index, set in
                 RoutineSetRow(
                     set: $exercise[set: set], number: index + 1, tracking: tracking,
@@ -71,30 +74,6 @@ struct RoutineExerciseSection: View {
         }
     }
 
-    /// For the whole exercise. The sets below keep their numbers when it changes.
-    private var repRange: some View {
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
-        return layout {
-            Text("Rep Range")
-            if !typeSize.isAccessibilitySize { Spacer() }
-            HStack(spacing: 6) {
-                RoutineValueField(
-                    label: "Minimum reps", text: exercise.repRange.lower.map(String.init) ?? "",
-                    keyboard: .numberPad, field: .rangeLower(exercise.id), focus: focus
-                ) { exercise.repRange.lower = RoutineInput.count($0) }
-                Text(verbatim: "–").foregroundStyle(.secondary).accessibilityHidden(true)
-                RoutineValueField(
-                    label: "Maximum reps", text: exercise.repRange.upper.map(String.init) ?? "",
-                    keyboard: .numberPad, field: .rangeUpper(exercise.id), focus: focus
-                ) { exercise.repRange.upper = RoutineInput.count($0) }
-            }
-            .frame(maxWidth: typeSize.isAccessibilitySize ? nil : 160)
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Rep Range")
-    }
-
     private var addSet: some View {
         Button("Add Set", systemImage: "plus") { withAnimation { exercise.addSet() } }
     }
@@ -108,6 +87,13 @@ struct RoutineExerciseSection: View {
     }
 
     @ViewBuilder private var options: some View {
+        if hasRepRange {
+            Button(action: onRepRange) {
+                Text("Rep Range")
+                if let range = exercise.repRange.ordered { Text(RoutineTargetText.reps(range)) }
+                Image(systemName: "arrow.left.and.right")
+            }
+        }
         if exercise.notes.isEmpty, !isShowingNotes {
             Button("Add Notes", systemImage: "note.text") { isShowingNotes = true }
         }

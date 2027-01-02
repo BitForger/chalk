@@ -26,6 +26,8 @@ struct RoutineEditorView: View {
     @State private var hasOpened = false
     @State private var isPicking = false
     @State private var isReordering = false
+    /// The one whose rep range is being changed.
+    @State private var rangeExercise: RoutineDraft.Exercise?
     @State private var isConfirmingCancel = false
     /// Saved or discarded, so nothing may be kept any more.
     @State private var isDone = false
@@ -76,12 +78,16 @@ struct RoutineEditorView: View {
                         ForEach(PlanGoal.allCases) { Text($0.title).tag($0) }
                     }
                 } footer: {
-                    Text("Sets the rep range of every exercise. You can change it for each one. Your sets keep their reps and weight.")
+                    Text("Sets the rep range of every exercise. To change just one, use its menu. Your sets keep their reps and weight.")
                 }
                 ForEach(draft.exercises) { exercise in
                     if exercise.id == openID {
                         RoutineExerciseSection(
-                            draft: $draft, exercise: $draft[exercise: exercise], focus: $focus)
+                            draft: $draft, exercise: $draft[exercise: exercise], focus: $focus,
+                            onRepRange: {
+                                focus = nil
+                                rangeExercise = exercise
+                            })
                     } else {
                         Section {
                             Button { show(exercise.id) } label: {
@@ -128,6 +134,9 @@ struct RoutineEditorView: View {
                 ExercisePicker(picked: pickedIDs, onPicksChange: { pickedIDs = $0 }, onPick: add)
             }
             .sheet(isPresented: $isReordering) { RoutineReorderView(draft: $draft) }
+            .sheet(item: $rangeExercise) {
+                RepRangeSheet(exercise: $draft[exercise: $0], usual: usualReps(for: $0))
+            }
             .errorAlert($error)
         }
         .confirmationHost()
@@ -151,6 +160,11 @@ struct RoutineEditorView: View {
                 draft.update(exercise)
             }
         }
+    }
+
+    private func usualReps(for exercise: RoutineDraft.Exercise) -> ClosedRange<Int> {
+        library.definition(for: exercise.exerciseID)
+            .flatMap { goal.wrappedValue.reps(for: $0, experience: experience) } ?? 8...12
     }
 
     private var reader: ProgressionReader { ProgressionReader(context: context, settings: settings) }
