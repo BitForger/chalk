@@ -149,7 +149,9 @@ private struct RoutinePageContent: View {
                 Text("^[\(draft.exercises.count) exercise](inflect: true), ^[\(sets) set](inflect: true)")
                     .foregroundStyle(.secondary)
                 if let last = lastWorkouts.first {
-                    Text("Last done: \(last.startedAt.recentDay), \((last.duration ?? 0).workoutLength)")
+                    let day = last.startedAt.recentDay
+                    let length = last.duration ?? 0
+                    Text(length.isKnownLength ? "Last done: \(day), \(length.workoutLength)" : "Last done: \(day)")
                         .foregroundStyle(.secondary)
                 } else {
                     Text("Not done yet").foregroundStyle(.secondary)

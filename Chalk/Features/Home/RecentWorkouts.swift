@@ -32,6 +32,8 @@ private struct RecentWorkoutRow: View {
 
     var body: some View {
         let exercises = workout.orderedExercises
+        let day = workout.startedAt.recentDay
+        let length = workout.duration ?? 0
         let title = WorkoutTitle.text(
             title: workout.title, startedAt: workout.startedAt,
             primaryMuscles: exercises.flatMap { library.definition(for: $0).primaryMuscles })
@@ -41,7 +43,7 @@ private struct RecentWorkoutRow: View {
                     CoverView(cover: covers.cover(routineID: workout.routineID, exerciseIDs: exercises.map(\.exerciseID)))
                     VStack(alignment: .leading, spacing: 1) {
                         Text(title).font(.headline)
-                        Text("\(workout.startedAt.recentDay), \((workout.duration ?? 0).workoutLength)")
+                        Text(length.isKnownLength ? String(localized: "\(day), \(length.workoutLength)") : day)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }

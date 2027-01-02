@@ -19,7 +19,11 @@ struct WorkoutDetailHeader: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(detail.title).font(.title2.bold()).foregroundStyle(Color(.label))
                     Text(detail.startedAt, format: .dateTime.weekday(.wide).day().month(.wide).year())
-                    Text(detail.startedAt..<max(detail.startedAt, detail.endedAt), format: timeFormat)
+                    if detail.duration.isKnownLength {
+                        Text(detail.startedAt..<max(detail.startedAt, detail.endedAt), format: timeFormat)
+                    } else {
+                        Text(detail.startedAt, format: .dateTime.hour().minute())
+                    }
                 }
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -37,7 +41,7 @@ struct WorkoutDetailHeader: View {
     }
 
     @ViewBuilder private var stats: some View {
-        WorkoutStat("time", detail.duration.workoutLength)
+        if detail.duration.isKnownLength { WorkoutStat("time", detail.duration.workoutLength) }
         WorkoutStat(detail.completedSetCount == 1 ? "set" : "sets", detail.completedSetCount.formatted())
         if detail.volumeKilograms > 0 {
             WorkoutStat(

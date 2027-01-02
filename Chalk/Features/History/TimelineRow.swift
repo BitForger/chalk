@@ -114,6 +114,7 @@ struct WorkoutSummaryHeading<Workout: TimelineWorkout>: View {
     var body: some View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+        let sets = workout.setCount.inflected(.set)
         VStack(alignment: .leading, spacing: 1) {
             layout {
                 Text(workout.title).font(.headline).frame(maxWidth: .infinity, alignment: .leading)
@@ -121,7 +122,7 @@ struct WorkoutSummaryHeading<Workout: TimelineWorkout>: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
-            Text("\(workout.duration.workoutLength), \(workout.setCount.inflected(.set))")
+            Text(workout.duration.isKnownLength ? String(localized: "\(workout.duration.workoutLength), \(sets)") : sets)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
