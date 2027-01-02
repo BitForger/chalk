@@ -13,7 +13,7 @@ import Foundation
 /// - Version 3 added the arrays `workoutAdjustments` and `planReviews`. `removedData` is Base64.
 /// - Version 4 added the object `plateSettings`: the bars, starting weights and plates the user chose. Each is
 ///   grouped by `kilograms` and `pounds`, in that unit, because a 45 lb bar is not a converted 20 kg one.
-/// - Version 5 added the array `routineGoals`.
+/// - Version 5 added the arrays `routineGoals` and `routineSetStarts`.
 /// - A workout without `endedAt` was still in progress.
 ///
 /// When the stored models gain a field, add it here as an optional so older files still open.
@@ -36,6 +36,7 @@ public struct ChalkBackup: Codable, Equatable, Sendable {
     public var workoutAdjustments: [AdjustmentRecord] = []
     public var planReviews: [ReviewRecord] = []
     public var routineGoals: [GoalRecord] = []
+    public var routineSetStarts: [SetStartRecord] = []
     /// Missing in files made before version 4, which say nothing about them.
     public var plateSettings: PlateRecord?
 
@@ -168,6 +169,13 @@ public struct ChalkBackup: Codable, Equatable, Sendable {
         public var chosenAt: Date
     }
 
+    public struct SetStartRecord: Codable, Equatable, Sendable {
+        public var setID: UUID
+        public var reps: Int?
+        public var weightKilograms: Double?
+        public var chosenAt: Date
+    }
+
     /// What the user chose for the plate calculator. The outer keys are `WeightUnit` raw values.
     public struct PlateRecord: Codable, Equatable, Sendable {
         public var usualBars: [String: Double] = [:]
@@ -204,6 +212,7 @@ extension ChalkBackup {
         workoutAdjustments = try values.decodeIfPresent([AdjustmentRecord].self, forKey: .workoutAdjustments) ?? []
         planReviews = try values.decodeIfPresent([ReviewRecord].self, forKey: .planReviews) ?? []
         routineGoals = try values.decodeIfPresent([GoalRecord].self, forKey: .routineGoals) ?? []
+        routineSetStarts = try values.decodeIfPresent([SetStartRecord].self, forKey: .routineSetStarts) ?? []
         plateSettings = try values.decodeIfPresent(PlateRecord.self, forKey: .plateSettings)
     }
 }
@@ -250,6 +259,7 @@ extension ChalkBackup {
         workouts.isEmpty && routines.isEmpty && customExercises.isEmpty && exercisePreferences.isEmpty
             && plans.isEmpty && avoidedExercises.isEmpty && steadinessAnswers.isEmpty
             && workoutAdjustments.isEmpty && planReviews.isEmpty && routineGoals.isEmpty
+            && routineSetStarts.isEmpty
             && plateSettings?.isEmpty ?? true
     }
 
@@ -292,6 +302,9 @@ extension ChalkBackup {
         let newestGoals = routineGoals.sorted { $0.chosenAt > $1.chosenAt }
         var goalIDs: Set<UUID> = []
         result.routineGoals = newestGoals.filter { goalIDs.insert($0.routineID).inserted }
+        let newestStarts = routineSetStarts.sorted { $0.chosenAt > $1.chosenAt }
+        var startIDs: Set<UUID> = []
+        result.routineSetStarts = newestStarts.filter { startIDs.insert($0.setID).inserted }
 
         let active = result.workouts.indices.filter { result.workouts[$0].endedAt == nil }
         let kept = allowsActive ? active.max { result.workouts[$0].startedAt < result.workouts[$1].startedAt } : nil

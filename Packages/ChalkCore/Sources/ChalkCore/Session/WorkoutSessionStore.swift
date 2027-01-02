@@ -209,7 +209,12 @@ public final class WorkoutSessionStore {
         let done = Dictionary(
             try Set(routine.orderedExercises.map(\.exerciseID)).map { ($0, try history.previousSets(for: $0)) },
             uniquingKeysWith: { first, _ in first })
+        // The advice passes on what the user gave the working sets, so that they can still go lighter today.
+        let typed = try context.pendingStarts(of: routine)
         func startingWeight(_ template: RoutineSet, _ exerciseID: String) -> Double? {
+            if let weight = typed[template.id]?.weightKilograms {
+                return AdvisedWeight.isWorking(template.kind) ? nil : weight
+            }
             let isWarmUp = template.kind == .warmUp
             let hasHistory = done[exerciseID]?.contains { ($0.kind == .warmUp) == isWarmUp && $0.weightKilograms != nil }
             return hasHistory == true ? nil : template.weightKilograms

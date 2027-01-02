@@ -108,7 +108,6 @@ public struct PlanStore {
                     set.repsUpper = planned.repsUpper
                     return set
                 }
-                exercise.usesRepRange = planned.repsLower != planned.repsUpper
                 draft.update(exercise)
             }
             return draft
@@ -158,10 +157,11 @@ public struct PlanStore {
         let existing = try routines(of: plan)
         // A day was added or removed since the preview, so the drafts no longer line up.
         guard existing.count == days.count else { throw PlanChangedError() }
-        for (routine, day) in zip(existing, days) {
+        let stored = try existing.map { try routineStore.starts(of: [$0]) }
+        for ((routine, day), starts) in zip(zip(existing, days), stored) {
             var day = day
             day.name = routine.name
-            routineStore.write(day, to: routine)
+            routineStore.write(day, to: routine, starts: starts)
         }
         try recordReview(of: plan, at: date)
         try commit()
@@ -177,6 +177,7 @@ public struct PlanStore {
         let existing = try routines(of: plan)
         // Chosen for the old workouts. The new ones follow the plan.
         let goals = try context.goals(of: existing.map(\.id))
+        let starts = try routineStore.starts(of: existing)
         var nextIndex = try routineStore.nextSortIndex()
         var ids: [UUID] = []
         for (index, day) in days.enumerated() {
@@ -190,6 +191,7 @@ public struct PlanStore {
         }
         try deleteUnshared(Array(existing.dropFirst(days.count)), of: plan)
         goals.forEach(context.delete)
+        starts.forEach(context.delete)
         plan.name = Self.trimmed(name)
         plan.request = request
         plan.routineIDs = ids
@@ -230,17 +232,18 @@ public struct PlanStore {
         try commit()
     }
 
-    /// Swaps an exercise everywhere in the plan. Sets and rep ranges stay; weights are cleared,
+    /// Swaps an exercise everywhere in the plan. Sets and rep ranges stay; weights and start numbers are cleared,
     /// because they belong to the old exercise.
     public func replaceExercise(_ oldID: String, with definition: ExerciseDefinition, in plan: TrainingPlan) throws {
         guard oldID != definition.id, try context.refetch(plan) else { return }
-        for routine in try routines(of: plan) {
-            for exercise in routine.orderedExercises where exercise.exerciseID == oldID {
-                exercise.exerciseID = definition.id
-                exercise.exerciseName = definition.name
-                for set in exercise.orderedSets { set.weightKilograms = nil }
-            }
+        let swapped = try routines(of: plan).flatMap(\.orderedExercises).filter { $0.exerciseID == oldID }
+        let starts = try context.starts(ofSets: swapped.flatMap(\.orderedSets).map(\.id))
+        for exercise in swapped {
+            exercise.exerciseID = definition.id
+            exercise.exerciseName = definition.name
+            for set in exercise.orderedSets { set.weightKilograms = nil }
         }
+        starts.forEach(context.delete)
         try commit()
     }
 

@@ -50,7 +50,6 @@ public struct PlanImporter {
                     return id
                 }
                 exercise.sets = source.sets.map(RoutineDraft.ExerciseSet.init)
-                exercise.usesRepRange = exercise.sets.contains { $0.repsLower != $0.repsUpper }
                 draft.update(exercise)
             }
             // Splits or ends supersets that are not neighbours.

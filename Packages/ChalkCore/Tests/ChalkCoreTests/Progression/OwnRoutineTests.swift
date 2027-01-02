@@ -24,6 +24,16 @@ import Testing
         ProgressionReader(context: context, steps: WeightSteps(unit: .pounds), raisesTargets: raises)
     }
 
+    /// The first weight and all reps the editor shows for the working sets.
+    private func next(
+        _ routine: Routine, raises: Bool = true, now: Date
+    ) throws -> (weightKilograms: Double?, reps: [Int?]) {
+        var draft = RoutineDraft(routine)
+        try reader(raises: raises).fillIn(&draft, from: routine, now: now) { _ in bench }
+        let sets = draft.exercises[0].sets.filter { AdvisedWeight.isWorking($0.kind) }
+        return (sets.first?.startWeightKilograms, sets.map(\.startReps))
+    }
+
     private func routine(
         _ name: String = "Mine", reps: ClosedRange<Int> = 8...12, saved: Double? = nil, warmUp: Double? = nil
     ) throws -> Routine {
@@ -90,7 +100,7 @@ import Testing
     @Test func unevenSetsAreFilledInOneByOne() throws {
         let routine = try routine()
         try perform(week: 0, did: [12, 10, 8]) { try store.start(routine, at: day(0)) }
-        let next = try #require(try reader().next(for: routine.orderedExercises[0], definition: bench, now: day(1)))
+        let next = try next(routine, now: day(1))
         #expect(next.reps == [12, 11, 9])
         #expect(next.weightKilograms == pounds(135))
         #expect(try perform(week: 1) { try store.start(routine, at: day(1)) } == ["135x12", "135x11", "135x9"])
@@ -102,7 +112,7 @@ import Testing
         for week in 1...2 {
             #expect(try perform(week: week, raises: false) { try store.start(routine, at: day(week)) }[0] == "95x8")
         }
-        #expect(try reader(raises: false).next(for: routine.orderedExercises[0], definition: bench) == nil)
+        #expect(try next(routine, raises: false, now: day(3)).reps == [8, 8, 8])
         // A day the user asked to take easier still is.
         let workout = try store.start(routine, at: day(3))
         try store.adjust(isLighter: true, minutes: nil)
@@ -136,7 +146,7 @@ import Testing
         let first = try store.start(routine, at: day(0))
         #expect(first.orderedExercises[0].orderedSets.map(\.weightKilograms) == [45, 100, 100, 100].map(pounds))
         #expect(try reader().reading(for: first.orderedExercises[0], definition: bench)?.suggestion.reason == .startWithSavedWeight)
-        #expect(try reader().next(for: routine.orderedExercises[0], definition: bench)?.weightKilograms == pounds(100))
+        #expect(try next(routine, now: day(0)).weightKilograms == pounds(100))
         try store.discard()
 
         try perform(week: 0) { try store.start(routine, at: day(0)) }
@@ -148,8 +158,8 @@ import Testing
         let heavy = try routine("Heavy", reps: 3...6), light = try routine("Light", reps: 10...15)
         try perform(week: 0, first: 200, did: [6, 6, 6]) { try store.start(heavy, at: day(0)) }
         try perform(week: 1, did: [11, 11, 11]) { try store.start(light, at: day(1)) }
-        let next = try reader().next(for: heavy.orderedExercises[0], definition: bench, now: day(2))
-        #expect(next?.weightKilograms == pounds(205))
+        let next = try next(heavy, now: day(2))
+        #expect(next.weightKilograms == pounds(205))
     }
 
     @Test func theLockScreenShowsTheSuggestion() throws {

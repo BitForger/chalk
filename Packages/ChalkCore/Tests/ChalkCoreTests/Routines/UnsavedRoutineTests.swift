@@ -20,7 +20,6 @@ import Testing
         var draft = draft("Pull Day")
         draft.notes = "Slow"
         var exercise = draft.exercises[1]
-        exercise.usesRepRange = true
         exercise.notes = "Pause"
         exercise.sets[0].kind = .warmUp
         exercise.sets[0].weightKilograms = 61.23496995

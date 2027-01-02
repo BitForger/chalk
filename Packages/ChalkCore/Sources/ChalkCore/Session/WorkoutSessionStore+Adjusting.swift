@@ -162,20 +162,28 @@ extension WorkoutSessionStore {
         return try PlanStore(context: context).plan(containing: routineID)?.request?.focus.muscles ?? []
     }
 
-    /// The routine's sets by exercise ID.
-    private func routineValues(of workout: Workout) throws -> [String: [RoutineSet]] {
+    /// What starting the routine may put in its sets, by exercise ID.
+    private func routineValues(of workout: Workout) throws -> [String: [(kindRaw: String, values: WatchSetValues)]] {
         guard let id = workout.routineID else { return [:] }
         var descriptor = FetchDescriptor<Routine>(predicate: #Predicate { $0.id == id })
         descriptor.fetchLimit = 1
         guard let routine = try context.fetch(descriptor).first else { return [:] }
+        let typed = try context.pendingStarts(of: routine)
         return Dictionary(
-            routine.orderedExercises.map { ($0.exerciseID, $0.orderedSets) }, uniquingKeysWith: { $0 + $1 })
+            routine.orderedExercises.map { exercise in
+                (exercise.exerciseID, exercise.orderedSets.map { set in
+                    (set.kindRaw, WatchSetValues(
+                        weightKilograms: typed[set.id]?.weightKilograms ?? set.weightKilograms,
+                        durationSeconds: set.durationSeconds, distanceMeters: set.distanceMeters))
+                })
+            }, uniquingKeysWith: { $0 + $1 })
     }
 
     /// The sets the user has ticked or typed something into. Values that starting the workout filled in are
     /// not theirs: targets from the routine, or, for a repeated workout, what was done that time.
     private func filledInSets(
-        of exercise: ChalkBackup.WorkoutExerciseRecord, in workout: Workout, template: [RoutineSet]
+        of exercise: ChalkBackup.WorkoutExerciseRecord, in workout: Workout,
+        template: [(kindRaw: String, values: WatchSetValues)]
     ) throws -> Set<UUID> {
         func values(_ set: ChalkBackup.WorkoutSetRecord) -> WatchSetValues {
             WatchSetValues(
@@ -197,10 +205,7 @@ extension WorkoutSessionStore {
         let filledIn = exercise.sets.enumerated().filter { index, set in
             if set.completedAt != nil || set.rpe != nil { return true }
             if values(set) == empty { return false }
-            let isTarget = set.reps == nil && template.contains {
-                $0.kindRaw == set.kindRaw && $0.weightKilograms == set.weightKilograms
-                    && $0.durationSeconds == set.durationSeconds && $0.distanceMeters == set.distanceMeters
-            }
+            let isTarget = template.contains { $0.kindRaw == set.kindRaw && $0.values == values(set) }
             let isRepeat = earlier.contains {
                 $0.indices.contains(index) && $0[index].kindRaw == set.kindRaw && $0[index].watchValues == values(set)
             }

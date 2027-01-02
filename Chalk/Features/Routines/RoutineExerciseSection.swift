@@ -44,10 +44,11 @@ struct RoutineExerciseSection: View {
                     .font(.subheadline)
                     .focused(focus, equals: .exerciseNotes(exercise.id))
             }
+            if usesReps { repRange }
             ForEach(Array(exercise.sets.enumerated()), id: \.element.id) { index, set in
                 RoutineSetRow(
                     set: $exercise[set: set], number: index + 1, tracking: tracking,
-                    usesRepRange: exercise.usesRepRange, focus: focus,
+                    focus: focus, onReps: { exercise.start(set.id, withReps: $0) },
                     onDelete: exercise.sets.count == 1 ? nil : { withAnimation { exercise.sets.removeAll { $0.id == set.id } } }
                 )
                 .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
@@ -68,8 +69,30 @@ struct RoutineExerciseSection: View {
             // Otherwise a tap anywhere in the row would press both.
             .buttonStyle(.borderless)
         }
-        // The change rewrites reps, so a field must stop showing what was typed in it.
-        .onChange(of: exercise.usesRepRange) { focus.wrappedValue = nil }
+    }
+
+    /// For the whole exercise. The sets below keep their numbers when it changes.
+    private var repRange: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            Text("Rep Range")
+            if !typeSize.isAccessibilitySize { Spacer() }
+            HStack(spacing: 6) {
+                RoutineValueField(
+                    label: "Minimum reps", text: exercise.repRange.lower.map(String.init) ?? "",
+                    keyboard: .numberPad, field: .rangeLower(exercise.id), focus: focus
+                ) { exercise.repRange.lower = RoutineInput.count($0) }
+                Text(verbatim: "–").foregroundStyle(.secondary).accessibilityHidden(true)
+                RoutineValueField(
+                    label: "Maximum reps", text: exercise.repRange.upper.map(String.init) ?? "",
+                    keyboard: .numberPad, field: .rangeUpper(exercise.id), focus: focus
+                ) { exercise.repRange.upper = RoutineInput.count($0) }
+            }
+            .frame(maxWidth: typeSize.isAccessibilitySize ? nil : 160)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Rep Range")
     }
 
     private var addSet: some View {
@@ -85,7 +108,6 @@ struct RoutineExerciseSection: View {
     }
 
     @ViewBuilder private var options: some View {
-        if usesReps { Toggle("Rep Range", systemImage: "arrow.left.and.right", isOn: $exercise.usesRepRange) }
         if exercise.notes.isEmpty, !isShowingNotes {
             Button("Add Notes", systemImage: "note.text") { isShowingNotes = true }
         }

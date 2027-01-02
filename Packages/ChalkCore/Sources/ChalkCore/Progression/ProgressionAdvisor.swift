@@ -76,6 +76,10 @@ public struct ProgressionAdvisor: Sendable {
         case findStartingReps
         /// Never done before, but the routine has a weight to start with.
         case startWithSavedWeight
+        /// The user gave the routine's sets these numbers.
+        case startsAsTyped
+        /// The sets have different weights, so each goes up by itself.
+        case eachSetAlone
         /// Every set reached `reached` reps.
         case increaseWeight(reached: Int, addedKilograms: Double)
         case repeatUntilSteady
@@ -149,9 +153,10 @@ public struct ProgressionAdvisor: Sendable {
             return atTop(target, last, weight: weight, weakest: weakest)
         }
         if isBelow(target, last) {
-            // A second miss only counts against this weight if it was not already lowered in between.
+            // A second miss only counts against this weight if it was not already lowered in between, and if there
+            // was no progress: someone may be on the way up to a range they have just chosen.
             if let earlier = judged.dropFirst().first, isBelow(target, earlier),
-               let previous = reference(earlier.sets)?.weight,
+               let previous = reference(earlier.sets)?.weight, !(isSame(weight, previous) && isMore(last, than: earlier)),
                value(weight) >= value(previous) - Self.tolerance,
                let reduced = reduced(weight) {
                 // Without a known aim, such as in imported workouts, fewer reps may be just what was wanted.
@@ -160,14 +165,15 @@ public struct ProgressionAdvisor: Sendable {
                     weightKilograms: reduced, reps: target.repsLower,
                     reason: isMiss ? .reduceWeight : .matchRepRange(lower: target.repsLower, upper: target.repsUpper))
             }
-            return Suggestion(weightKilograms: weight, reps: target.repsLower, reason: .aimForBottom(reps: target.repsLower))
         }
 
-        func next(_ reps: Int) -> Int { min(max(reps + 1, target.repsLower), target.repsUpper) }
+        // A fixed count is asked for as it is. A range is reached one rep at a time, also from below.
+        let isFixed = target.repsLower == target.repsUpper
+        func next(_ reps: Int) -> Int { isFixed ? target.repsUpper : min(reps + 1, target.repsUpper) }
         let aim = next(weakest)
         let reason: Reason = if isIncomplete || weakest >= target.repsUpper {
             .finishAllSets
-        } else if weakest + 1 < target.repsLower {
+        } else if weakest < target.repsLower, aim == target.repsLower {
             .aimForBottom(reps: aim)
         } else {
             addingReps(target, sets.map(\.reps))
@@ -297,6 +303,10 @@ public struct ProgressionAdvisor: Sendable {
         return sets.count(where: { $0.reps < target.repsLower }) * 2 > sets.count
     }
 
+    private func isMore(_ session: Session, than earlier: Session) -> Bool {
+        session.sets.reduce(0) { $0 + $1.reps } > earlier.sets.reduce(0) { $0 + $1.reps }
+    }
+
     private func isMissingSets(_ session: Session) -> Bool {
         session.plannedSets.map { session.sets.count < $0 } ?? false
     }
@@ -390,6 +400,10 @@ extension ProgressionAdvisor.Suggestion {
             String(localized: "Pick a weight you could lift about 2 more times after your last rep.", bundle: .module)
         case .startWithSavedWeight:
             String(localized: "Starts with the weight saved in your routine. Change it if it feels wrong.", bundle: .module)
+        case .startsAsTyped:
+            String(localized: "Starts with the numbers you set in the routine.", bundle: .module)
+        case .eachSetAlone:
+            String(localized: "Each set has its own weight, so each goes up by itself.", bundle: .module)
         case .findStartingReps:
             String(localized: "Stop each set when you could still do about 2 more reps.", bundle: .module)
         case .increaseWeight(let reached, let added):

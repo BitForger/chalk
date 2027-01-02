@@ -24,7 +24,6 @@ private extension RoutineDraft {
         new.supersetID = source.supersetID
         new.notes = source.notes
         new.sets = source.sets
-        new.usesRepRange = source.usesRepRange
         update(new)
         // Next to the old one before that goes, so a superset is never seen as broken up.
         var order = exercises.map(\.id).filter { $0 != new.id }

@@ -19,23 +19,26 @@ public struct RoutineDraft: Hashable, Codable, Sendable {
         /// Which numbers to edit when the exercise itself has been deleted.
         /// Decided once, so clearing a field while typing does not swap it for another.
         public fileprivate(set) var fallbackTracking = TrackingStyle.weightAndReps
-        /// Whether reps are entered as a range. Turning it off keeps the lower number, or the only one.
-        public var usesRepRange = false {
-            didSet {
-                guard oldValue, !usesRepRange else { return }
-                for index in sets.indices {
-                    let count = sets[index].repsLower ?? sets[index].repsUpper
-                    sets[index].repsLower = count
-                    sets[index].repsUpper = count
-                }
-            }
+    }
+
+    public struct RepRange: Hashable, Sendable {
+        public var lower: Int?
+        public var upper: Int?
+
+        public init(lower: Int? = nil, upper: Int? = nil) {
+            self.lower = lower
+            self.upper = upper
         }
     }
 
     public struct ExerciseSet: Identifiable, Hashable, Codable, Sendable {
         public var id = UUID()
         public var kind = SetKind.working
+        /// The weight saved in the routine, for an exercise that was never done. `startWeightKilograms` is the one to show.
         public var weightKilograms: Double?
+        /// What the next workout starts with. `nil` until `ProgressionReader.fillIn` was asked, and where nothing is known.
+        public var startReps: Int?
+        public var startWeightKilograms: Double?
         public var repsLower: Int?
         public var repsUpper: Int?
         public var durationSeconds: Double?
@@ -135,17 +138,33 @@ public struct RoutineDraft: Hashable, Codable, Sendable {
 extension RoutineDraft.Exercise {
     /// Gives every working set the same rep range. Warm-ups and drop sets keep theirs.
     public mutating func aim(for reps: ClosedRange<Int>) {
-        usesRepRange = true
         for index in sets.indices where AdvisedWeight.isWorking(sets[index].kind) {
             sets[index].repsLower = reps.lowerBound
             sets[index].repsUpper = reps.upperBound
         }
     }
 
-    /// Whether `aim(for:)` would change something.
-    public func aims(for reps: ClosedRange<Int>) -> Bool {
-        sets.filter { AdvisedWeight.isWorking($0.kind) }
-            .allSatisfy { $0.orderedReps.lower == reps.lowerBound && $0.orderedReps.upper == reps.upperBound }
+    /// The reps every working set aims for, as typed, so perhaps the wrong way round. Empty when the sets have no
+    /// target or one each. Setting it changes what the sets aim for, never the numbers they start with.
+    public var repRange: RoutineDraft.RepRange {
+        get {
+            let working = sets.filter { AdvisedWeight.isWorking($0.kind) }.map { RoutineDraft.RepRange(lower: $0.repsLower, upper: $0.repsUpper) }
+            guard let first = working.first, working.allSatisfy({ $0 == first }) else { return .init() }
+            return first
+        }
+        set {
+            for index in sets.indices where AdvisedWeight.isWorking(sets[index].kind) {
+                (sets[index].repsLower, sets[index].repsUpper) = (newValue.lower, newValue.upper)
+            }
+        }
+    }
+
+    /// Gives a set the reps to start with. They are also its target where no range covers it.
+    public mutating func start(_ id: RoutineDraft.ExerciseSet.ID, withReps reps: Int?) {
+        guard let index = sets.firstIndex(where: { $0.id == id }) else { return }
+        let isCovered = AdvisedWeight.isWorking(sets[index].kind) && repRange != .init()
+        sets[index].startReps = reps
+        if !isCovered { (sets[index].repsLower, sets[index].repsUpper) = (reps, reps) }
     }
 
     /// Sets done with one weight but different reps, such as 12, 10 and 8, all aim for that range from now on.
@@ -198,7 +217,6 @@ extension RoutineDraft {
             exercise.supersetID = source.supersetID
             exercise.notes = source.notes
             exercise.sets = source.orderedSets.map(ExerciseSet.init)
-            exercise.usesRepRange = exercise.sets.contains(where: \.hasRange)
             exercise.fallbackTracking = exercise.trackingFromSets
             return exercise
         }
@@ -217,7 +235,6 @@ extension RoutineDraft {
             exercise.notes = source.notes
             exercise.sets = completed.map(ExerciseSet.init)
             exercise.joinTargets()
-            exercise.usesRepRange = exercise.sets.contains(where: \.hasRange)
             exercise.fallbackTracking = exercise.trackingFromSets
             return exercise
         }

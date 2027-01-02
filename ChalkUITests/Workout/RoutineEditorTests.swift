@@ -34,31 +34,41 @@ final class RoutineEditorTests: ChalkUITestCase {
         XCTAssertFalse(app.navigationBars["New Routine"].waitForExistence(timeout: 3))
     }
 
-    /// Exercises get the reps of the routine's goal, and another goal changes them only after asking.
+    /// A rep range belongs to the exercise, a goal changes all of them, and neither touches the sets.
     @MainActor
-    func testGoalSetsTheRepRanges() {
+    func testRepRangesLeaveTheSetsAlone() {
         let app = launchChalk(["-sample-data", "-unsaved-routines", UUID().uuidString])
         startRoutine(named: "Push Day", in: app)
         pick("Barbell Squat", in: app)
         app.buttons["Add 1 Exercise"].firstMatch.tapWhenThere()
-        XCTAssertTrue(reps("8", "12", in: app))
+        XCTAssertTrue(shows("8", in: "Minimum reps", app) && shows("12", in: "Maximum reps", app))
+        type("190", in: "Weight", app)
+        type("8", in: "Reps", app)
 
+        type("6", in: "Minimum reps", app)
+        XCTAssertTrue(shows("190", in: "Weight", app) && shows("8", in: "Reps", app))
         choose("Get Stronger", in: app)
-        app.buttons["Keep Them"].firstMatch.tapWhenThere()
-        XCTAssertTrue(reps("8", "12", in: app))
+        XCTAssertTrue(shows("5", in: "Minimum reps", app) && shows("8", in: "Maximum reps", app))
+        XCTAssertTrue(shows("190", in: "Weight", app) && shows("8", in: "Reps", app))
 
-        choose("Build Muscle", in: app)
-        choose("Get Stronger", in: app)
-        app.buttons["Change Rep Ranges"].firstMatch.tapWhenThere()
-        XCTAssertTrue(reps("5", "8", in: app))
+        app.navigationBars["New Routine"].buttons["Save"].tapWhenThere()
+        XCTAssertTrue(app.navigationBars["New Routine"].disappears())
+        app.buttons["Push Day, 1 exercise"].firstMatch.tapWhenThere()
+        XCTAssertTrue(label("Next: 190 lb × 8", in: app).appears())
     }
 
-    /// Whether the open exercise shows this rep range.
     @MainActor
-    private func reps(_ lower: String, _ upper: String, in app: XCUIApplication) -> Bool {
-        let shown = NSPredicate(format: "label == 'Minimum reps' AND value == %@", lower)
-        guard app.textFields.matching(shown).firstMatch.appears() else { return false }
-        return app.textFields["Maximum reps"].firstMatch.value as? String == upper
+    private func shows(_ value: String, in field: String, _ app: XCUIApplication) -> Bool {
+        app.textFields.matching(NSPredicate(format: "label == %@ AND value == %@", field, value)).firstMatch.appears()
+    }
+
+    @MainActor
+    private func type(_ value: String, in field: String, _ app: XCUIApplication) {
+        let element = app.textFields[field].firstMatch
+        element.tapWhenThere()
+        // Tapping selects the number that is there, so this replaces it.
+        element.typeWhenFocused(value)
+        app.buttons["Done"].firstMatch.tapWhenThere()
     }
 
     @MainActor

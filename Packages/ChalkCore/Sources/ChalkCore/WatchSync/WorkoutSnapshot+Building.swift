@@ -28,6 +28,7 @@ extension WorkoutSnapshot {
                     advice: reading.map {
                         Advice(
                             weightKilograms: $0.suggestion.weightKilograms, isLighter: $0.isLighter,
+                            comesFirst: $0.comesFirst, hasOwnWeights: $0.hasOwnWeights,
                             message: $0.suggestion.message(unit: units.weight))
                     },
                     sets: zip(sets, matches).map { set, previous in

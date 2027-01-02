@@ -355,9 +355,9 @@ final class WorkoutEditor {
     func suggestion(for value: SetEntryValue, in set: WorkoutSet, previous: LoggedSetValues?) -> Double? {
         guard !set.wasDeleted else { return nil }
         let advised = advised(value, in: set)
-        // On a lighter day the advice asks for fewer reps than an exact target does.
-        let isLighter = set.exercise.flatMap { readings[$0.id] }?.isLighter == true
-        if value == .reps, !(isLighter && advised != nil),
+        // On a lighter day, or with numbers typed in the routine, the advice can ask for fewer reps than an exact target.
+        let comesFirst = set.exercise.flatMap { readings[$0.id] }?.comesFirst == true
+        if value == .reps, !(comesFirst && advised != nil),
            let lower = set.targetRepsLower, lower == set.targetRepsUpper { return max(Double(lower), advised ?? 0) }
         if let advised { return advised }
         if let previous { return previous[value] }

@@ -126,23 +126,38 @@ struct ProgressionRuleTests {
         // The heavy single says nothing about 60 kg.
         let single = try suggest([mixed([(70, 3), (60, 10), (60, 9)])])
         #expect((0..<3).map(single.reps) == [10, 11, 10])
-        // Short of the range, no set asks for less than its bottom.
-        #expect((0..<3).map(try suggest([session(60, [10, 9, 5])]).reps) == [11, 10, 8])
+        // Also below the range, every set goes up by one.
+        #expect((0..<3).map(try suggest([session(60, [10, 9, 5])]).reps) == [11, 10, 6])
         #expect((0..<2).map(try suggest([session(10, [14, 12], unit: .pounds)], range, lb).reps) == [15, 13])
     }
 
     @Test func oneMissRepeats() throws {
         let result = try suggest([session(60, [8, 7, 6])])
-        expect(result, 60, 8)
-        #expect(result.reason == .aimForBottom(reps: 8))
+        expect(result, 60, 7)
+        #expect(result.reason == .addRep && (0..<3).map(result.reps) == [9, 8, 7])
+        #expect(try suggest([session(60, [7, 7, 7])]).reason == .aimForBottom(reps: 8))
         // Only one of two short is not most.
         expect(try suggest([session(60, [8, 7])]), 60, 8)
     }
 
-    @Test(arguments: [(100.0, 95.0), (60, 55), (20, 17.5), (2.5, 2.5)])
+    @Test(arguments: [(100.0, 95.0), (60, 55), (20, 17.5)])
     func twoMissesDrop(weight: Double, expected: Double) throws {
         let misses = [session(weight, [6, 6], ago: 2), session(weight, [7, 6], ago: 5)]
         expect(try suggest(misses), expected, 8)
+    }
+
+    @Test func missesWithNothingLighterRepeat() throws {
+        expect(try suggest([session(2.5, [6, 6], ago: 2), session(2.5, [7, 6], ago: 5)]), 2.5, 7)
+    }
+
+    /// Someone who picks a range above what they do now is on the way, not failing.
+    @Test func climbingToTheRangeIsNotAMiss() throws {
+        let climbing = [
+            session(60, [6, 6], ago: 2, target: 8...12), session(60, [5, 5], ago: 5, target: 8...12)
+        ]
+        let result = try suggest(climbing)
+        expect(result, 60, 7)
+        #expect(result.reason == .addRep)
     }
 
     @Test func missAtALowerWeightDoesNotDropAgain() throws {
@@ -175,8 +190,8 @@ struct ProgressionRuleTests {
         expect(top, 60, 12)
         #expect(top.reason == .finishAllSets)
         let misses = [session(60, [6], ago: 2, planned: 3), session(60, [6, 6, 6], ago: 5, planned: 3)]
-        expect(try suggest(misses), 60, 8)
-        expect(try suggest([session(60, [6, 6], ago: 2), session(60, [6], ago: 5, planned: 3)]), 60, 8)
+        expect(try suggest(misses), 60, 7)
+        expect(try suggest([session(60, [6, 6], ago: 2), session(60, [6], ago: 5, planned: 3)]), 60, 7)
     }
 
     @Test func mixedWeights() throws {
@@ -227,7 +242,7 @@ struct ProgressionRuleTests {
         // A miss under an old range is not held against the new one.
         let high = Advisor.Target(repsLower: 20, repsUpper: 25, usesWeight: true)
         let edited = [session(100, [5, 5], ago: 2, target: 3...6), session(100, [5, 5], ago: 5, target: 3...6)]
-        expect(try suggest(edited, high), 100, 20)
+        expect(try suggest(edited, high), 100, 6)
     }
 
     @Test func poundsKeepExactValues() throws {

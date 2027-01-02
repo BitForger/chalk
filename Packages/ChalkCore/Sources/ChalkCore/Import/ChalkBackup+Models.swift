@@ -34,6 +34,8 @@ extension ChalkBackup {
             .map(ReviewRecord.init)
         routineGoals = try context.fetch(FetchDescriptor<RoutineGoal>(sortBy: [SortDescriptor(\.chosenAt)]))
             .map(GoalRecord.init)
+        routineSetStarts = try context.fetch(FetchDescriptor<RoutineSetStart>(sortBy: [SortDescriptor(\.chosenAt)]))
+            .map(SetStartRecord.init)
     }
 }
 
@@ -301,6 +303,19 @@ extension ChalkBackup.ReviewRecord {
         let review = PlanReview(planID: planID, reviewedAt: reviewedAt)
         review.planChangedAt = planChangedAt
         context.insert(review)
+    }
+}
+
+extension ChalkBackup.SetStartRecord {
+    init(_ start: RoutineSetStart) {
+        setID = start.setID
+        reps = start.reps
+        weightKilograms = start.weightKilograms
+        chosenAt = start.chosenAt
+    }
+
+    func insert(into context: ModelContext) {
+        context.insert(RoutineSetStart(setID: setID, reps: reps, weightKilograms: weightKilograms, chosenAt: chosenAt))
     }
 }
 

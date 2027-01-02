@@ -39,8 +39,8 @@ private struct RoutinePageContent: View {
     @Query private var lastWorkouts: [Workout]
     @State private var isShowingMuscles = false
     @State private var error: (any Error)?
-    /// What the next workout starts with, by the ID of the routine's exercise.
-    @State private var next: [UUID: String] = [:]
+    /// The routine with what its next workout starts with.
+    @State private var filledIn: RoutineDraft?
 
     init(routine: Routine, onEdit: @escaping () -> Void) {
         self.routine = routine
@@ -56,6 +56,8 @@ private struct RoutinePageContent: View {
     var body: some View {
         // Reads through a draft so the preview and the editor always agree.
         let draft = RoutineDraft(routine)
+        let numbers = Dictionary(
+            (filledIn?.exercises ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let muscles = MuscleLoadSummary(draft) { library.definition(for: $0) }
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
@@ -84,9 +86,8 @@ private struct RoutinePageContent: View {
                             if index > 0 { Divider().padding(.leading, 92) }
                             NavigationLink(value: HomeRoute.exercise(exercise.exerciseID)) {
                                 RoutineExerciseSummary(
-                                    number: index + 1, exercise: exercise,
-                                    supersetNumber: draft.supersetNumber(of: exercise),
-                                    next: next[exercise.id])
+                                    number: index + 1, exercise: numbers[exercise.id] ?? exercise,
+                                    supersetNumber: draft.supersetNumber(of: exercise), showsNext: true)
                             }
                             .buttonStyle(.plain)
                             .accessibilityHint("Shows exercise details")
@@ -126,17 +127,11 @@ private struct RoutinePageContent: View {
     /// Works out the numbers once per change, as it reads the history of every exercise.
     private func loadNext() {
         guard !routine.wasDeleted else { return }
-        let reader = ProgressionReader(context: context, settings: settings)
         do {
-            var loaded: [UUID: String] = [:]
-            for exercise in routine.orderedExercises {
-                guard let definition = library.definition(for: exercise.exerciseID),
-                      let numbers = try reader.next(for: exercise, definition: definition) else { continue }
-                loaded[exercise.id] = RoutineTargetText.next(
-                    weightKilograms: numbers.weightKilograms, reps: numbers.reps,
-                    tracking: definition.tracking, unit: settings.weightUnit)
-            }
-            next = loaded
+            var draft = RoutineDraft(routine)
+            try ProgressionReader(context: context, settings: settings)
+                .fillIn(&draft, from: routine, definition: library.definition)
+            filledIn = draft
         } catch {
             self.error = error
         }

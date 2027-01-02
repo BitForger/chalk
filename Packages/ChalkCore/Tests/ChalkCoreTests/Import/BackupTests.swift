@@ -32,6 +32,7 @@ import Testing
             "WorkoutAdjustment": fields(objects(root["workoutAdjustments"])),
             "PlanReview": fields(objects(root["planReviews"])),
             "RoutineGoal": fields(objects(root["routineGoals"])),
+            "RoutineSetStart": fields(objects(root["routineSetStarts"])),
         ]
         let entities = Schema(versionedSchema: ChalkSchemaV4.self).entities
         #expect(Set(entities.map(\.name)) == Set(written.keys))

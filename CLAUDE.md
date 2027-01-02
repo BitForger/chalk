@@ -25,7 +25,7 @@ Folders are synchronized with Xcode: adding a file never needs a project file ch
 - Support iOS 18. Put newer APIs behind `if #available`.
 - Change workouts only through `WorkoutSessionStore`, and exercises or their preferences only through `ExerciseLibrary`. Both save at once. If saving fails the change stays in memory, `SaveError` is thrown, and the next save includes it. Show errors with `.errorAlert`; never hide a failed save with `try?`.
 - Never call `ModelContext.rollback()` on the shared context. On iOS 18 it leaves wrong values in loaded models and can crash. Edit forms work on plain value drafts and write once. Bulk work uses its own context.
-- What a routine suggests next is worked out from history by `ProgressionReader`, never written to the routine. The phone, the watch and the Live Activity all ask it, so they agree. The routine editor asks for no weights.
+- What a routine suggests next is worked out from history by `ProgressionReader`, never written to the routine. The phone, the watch and the Live Activity all ask it, so they agree. Reps and weights typed in the routine editor are kept in `RoutineSetStart` and count for the next workout only. A rep range belongs to the whole exercise, and changing it never changes the numbers of a set.
 - Weights are stored in kilograms. Convert and format with `WeightUnit`, and never write back a value the user did not edit.
 - Add children with `append` on the parent (`workout.append(exercise)`), never by setting the child's side (`exercise.workout = workout`). On iOS 18 the latter saves but does not update screens.
 - A `#Predicate` must not reach through two optional relationships (`$0.exercise?.workout?.startedAt`). It crashes on iOS 18 and works on 27, so always test queries on both.

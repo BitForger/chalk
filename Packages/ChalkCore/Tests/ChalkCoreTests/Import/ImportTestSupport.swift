@@ -42,6 +42,8 @@ struct TestStore {
         context.insert(PlanReview(planID: UUID()))
         context.insert(RoutineGoal(
             routineID: UUID(), goal: .getStronger, chosenAt: Date(timeIntervalSinceReferenceDate: 5.5)))
+        context.insert(RoutineSetStart(
+            setID: UUID(), reps: 8, weightKilograms: 86.18, chosenAt: Date(timeIntervalSinceReferenceDate: 6.5)))
         try context.save()
     }
 

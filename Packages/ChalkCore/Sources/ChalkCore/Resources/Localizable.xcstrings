@@ -80,6 +80,9 @@
     "Dumbbell" : {
 
     },
+    "Each set has its own weight, so each goes up by itself." : {
+
+    },
     "Exercise Ball" : {
 
     },
@@ -226,6 +229,9 @@
 
     },
     "Skip Rest" : {
+
+    },
+    "Starts with the numbers you set in the routine." : {
 
     },
     "Starts with the weight saved in your routine. Change it if it feels wrong." : {

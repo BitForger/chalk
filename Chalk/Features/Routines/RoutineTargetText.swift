@@ -17,15 +17,23 @@ enum RoutineTargetText {
     }
 
     /// What the next workout starts with: `Next: 140 lb × 8`, or `Next: 135 lb × 12, 11, 9` when the sets differ.
-    static func next(weightKilograms: Double?, reps: [Int], tracking: TrackingStyle, unit: WeightUnit) -> String {
-        let isEven = Set(reps).count <= 1
-        let counts = (isEven ? Array(reps.prefix(1)) : reps).map { $0.formatted() }.joined(separator: ", ")
-        guard let weightKilograms else {
-            return reps == Array(repeating: 1, count: reps.count)
-                ? String(localized: "Next: 1 rep") : String(localized: "Next: \(counts) reps")
+    /// `nil` as long as there is no weight to go on.
+    static func next(for sets: [RoutineDraft.ExerciseSet], tracking: TrackingStyle, unit: WeightUnit) -> String? {
+        let working = sets.filter { $0.kind == .working || $0.kind == .failure }
+        let weights = working.map { set in
+            set.startWeightKilograms.map { tracking == .bodyweightReps ? "+\(unit.string(fromKilograms: $0))" : unit.string(fromKilograms: $0) }
         }
-        let weight = unit.string(fromKilograms: weightKilograms)
-        return String(localized: "Next: \(tracking == .bodyweightReps ? "+\(weight)" : weight) × \(counts)")
+        let reps = working.compactMap(\.startReps)
+        guard tracking == .weightAndReps || tracking == .bodyweightReps, let weight = weights.first, reps.count == working.count
+        else { return nil }
+        guard Set(weights).count == 1 else {
+            let list = zip(weights, reps).map { weight, reps in weight.map { "\($0) × \(reps.formatted())" } ?? reps.formatted() }
+            return String(localized: "Next: \(list.joined(separator: ", "))")
+        }
+        let counts = (Set(reps).count == 1 ? Array(reps.prefix(1)) : reps).map { $0.formatted() }.joined(separator: ", ")
+        if let weight { return String(localized: "Next: \(weight) × \(counts)") }
+        guard tracking == .bodyweightReps else { return nil }
+        return Set(reps) == [1] ? String(localized: "Next: 1 rep") : String(localized: "Next: \(counts) reps")
     }
 
     private static func target(of set: RoutineDraft.ExerciseSet, tracking: TrackingStyle) -> String {

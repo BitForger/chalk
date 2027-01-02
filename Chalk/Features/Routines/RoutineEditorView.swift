@@ -13,6 +13,7 @@ struct RoutineEditorView: View {
 
     @Environment(AppModel.self) private var app
     @Environment(ExerciseLibrary.self) private var library
+    @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     /// State, because a failed save changes the routine and would otherwise change this too.
@@ -32,8 +33,6 @@ struct RoutineEditorView: View {
     /// The goal to show until one is chosen.
     @State private var usualGoal = PlanGoal.generalFitness
     @State private var experience = PlanExperience.beginner
-    /// The goal just picked, for asking about the rep ranges once its menu has closed.
-    @State private var pickedGoal: PlanGoal?
     @State private var error: (any Error)?
     @FocusState private var focus: RoutineField?
 
@@ -77,7 +76,7 @@ struct RoutineEditorView: View {
                         ForEach(PlanGoal.allCases) { Text($0.title).tag($0) }
                     }
                 } footer: {
-                    Text("Sets the rep range of exercises you add. You can change it for each exercise.")
+                    Text("Sets the rep range of every exercise. You can change it for each one. Your sets keep their reps and weight.")
                 }
                 ForEach(draft.exercises) { exercise in
                     if exercise.id == openID {
@@ -87,7 +86,8 @@ struct RoutineEditorView: View {
                         Section {
                             Button { show(exercise.id) } label: {
                                 RoutineExerciseSummary(
-                                    number: nil, exercise: exercise, supersetNumber: draft.supersetNumber(of: exercise))
+                                    number: nil, exercise: exercise, supersetNumber: draft.supersetNumber(of: exercise),
+                                    showsNext: true)
                             }
                             .tint(.primary)
                             .accessibilityHint("Shows its sets")
@@ -106,6 +106,7 @@ struct RoutineEditorView: View {
             .listSectionSpacing(.compact)
             .scrollDismissesKeyboard(.interactively)
             .keyboardDoneBar(isShown: focus != nil) { focus = nil }
+            .selectsTappedNumbers()
             .navigationTitle(routine == nil ? "New Routine" : "Edit Routine")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -127,7 +128,6 @@ struct RoutineEditorView: View {
                 ExercisePicker(picked: pickedIDs, onPicksChange: { pickedIDs = $0 }, onPick: add)
             }
             .sheet(isPresented: $isReordering) { RoutineReorderView(draft: $draft) }
-            .modifier(RepRangeQuestion(goal: $pickedGoal, experience: experience, draft: $draft))
             .errorAlert($error)
         }
         .confirmationHost()
@@ -143,9 +143,17 @@ struct RoutineEditorView: View {
         } set: {
             guard $0 != draft.goal ?? usualGoal else { return }
             draft.goal = $0
-            pickedGoal = $0
+            focus = nil
+            for var exercise in draft.exercises {
+                guard let definition = library.definition(for: exercise.exerciseID),
+                      let reps = $0.reps(for: definition, experience: experience) else { continue }
+                exercise.aim(for: reps)
+                draft.update(exercise)
+            }
         }
     }
+
+    private var reader: ProgressionReader { ProgressionReader(context: context, settings: settings) }
 
     private func open() {
         guard !hasOpened else { return }
@@ -154,6 +162,8 @@ struct RoutineEditorView: View {
             let store = RoutineStore(context: context)
             usualGoal = try store.goal(of: routine)
             experience = try store.experience()
+            try reader.fillIn(&draft, from: routine, definition: library.definition)
+            original = draft
         } catch {
             self.error = error
         }
@@ -192,6 +202,14 @@ struct RoutineEditorView: View {
         for exercise in exercises {
             draft.add(exercise, reps: goal.wrappedValue.reps(for: exercise, experience: experience))
         }
+        do {
+            var filled = draft
+            try reader.fillIn(&filled, from: routine, definition: library.definition)
+            // Only the new ones. The others may hold something typed.
+            filled.exercises.dropFirst(count).forEach { draft.update($0) }
+        } catch {
+            self.error = error
+        }
         openID = draft.exercises.dropFirst(count).first?.id ?? openID
         pickedIDs = []
     }
@@ -207,7 +225,7 @@ struct RoutineEditorView: View {
         // A new routine keeps the goal its rep ranges came from, whatever becomes of the plan that suggested it.
         if routine == nil { draft.goal = goal.wrappedValue }
         do {
-            try RoutineStore(context: context).save(draft, to: routine)
+            try store(draft)
             close()
         } catch {
             // Stays open with the draft, so the user can try again.
@@ -216,11 +234,15 @@ struct RoutineEditorView: View {
         }
     }
 
+    private func store(_ draft: RoutineDraft) throws {
+        try RoutineStore(context: context).save(draft, to: routine, reader: reader, definition: library.definition)
+    }
+
     /// After a failed save the edited values are still in memory and would be saved later, so the old ones go back.
     private func discard() {
-        if hasFailedToSave, let routine {
+        if hasFailedToSave, routine != nil {
             do {
-                try RoutineStore(context: context).save(original, to: routine)
+                try store(original)
             } catch is SaveError {
                 // The user has already been told. The old values are in memory and the next save stores them.
             } catch {
@@ -229,39 +251,6 @@ struct RoutineEditorView: View {
             }
         }
         close()
-    }
-}
-
-/// Asks whether exercises already in the routine should get the rep ranges of a goal that was just picked.
-private struct RepRangeQuestion: ViewModifier {
-    @Binding var goal: PlanGoal?
-    let experience: PlanExperience
-    @Binding var draft: RoutineDraft
-
-    @Environment(ExerciseLibrary.self) private var library
-    @Environment(\.confirm) private var confirm
-
-    func body(content: Content) -> some View {
-        content.onChange(of: goal) { _, picked in
-            guard let picked else { return }
-            goal = nil
-            let changes = draft.exercises.compactMap { exercise -> RoutineDraft.Exercise? in
-                guard let definition = library.definition(for: exercise.exerciseID),
-                      let reps = picked.reps(for: definition, experience: experience), !exercise.aims(for: reps)
-                else { return nil }
-                var exercise = exercise
-                exercise.aim(for: reps)
-                return exercise
-            }
-            guard !changes.isEmpty else { return }
-            confirm(
-                Text("Change the rep ranges too?"),
-                message: Text("The exercises in this routine would get the usual reps for the new goal."),
-                button: "Change Rep Ranges", role: nil, cancel: "Keep Them"
-            ) {
-                changes.forEach { draft.update($0) }
-            }
-        }
     }
 }
 

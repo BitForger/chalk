@@ -188,7 +188,6 @@ import Testing
     @Test func startedWorkoutGetsTheTargets() throws {
         var draft = draft("Mixed", [squat, plank])
         edit(&draft, 0) { exercise in
-            exercise.usesRepRange = true
             // Typed the wrong way round.
             (exercise.sets[0].repsLower, exercise.sets[0].repsUpper) = (12, 8)
             exercise.sets[0].weightKilograms = 80

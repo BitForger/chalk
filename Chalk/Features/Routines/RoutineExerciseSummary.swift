@@ -7,16 +7,18 @@ struct RoutineExerciseSummary: View {
     let number: Int?
     let exercise: RoutineDraft.Exercise
     let supersetNumber: Int?
-    /// What the next workout starts with, where that is known.
-    var next: String?
+    /// Whether to show what the next workout starts with, as filled in by `ProgressionReader`.
+    var showsNext = false
 
     @Environment(ExerciseLibrary.self) private var library
+    @Environment(AppSettings.self) private var settings
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private var lines: [String] {
-        let tracking = library.definition(for: exercise.exerciseID)?.tracking ?? exercise.fallbackTracking
-        return RoutineTargetText.lines(for: exercise.sets, tracking: tracking)
+    private var tracking: TrackingStyle {
+        library.definition(for: exercise.exerciseID)?.tracking ?? exercise.fallbackTracking
     }
+
+    private var lines: [String] { RoutineTargetText.lines(for: exercise.sets, tracking: tracking) }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -40,7 +42,7 @@ struct RoutineExerciseSummary: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
-                if let next {
+                if showsNext, let next = RoutineTargetText.next(for: exercise.sets, tracking: tracking, unit: settings.weightUnit) {
                     Text(next)
                         .font(.subheadline.weight(.semibold))
                         .monospacedDigit()

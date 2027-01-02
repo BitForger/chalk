@@ -1,12 +1,11 @@
 import SwiftUI
 
-/// A question to answer before something is deleted, ended or changed in many places.
+/// A question to answer before something is deleted or ended.
 struct Confirmation {
     let title: Text
     var message: Text?
     let button: LocalizedStringKey
     var role: ButtonRole? = .destructive
-    var cancel: LocalizedStringKey = "Cancel"
     let action: () -> Void
 }
 
@@ -15,9 +14,9 @@ struct ConfirmAction {
 
     func callAsFunction(
         _ title: Text, message: Text? = nil, button: LocalizedStringKey, role: ButtonRole? = .destructive,
-        cancel: LocalizedStringKey = "Cancel", action: @escaping () -> Void
+        action: @escaping () -> Void
     ) {
-        ask(Confirmation(title: title, message: message, button: button, role: role, cancel: cancel, action: action))
+        ask(Confirmation(title: title, message: message, button: button, role: role, action: action))
     }
 }
 
@@ -46,7 +45,7 @@ private struct ConfirmationHost: ViewModifier {
                 isPresented: Binding(get: { question != nil }, set: { if !$0 { question = nil } }), presenting: question
             ) { question in
                 Button(question.button, role: question.role, action: question.action)
-                Button(question.cancel, role: .cancel) {}
+                Button("Cancel", role: .cancel) {}
             } message: { question in
                 question.message
             }

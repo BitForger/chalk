@@ -256,7 +256,6 @@ public struct PlanRefresher: Sendable {
             }
             return set
         }
-        new.usesRepRange = old.usesRepRange || new.sets.contains { $0.repsLower != $0.repsUpper }
         day.update(new)
         // Next to the old one before that goes, so a superset is never seen as broken up.
         var order = day.exercises.map(\.id).filter { $0 != new.id }
