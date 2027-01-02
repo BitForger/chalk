@@ -143,6 +143,9 @@
     "Lats" : {
 
     },
+    "Legs" : {
+
+    },
     "Legs A" : {
 
     },
@@ -191,10 +194,16 @@
     "Plate-Loaded Machine" : {
 
     },
+    "Pull" : {
+
+    },
     "Pull A" : {
 
     },
     "Pull B" : {
+
+    },
+    "Push" : {
 
     },
     "Push A" : {

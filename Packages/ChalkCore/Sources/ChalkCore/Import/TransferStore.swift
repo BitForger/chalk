@@ -31,6 +31,8 @@ public struct ImportPlan: Sendable {
     public internal(set) var exercises: [ImportedExercise] = []
     /// Suggested choices by `ImportedExercise.id`.
     public internal(set) var choices: [String: ExerciseChoice] = [:]
+    /// Found in the new workouts when the file has no routines. To import one, add it to `ImportedHistory.routines`.
+    public internal(set) var suggestedRoutines: [SuggestedRoutine] = []
 
     public var isEmpty: Bool {
         newWorkouts.isEmpty && newRoutines.isEmpty && !choices.values.contains(.new)
@@ -230,6 +232,11 @@ public actor TransferStore {
             plan.exercises.append(exercise)
             plan.choices[exercise.id] = match.map(ExerciseChoice.existing) ?? .new
         }
+        // A later export of the same history would bring the same suggestions again.
+        if history.routines.isEmpty, plan.knownWorkouts == 0 {
+            let matches = plan.choices.compactMapValues { if case .existing(let exercise) = $0 { exercise } else { nil } }
+            plan.suggestedRoutines = RoutineFinder(workouts: plan.newWorkouts, matches: matches).find()
+        }
         return plan
     }
 
@@ -316,9 +323,12 @@ public actor TransferStore {
                     exerciseID: target?.id ?? entry.exerciseKey, exerciseName: target?.name ?? entry.exerciseKey, sortIndex: index)
                 exercise.notes = entry.notes
                 exercise.sets = entry.sets.enumerated().map { index, values in
-                    RoutineSet(
+                    let set = RoutineSet(
                         sortIndex: index, kind: values.kind, weightKilograms: Self.weight(values.weightKilograms, for: target),
                         targetRepsLower: values.targetRepsLower, targetRepsUpper: values.targetRepsUpper)
+                    set.durationSeconds = values.durationSeconds
+                    set.distanceMeters = values.distanceMeters
+                    return set
                 }
                 return exercise
             }
