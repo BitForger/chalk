@@ -9,9 +9,10 @@ struct ImportPreview: View {
     let isReading: Bool
     @Binding var weightUnit: WeightUnit?
     @Binding var distanceUnit: DistanceUnit?
-    let onImport: ([String: ExerciseChoice]) -> Void
+    let onImport: ([String: ExerciseChoice], [ImportedRoutine]) -> Void
 
     @State private var corrections: [String: ExerciseChoice] = [:]
+    @State private var declined: Set<SuggestedRoutine.ID> = []
 
     var body: some View {
         Form {
@@ -31,6 +32,7 @@ struct ImportPreview: View {
                 }
             } else {
                 units
+                suggestions
                 exercises("New Custom Exercises", created, footer: "Chalk has no sure match for these, so it will create them. Tap one to use an existing exercise instead.")
                 exercises("Matched Exercises", matched, footer: "Tap one to change the match.")
             }
@@ -41,7 +43,9 @@ struct ImportPreview: View {
         }
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Import") { onImport(corrections) }
+                Button("Import") {
+                    onImport(corrections, plan.suggestedRoutines.filter { !declined.contains($0.id) }.map(\.routine))
+                }
                     .disabled(plan.isEmpty || isMissingUnit || isReading)
             }
         }
@@ -77,6 +81,42 @@ struct ImportPreview: View {
                 Text("This file doesn’t say which units it uses. Choose the ones you had set in \(history.source.name).")
             }
         }
+    }
+
+    // MARK: Routines
+
+    @ViewBuilder private var suggestions: some View {
+        if !plan.suggestedRoutines.isEmpty {
+            Section {
+                ForEach(plan.suggestedRoutines) { suggestion in
+                    Toggle(isOn: Binding {
+                        !declined.contains(suggestion.id)
+                    } set: { isOn in
+                        if isOn { declined.remove(suggestion.id) } else { declined.insert(suggestion.id) }
+                    }) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(suggestion.routine.name).font(.headline)
+                            Text(suggestion.routine.entries.map { name(of: $0.exerciseKey) }.formatted(.list(type: .and, width: .narrow)))
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                            Text("From ^[\(suggestion.workoutCount) recent workout](inflect: true)")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            } header: {
+                Text("Suggested Routines")
+            } footer: {
+                Text("Made from your latest workouts, so you can pick up where you left off. You can change them at any time.")
+            }
+        }
+    }
+
+    private func name(of key: String) -> String {
+        guard let exercise = plan.exercises.first(where: { $0.id == key }) else { return key }
+        if case .existing(let definition) = choice(for: exercise) { return definition.name }
+        return exercise.name
     }
 
     // MARK: Exercises

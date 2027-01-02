@@ -647,6 +647,9 @@
     "Chalk Can’t Save to Health" : {
 
     },
+    "Chalk could not find routines in your workouts. Do you want to make some from the ones you liked?" : {
+
+    },
     "Chalk Couldn’t Open Your Workouts" : {
 
     },
@@ -729,6 +732,9 @@
 
     },
     "Choose a longer range to see earlier sessions." : {
+
+    },
+    "Choose a Workout" : {
 
     },
     "Choose a workout to see its sets." : {
@@ -1088,6 +1094,9 @@
         }
       }
     },
+    "From ^[%lld recent workout](inflect: true)" : {
+
+    },
     "Front" : {
 
     },
@@ -1194,6 +1203,9 @@
 
     },
     "Import from %@" : {
+
+    },
+    "Imported Workouts" : {
 
     },
     "Imported workouts are not added to Apple Health." : {
@@ -1317,6 +1329,9 @@
     "Later Month" : {
 
     },
+    "Later you can do this with any workout in History: open it and choose Save as Routine." : {
+
+    },
     "lats" : {
 
     },
@@ -1365,10 +1380,19 @@
     "Machines & Cables" : {
 
     },
+    "Made from your latest workouts, so you can pick up where you left off. You can change them at any time." : {
+
+    },
     "Make New Plan" : {
 
     },
+    "Make Routines" : {
+
+    },
     "Make your own workout and start it with one tap" : {
+
+    },
+    "Makes a routine from it" : {
 
     },
     "Makes Chalk match this file exactly. A copy of your current data is saved first, so you can go back." : {
@@ -1607,6 +1631,9 @@
 
     },
     "Not in Health yet: %lld. This includes imported workouts." : {
+
+    },
+    "Not Now" : {
 
     },
     "Not Quite" : {
@@ -2265,6 +2292,9 @@
     "Stop Sharing Your Workouts?" : {
 
     },
+    "Suggested Routines" : {
+
+    },
     "Suggested: %@" : {
 
     },
@@ -2783,6 +2813,9 @@
 
     },
     "You share your workouts from another device." : {
+
+    },
+    "Your Routines" : {
 
     },
     "You’re signed in to another iCloud account now, so sharing is off here. Partners can still see the workouts in your earlier account. To end that, sign in to it again and choose Stop Sharing." : {

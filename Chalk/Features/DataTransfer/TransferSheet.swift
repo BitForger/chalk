@@ -86,8 +86,9 @@ struct TransferSheet: View {
         /// With the units the file was read with.
         case history(ImportedHistory, ImportPlan, Units)
         case working
-        /// `replaced` when all earlier data was swapped for the file's.
-        case done(RestoreResult, replaced: Bool)
+        /// `replaced` when all earlier data was swapped for the file's. `lacksRoutines` when workouts were imported
+        /// that Chalk could not make routines from.
+        case done(RestoreResult, replaced: Bool, lacksRoutines: Bool)
         case failed(any Error)
     }
 
@@ -134,8 +135,16 @@ struct TransferSheet: View {
         case .history(let history, let plan, let readUnits):
             ImportPreview(
                 history: history, plan: plan, isReading: readUnits != units, weightUnit: $weightUnit, distanceUnit: $distanceUnit
-            ) { choices in
-                Task { await run(returningTo: phase) { try await $0.add(history, choices: choices) } }
+            ) { choices, routines in
+                var history = history
+                history.routines += routines
+                let lacksRoutines = !plan.newWorkouts.isEmpty && plan.knownWorkouts == 0
+                    && plan.suggestedRoutines.isEmpty && history.routines.isEmpty
+                Task {
+                    await run(returningTo: phase, lacksRoutines: lacksRoutines) { [history] in
+                        try await $0.add(history, choices: choices)
+                    }
+                }
             }
         case .working:
             VStack(spacing: 12) {
@@ -148,8 +157,8 @@ struct TransferSheet: View {
             }
             .padding()
             .accessibilityElement(children: .combine)
-        case .done(let result, let replaced):
-            TransferDoneView(result: result, replaced: replaced) { dismiss() }
+        case .done(let result, let replaced, let lacksRoutines):
+            TransferDoneView(result: result, replaced: replaced, lacksRoutines: lacksRoutines) { dismiss() }
         case .failed(let error):
             ContentUnavailableView(
                 "Can’t Open This File", systemImage: "doc.badge.ellipsis", description: Text(error.localizedDescription))
@@ -200,7 +209,8 @@ struct TransferSheet: View {
     }
 
     private func run(
-        returningTo preview: Phase, replaces: Bool = false, _ action: @escaping (TransferStore) async throws -> RestoreResult
+        returningTo preview: Phase, replaces: Bool = false, lacksRoutines: Bool = false,
+        _ action: @escaping (TransferStore) async throws -> RestoreResult
     ) async {
         phase = .working
         if replaces {
@@ -221,7 +231,7 @@ struct TransferSheet: View {
             if replaces { try await Task.sleep(for: .milliseconds(300)) }
             let result = try await action(
                 TransferStore(container: model.container, plateSettings: model.plates.record))
-            phase = .done(result, replaced: replaces)
+            phase = .done(result, replaced: replaces, lacksRoutines: lacksRoutines)
             restoredWorkoutID = result.activeWorkoutID
         } catch {
             // Nothing was changed, so the user can try again.
@@ -242,6 +252,7 @@ struct TransferSheet: View {
 private struct TransferDoneView: View {
     let result: RestoreResult
     let replaced: Bool
+    let lacksRoutines: Bool
     let onDone: () -> Void
 
     var body: some View {
@@ -255,13 +266,25 @@ private struct TransferDoneView: View {
             } else if added.isEmpty {
                 Text("Everything in this file was already in Chalk.")
             } else {
-                Text("Added \(added.formatted(.list(type: .and))).")
-                if result.knownWorkouts > 0 {
-                    Text("Already in Chalk and unchanged: \(Self.count("^[\(result.knownWorkouts) workout](inflect: true)")).")
+                // A stack, because iOS 27 puts no space between the texts of a description.
+                VStack(spacing: 12) {
+                    Text("Added \(added.formatted(.list(type: .and))).")
+                    if result.knownWorkouts > 0 {
+                        Text("Already in Chalk and unchanged: \(Self.count("^[\(result.knownWorkouts) workout](inflect: true)")).")
+                    }
+                    if lacksRoutines {
+                        Text("Chalk could not find routines in your workouts. Do you want to make some from the ones you liked?")
+                    }
                 }
             }
         } actions: {
-            Button("Done", action: onDone).buttonStyle(.borderedProminent)
+            if lacksRoutines {
+                NavigationLink("Make Routines") { RoutinesFromWorkoutsView(onDone: onDone) }
+                    .buttonStyle(.borderedProminent)
+                Button("Not Now", action: onDone)
+            } else {
+                Button("Done", action: onDone).buttonStyle(.borderedProminent)
+            }
         }
     }
 

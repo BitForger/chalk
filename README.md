@@ -20,7 +20,7 @@ Chalk is a workout tracker for iPhone, iPad and Apple Watch. It is quick to log 
 - **Look up** 983 exercises, or add your own.
 - **Sync your devices.** Keep your iPhone and iPad the same through your own iCloud. This is off until you turn it on.
 - **Train with a partner.** Invite someone through iCloud to follow your finished workouts. This is off until you turn it on.
-- **Bring your history** from Strong, Hevy or Fitbod as a CSV file, and export it whenever you want.
+- **Bring your history** from Strong, Hevy or Fitbod as a CSV file. Chalk suggests routines from the workouts in it. Export your history whenever you want.
 
 There are no ads, analytics or tracking. Your workouts are stored on your device. The [privacy policy](PRIVACY.md) has the details, including the optional use of Apple Health and what a training partner can see.
 
