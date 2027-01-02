@@ -1094,7 +1094,7 @@
         }
       }
     },
-    "From ^[%lld similar workout](inflect: true)" : {
+    "From ^[%lld recent workout](inflect: true)" : {
 
     },
     "Front" : {
@@ -1380,7 +1380,7 @@
     "Machines & Cables" : {
 
     },
-    "Made from the exercises you did most often in your recent workouts. You can change them at any time." : {
+    "Made from your latest workouts, so you can pick up where you left off. You can change them at any time." : {
 
     },
     "Make New Plan" : {

@@ -8,11 +8,11 @@ import Testing
 
     init() throws { store = try TestStore() }
 
-    /// A Fitbod file with one workout a day. Each exercise gets a warm-up and three sets of 8, 10 and 12 reps.
-    private func fitbod(_ workouts: [[String]], firstDay: Int = 0) throws -> ImportedHistory {
+    /// A Fitbod file with one workout a day, or on the given days. Each exercise gets a warm-up and three sets of 8, 10 and 12 reps.
+    private func fitbod(_ workouts: [[String]], days: [Int]? = nil) throws -> ImportedHistory {
         var rows = ["Date,Exercise,Reps,Weight(kg),Duration(s),Distance(m),Incline,Resistance,isWarmup,Note,multiplier"]
         for (index, exercises) in workouts.enumerated() {
-            let day = Date(timeIntervalSince1970: 1_750_000_000 + Double(firstDay + index) * 86_400)
+            let day = Date(timeIntervalSince1970: 1_750_000_000 + Double(days?[index] ?? index) * 86_400)
             let date = day.formatted(.iso8601.dateSeparator(.dash).dateTimeSeparator(.space).timeSeparator(.colon)).dropLast()
             for exercise in exercises {
                 if exercise == "Plank" {
@@ -26,8 +26,8 @@ import Testing
         return try history(rows.joined(separator: "\n"))
     }
 
-    private func suggestions(_ workouts: [[String]]) async throws -> [SuggestedRoutine] {
-        try await store.transfer.plan(fitbod(workouts)).suggestedRoutines
+    private func suggestions(_ workouts: [[String]], days: [Int]? = nil) async throws -> [SuggestedRoutine] {
+        try await store.transfer.plan(fitbod(workouts, days: days)).suggestedRoutines
     }
 
     /// No two workouts are the same, as in a real export.
@@ -84,14 +84,43 @@ import Testing
         #expect(try await suggestions(many).map(\.routine.name) == ["Push"])
     }
 
-    @Test func twoWorkoutsAreNotAPattern() async throws {
-        #expect(try await suggestions(Array(repeating: pushPullLegs[0], count: 2)).isEmpty)
-        #expect(try await suggestions(Array(repeating: pushPullLegs[0], count: 3)).count == 1)
+    @Test func oneWorkoutIsNotAPattern() async throws {
+        #expect(try await suggestions([pushPullLegs[0]]).isEmpty)
+        #expect(try await suggestions(Array(repeating: pushPullLegs[0], count: 2)).count == 1)
     }
 
-    @Test func oldHabitsDoNotCount() async throws {
-        let old = Array(repeating: pushPullLegs[2], count: 30), new = Array(repeating: pushPullLegs[0], count: 40)
-        #expect(try await suggestions(old + new).map(\.routine.name) == ["Push"])
+    @Test func aNewProgramReplacesTheOldOne() async throws {
+        // Three times a week for ten weeks, and something else in the last two.
+        let days = (0..<30).map { $0 / 3 * 7 + $0 % 3 * 2 }
+        let old = (0..<24).map { pushPullLegs[$0 % 3] }
+        let new = [["Deadlift", "Push Up", "Dumbbell Row"], ["Front Squat", "Landmine Press", "Chin Up"]]
+        let found = try await suggestions(old + (0..<6).map { new[$0 % 2] }, days: days)
+        #expect(Set(found.map { Set($0.routine.entries.map(\.exerciseKey)) }) == Set(new.map { Set($0) }))
+        #expect(found.map(\.workoutCount) == [3, 3])
+    }
+
+    @Test func aChangedDayHasWhatIsDoneNow() async throws {
+        let days = (0..<20).map { $0 * 3 }
+        let old = ["Barbell Bench Press", "Dip", "Machine Fly", "Skullcrusher"]
+        let new = ["Barbell Bench Press", "Dip", "Cable Lateral Raise", "Push Up"]
+        let found = try await suggestions(Array(repeating: old, count: 15) + Array(repeating: new, count: 5), days: days)
+        #expect(found.map { $0.routine.entries.map(\.exerciseKey) } == [new])
+        // Three of them are from before the change.
+        #expect(found.first?.workoutCount == 8)
+    }
+
+    @Test func aDayDoneOnceLatelyIsTakenAsItWas() async throws {
+        // Legs are known from earlier. The last time is the only one among the recent workouts.
+        let legs = ["Back Squat", "Leg Extension", "Calf Press"]
+        let workouts = Array(repeating: pushPullLegs[2], count: 4) + Array(repeating: pushPullLegs[0], count: 5) + [legs]
+        let found = try await suggestions(workouts, days: [0, 4, 8, 12, 40, 44, 48, 52, 56, 58])
+        #expect(found.map(\.routine.name) == ["Push", "Legs"])
+        #expect(found.last?.routine.entries.map(\.exerciseKey) == legs && found.last?.workoutCount == 1)
+    }
+
+    @Test func aBreakBeforeTheLastWorkoutHidesNothing() async throws {
+        let found = try await suggestions(pushPullLegs, days: Array(0..<9) + [200])
+        #expect(Set(found.map(\.routine.name)) == ["Push", "Pull", "Legs"])
     }
 
     @Test func aMixedDayIsFullBody() async throws {

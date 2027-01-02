@@ -99,7 +99,7 @@ struct ImportPreview: View {
                             Text(suggestion.routine.entries.map { name(of: $0.exerciseKey) }.formatted(.list(type: .and, width: .narrow)))
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
-                            Text("From ^[\(suggestion.workoutCount) similar workout](inflect: true)")
+                            Text("From ^[\(suggestion.workoutCount) recent workout](inflect: true)")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -108,7 +108,7 @@ struct ImportPreview: View {
             } header: {
                 Text("Suggested Routines")
             } footer: {
-                Text("Made from the exercises you did most often in your recent workouts. You can change them at any time.")
+                Text("Made from your latest workouts, so you can pick up where you left off. You can change them at any time.")
             }
         }
     }
