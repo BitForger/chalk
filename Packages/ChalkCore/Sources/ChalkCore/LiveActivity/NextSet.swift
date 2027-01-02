@@ -16,7 +16,7 @@ public struct NextSet: Codable, Hashable, Sendable {
     }
 }
 
-extension ChalkSchemaV1.Workout {
+extension Workout {
     /// The first unfinished set, starting from the exercise done last.
     /// Supersets alternate: the member with the fewest finished sets comes next. `nil` when every set is done.
     public var nextUnfinishedSet: WorkoutSet? {
@@ -66,7 +66,7 @@ extension ChalkSchemaV1.Workout {
     }
 }
 
-extension ChalkSchemaV1.WorkoutSet {
+extension WorkoutSet {
     /// Whatever is filled in, joined: `60 kg × 5`, `20 kg × 5–8`, `1:30`.
     func summary(
         unit: WeightUnit, suggested: (weightKilograms: Double?, reps: Int?) = (nil, nil)

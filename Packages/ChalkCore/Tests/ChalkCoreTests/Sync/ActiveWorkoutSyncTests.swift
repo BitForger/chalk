@@ -241,7 +241,6 @@ import Testing
         try store.remove(exercise)
         try store.setSteady(true, for: exercise)
         try store.replaceExercise(exercise, with: ExerciseCatalog.bundled["Pullups"]!)
-        #expect(try ModelContext(container).all(SteadinessAnswer.self).isEmpty)
         #expect(try ModelContext(container).all(WorkoutExercise.self).isEmpty)
     }
 

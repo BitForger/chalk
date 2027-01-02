@@ -27,7 +27,7 @@ public struct RoutineStore {
     public func goal(of routine: Routine?) throws -> PlanGoal {
         let plans = PlanStore(context: context)
         if let routine, !routine.wasDeleted {
-            if let chosen = try context.goals(of: [routine.id]).last?.goal { return chosen }
+            if let chosen = routine.goal { return chosen }
             if let planned = try plans.plan(containing: routine.id)?.request?.goal { return planned }
         }
         return try plans.current()?.request?.goal ?? .generalFitness
@@ -52,12 +52,10 @@ public struct RoutineStore {
         _ draft: RoutineDraft, to routine: Routine? = nil, reader: ProgressionReader? = nil, at date: Date = .now,
         definition: (String) -> ExerciseDefinition? = { _ in nil }
     ) throws -> Routine {
-        // Read first, so that a failing fetch leaves everything untouched.
         if let routine, routine.modelContext != nil, try context.refetch(routine) {
-            let goals = try context.goals(of: [routine.id])
-            let starts = try starts(of: [routine])
+            // Read first, so that a failing fetch leaves everything untouched.
             let changes = try reader.map { try startChanges(draft, routine, $0, at: date, definition) } ?? .init()
-            write(draft, to: routine, goals: goals, starts: starts, changes: changes)
+            write(draft, to: routine, changes: changes)
             try commit()
             return routine
         }
@@ -70,7 +68,7 @@ public struct RoutineStore {
     /// What has to happen to stored start numbers, by the ID of the draft's set.
     struct StartChanges {
         var outdated: Set<UUID> = []
-        var new: [UUID: (numbers: ProgressionReader.SetNumbers, chosenAt: Date)] = [:]
+        var new: [UUID: SetStart] = [:]
     }
 
     /// Start numbers are only stored for an exercise whose numbers would otherwise be different, because the user
@@ -89,7 +87,7 @@ public struct RoutineStore {
         for exercise in draft.exercises {
             guard let definition = definition(exercise.exerciseID), ProgressionReader.countsReps(definition),
                   exercise.sets.contains(where: { $0.startReps != nil || $0.startWeightKilograms != nil }) else { continue }
-            func isAsShown(typed: [UUID: RoutineSetStart]) throws -> Bool {
+            func isAsShown(typed: [UUID: SetStart]) throws -> Bool {
                 let numbers = try reader.numbers(for: exercise, in: draft, definition: definition, typed: typed, now: date)
                 return !zip(exercise.sets, numbers).contains(where: differ)
             }
@@ -100,15 +98,12 @@ public struct RoutineStore {
             } else if try !hasTyped || !isAsShown(typed: typed) {
                 changes.outdated.formUnion(ids)
                 for set in exercise.sets {
-                    changes.new[set.id] = (.init(weightKilograms: set.startWeightKilograms, reps: set.startReps), date)
+                    changes.new[set.id] = SetStart(
+                        reps: set.startReps, weightKilograms: set.startWeightKilograms, chosenAt: date)
                 }
             }
         }
         return changes
-    }
-
-    func starts(of routines: [Routine]) throws -> [RoutineSetStart] {
-        try context.starts(ofSets: routines.flatMap(\.orderedExercises).flatMap(\.orderedSets).map(\.id))
     }
 
     /// Adds a copy directly below the original.
@@ -117,11 +112,8 @@ public struct RoutineStore {
         // Deleted on another device: there is nothing left to copy.
         guard try context.refetch(routine) else { return routine }
         var draft = RoutineDraft(routine)
-        var changes = StartChanges()
-        for (id, start) in try context.pendingStarts(of: routine) {
-            changes.new[id] = (.init(weightKilograms: start.weightKilograms, reps: start.reps), start.chosenAt)
-        }
-        draft.goal = try context.goals(of: [routine.id]).last?.goal
+        let changes = StartChanges(new: try context.pendingStarts(of: routine))
+        draft.goal = routine.goal
         draft.name = String(localized: "\(routine.name) Copy", bundle: .module)
         var order = try all()
         let copy = insert(draft, at: try nextSortIndex(), changes: changes)
@@ -143,18 +135,12 @@ public struct RoutineStore {
     /// Deletes the routine for good. Workouts started from it are kept. Ask the user first.
     public func delete(_ routine: Routine) throws {
         guard try context.refetch(routine) else { return }
-        try remove([routine])
+        remove([routine])
         try commit()
     }
 
-    /// Deletes routines with their goals and start numbers, without saving, for stores that save it together with
-    /// other things.
-    func remove(_ routines: [Routine]) throws {
-        let starts = try starts(of: routines)
-        try context.goals(of: routines.map(\.id)).forEach(context.delete)
-        starts.forEach(context.delete)
-        routines.forEach(context.delete)
-    }
+    /// Deletes routines without saving, for stores that save it together with other things.
+    func remove(_ routines: [Routine]) { routines.forEach(context.delete) }
 
     /// Stores the order of the given list, which should hold every routine.
     public func reorder(_ routines: [Routine]) throws {
@@ -181,22 +167,13 @@ public struct RoutineStore {
         for (index, routine) in routines.enumerated() where routine.sortIndex != index { routine.sortIndex = index }
     }
 
-    /// Updates exercises and sets that already exist, adds new ones and deletes the rest.
-    /// - Parameters:
-    ///   - goals: The ones stored for the routine. The draft's replaces them, unless it has none.
-    ///   - starts: The ones stored for the routine's sets.
-    func write(
-        _ draft: RoutineDraft, to routine: Routine, goals: [RoutineGoal] = [], starts: [RoutineSetStart] = [],
-        changes: StartChanges = .init()
-    ) {
-        if let goal = draft.goal, goal != goals.last?.goal {
-            goals.forEach(context.delete)
-            context.insert(RoutineGoal(routineID: routine.id, goal: goal))
-        }
+    /// Updates exercises and sets that already exist, adds new ones and deletes the rest. A draft without a goal leaves
+    /// the routine's as it is.
+    func write(_ draft: RoutineDraft, to routine: Routine, changes: StartChanges = .init()) {
+        if let goal = draft.goal, goal != routine.goal { routine.goal = goal }
         routine.name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
         routine.notes = draft.notes.trimmingCharacters(in: .whitespacesAndNewlines)
 
-        var ids: Set<UUID> = []
         var unused = routine.orderedExercises
         for (index, source) in draft.exercises.enumerated() {
             let exercise: RoutineExercise
@@ -210,15 +187,12 @@ public struct RoutineStore {
             exercise.supersetID = source.supersetID
             exercise.notes = source.notes.trimmingCharacters(in: .whitespacesAndNewlines)
             for (source, set) in zip(source.sets, write(source.sets, to: exercise)) {
-                ids.insert(set.id)
-                guard let new = changes.new[source.id] else { continue }
-                context.insert(RoutineSetStart(
-                    setID: set.id, reps: new.numbers.reps, weightKilograms: new.numbers.weightKilograms,
-                    chosenAt: new.chosenAt))
+                if let new = changes.new[source.id] {
+                    set.start = new
+                } else if changes.outdated.contains(source.id) {
+                    set.start = nil
+                }
             }
-        }
-        for start in starts where changes.outdated.contains(start.setID) || !ids.contains(start.setID) {
-            context.delete(start)
         }
         routine.exercises?.removeAll { exercise in unused.contains { $0 === exercise } }
         unused.forEach(context.delete)
@@ -264,7 +238,7 @@ public struct RoutineStore {
         do {
             try commit()
         } catch {
-            try remove([routine])
+            remove([routine])
             throw error
         }
     }

@@ -87,7 +87,11 @@ import Testing
         return text(numbers)
     }
 
-    private func stored() throws -> [RoutineSetStart] { try context.fetch(FetchDescriptor<RoutineSetStart>()) }
+    /// The stored numbers by the ID of the set.
+    private func stored() throws -> [UUID: SetStart] {
+        let sets = try ModelContext(container).fetch(FetchDescriptor<RoutineSet>())
+        return Dictionary(uniqueKeysWithValues: sets.compactMap { set in set.start.map { (set.id, $0) } })
+    }
 
     @Test(arguments: [(3, 6), (5, 8), (6, 10), (8, 8), (10, 15), (12, 20)])
     func aNewRangeLeavesTheSetsAlone(lower: Int, upper: Int) throws {
@@ -141,9 +145,9 @@ import Testing
         let routine = try edit(nil, on: day(0)) { type([(190, 8), (190, 8), (190, 8)], in: &$0) }
         try perform(routine, on: day(1))
         try edit(routine, on: day(2)) { type([(200, 6), (200, 6), (200, 6)], in: &$0) }
-        let ids = Set(try stored().map(\.persistentModelID))
+        let before = try stored()
         try edit(routine, on: day(3)) { $0.notes = "Slow" }
-        #expect(Set(try stored().map(\.persistentModelID)) == ids)
+        #expect(try stored() == before)
         try edit(routine, on: day(3)) { type([(190, 9), (190, 9), (190, 9)], in: &$0) }
         #expect(try stored().isEmpty)
     }

@@ -14,8 +14,8 @@ import Testing
 
     /// CloudKit refuses a store that breaks one of these, and the app would then open it without sync.
     @Test func everyModelCanSync() throws {
-        let entities = Schema(versionedSchema: ChalkSchemaV4.self).entities
-        #expect(entities.count == ChalkSchemaV4.models.count)
+        let entities = Schema(versionedSchema: CurrentSchema.self).entities
+        #expect(entities.count == CurrentSchema.models.count)
         for entity in entities {
             #expect(entity.uniquenessConstraints.isEmpty, "\(entity.name) has a unique constraint")
             for attribute in entity.attributes {

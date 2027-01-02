@@ -11,16 +11,20 @@ extension Date {
 }
 
 extension ChalkStore {
-    /// Makes a store ready to sync for the first time: keeps a safety copy of what it holds, then stamps its dates.
-    /// - Parameter plateSettings: They are not in the store, and go into the copy.
+    /// Makes a store ready to sync for the first time, or for the first time with a new version of the store: keeps a
+    /// safety copy of what it holds, then stamps its dates. Sync may start over after a new version, and delete what it
+    /// did not upload yet.
+    /// - Parameters:
+    ///   - stampsDates: Only the first time. Later it would change what other devices have.
+    ///   - plateSettings: They are not in the store, and go into the copy.
     public static func prepareForSync(
-        _ container: ModelContainer, safetyCopies: SafetyCopies = SafetyCopies(),
+        _ container: ModelContainer, stampsDates: Bool = true, safetyCopies: SafetyCopies = SafetyCopies(),
         plateSettings: ChalkBackup.PlateRecord? = nil
     ) throws {
         var backup = try ChalkBackup(context: ModelContext(container), createdAt: .now)
         backup.plateSettings = plateSettings
         if !backup.isEmpty { try safetyCopies.save(backup) }
-        try stampDates(in: container)
+        if stampsDates { try stampDates(in: container) }
     }
 
     /// Gives every date that tells copies of one item apart a random millisecond within its second, and saves once.

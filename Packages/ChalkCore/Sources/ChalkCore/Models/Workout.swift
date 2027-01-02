@@ -12,7 +12,7 @@ public enum SetKind: String, Codable, Sendable, CaseIterable, Identifiable {
     public var id: Self { self }
 }
 
-extension ChalkSchemaV1 {
+extension ChalkSchemaV5 {
     @Model
     public final class Workout {
         public var id: UUID = UUID()
@@ -27,6 +27,17 @@ extension ChalkSchemaV1 {
         public var importID: String?
         public var healthKitID: UUID?
         public var healthRecorderRaw: String = HealthRecorder.phone.rawValue
+
+        /// The user chose to take it easier. Never add why. A lighter day can be suggested from the menstrual cycle,
+        /// which may not be stored anywhere.
+        public var isLighter: Bool = false
+        /// The time limit chosen, if any.
+        public var timeLimitMinutes: Int?
+        /// Whether the time limit took sets out. Kept, because `removedData` is not, and a short day must not count as
+        /// sets left unfinished.
+        public var wasShortened: Bool = false
+        /// JSON of what `isLighter` and the time limit took out, to put it back. `nil` once the workout is finished.
+        public var removedData: Data?
 
         @Relationship(deleteRule: .cascade, inverse: \WorkoutExercise.workout)
         public var exercises: [WorkoutExercise]? = []
@@ -49,6 +60,8 @@ extension ChalkSchemaV1 {
         /// Neighbouring exercises with the same value form a superset.
         public var supersetID: UUID?
         public var notes: String = ""
+        /// The answer to "Did that feel steady?" after reaching the top of a rep range. `nil` until it is given.
+        public var isSteady: Bool?
         public var workout: Workout?
 
         @Relationship(deleteRule: .cascade, inverse: \WorkoutSet.exercise)
@@ -96,7 +109,7 @@ extension ChalkSchemaV1 {
     }
 }
 
-extension ChalkSchemaV1.Workout {
+extension Workout {
     public var isActive: Bool { endedAt == nil }
 
     public var orderedExercises: [WorkoutExercise] {
@@ -123,7 +136,7 @@ extension ChalkSchemaV1.Workout {
     }
 }
 
-extension ChalkSchemaV1.WorkoutExercise {
+extension WorkoutExercise {
     public var orderedSets: [WorkoutSet] {
         wasDeleted ? [] : stored(sets).sorted { $0.sortIndex < $1.sortIndex }
     }
@@ -134,7 +147,7 @@ extension ChalkSchemaV1.WorkoutExercise {
     }
 }
 
-extension ChalkSchemaV1.WorkoutSet {
+extension WorkoutSet {
     public var isCompleted: Bool { completedAt != nil }
 
     public var kind: SetKind {

@@ -8,12 +8,11 @@ import Foundation
 /// - Weights are kilograms, distances meters, durations seconds.
 /// - The arrays `workouts`, `routines`, `customExercises` and `exercisePreferences` use the property names
 ///   of the stored models. A missing key means the value is not set.
-/// - Version 2 added the arrays `plans`, `avoidedExercises` and `steadinessAnswers`, named the same way.
-///   Version 1 files have none of them and still open. `requestData` is Base64.
-/// - Version 3 added the arrays `workoutAdjustments` and `planReviews`. `removedData` is Base64.
+/// - Version 2 added the array `plans`. `requestData` is Base64.
 /// - Version 4 added the object `plateSettings`: the bars, starting weights and plates the user chose. Each is
 ///   grouped by `kilograms` and `pounds`, in that unit, because a 45 lb bar is not a converted 20 kg one.
-/// - Version 5 added the arrays `routineGoals` and `routineSetStarts`.
+/// - Version 5 put on the items themselves what versions 2 to 4 had in arrays of its own, such as
+///   `steadinessAnswers`. Files of every version still open (see `EarlierRecords`). `removedData` is Base64.
 /// - A workout without `endedAt` was still in progress.
 ///
 /// When the stored models gain a field, add it here as an optional so older files still open.
@@ -31,12 +30,6 @@ public struct ChalkBackup: Codable, Equatable, Sendable {
     public var customExercises: [CustomExerciseRecord]
     public var exercisePreferences: [PreferenceRecord]
     public var plans: [PlanRecord] = []
-    public var avoidedExercises: [AvoidedRecord] = []
-    public var steadinessAnswers: [SteadinessRecord] = []
-    public var workoutAdjustments: [AdjustmentRecord] = []
-    public var planReviews: [ReviewRecord] = []
-    public var routineGoals: [GoalRecord] = []
-    public var routineSetStarts: [SetStartRecord] = []
     /// Missing in files made before version 4, which say nothing about them.
     public var plateSettings: PlateRecord?
 
@@ -50,6 +43,10 @@ public struct ChalkBackup: Codable, Equatable, Sendable {
         public var importID: String?
         public var healthKitID: UUID?
         public var healthRecorderRaw: String
+        public var isLighter: Bool?
+        public var timeLimitMinutes: Int?
+        public var wasShortened: Bool?
+        public var removedData: Data?
         public var exercises: [WorkoutExerciseRecord]
     }
 
@@ -60,6 +57,7 @@ public struct ChalkBackup: Codable, Equatable, Sendable {
         public var sortIndex: Int
         public var supersetID: UUID?
         public var notes: String
+        public var isSteady: Bool?
         public var sets: [WorkoutSetRecord]
     }
 
@@ -83,6 +81,7 @@ public struct ChalkBackup: Codable, Equatable, Sendable {
         public var notes: String
         public var sortIndex: Int
         public var createdAt: Date
+        public var goalRaw: String?
         public var exercises: [RoutineExerciseRecord]
     }
 
@@ -105,6 +104,9 @@ public struct ChalkBackup: Codable, Equatable, Sendable {
         public var targetRepsUpper: Int?
         public var durationSeconds: Double?
         public var distanceMeters: Double?
+        public var startReps: Int?
+        public var startWeightKilograms: Double?
+        public var startChosenAt: Date?
     }
 
     public struct CustomExerciseRecord: Codable, Equatable, Sendable {
@@ -122,6 +124,7 @@ public struct ChalkBackup: Codable, Equatable, Sendable {
         public var exerciseID: String
         public var isFavorite: Bool
         public var isHidden: Bool
+        public var isAvoided: Bool?
         public var restSeconds: Double?
         public var note: String
         public var updatedAt: Date
@@ -135,45 +138,8 @@ public struct ChalkBackup: Codable, Equatable, Sendable {
         public var routineIDStrings: [String]
         public var requestData: Data?
         public var sharedID: UUID
-    }
-
-    public struct AvoidedRecord: Codable, Equatable, Sendable {
-        public var exerciseID: String
-        public var createdAt: Date
-    }
-
-    public struct SteadinessRecord: Codable, Equatable, Sendable {
-        public var workoutExerciseID: UUID
-        public var isSteady: Bool
-        public var answeredAt: Date
-    }
-
-    public struct AdjustmentRecord: Codable, Equatable, Sendable {
-        public var workoutID: UUID
-        public var isLighter: Bool
-        public var minutes: Int?
-        public var wasShortened: Bool
-        public var removedData: Data?
-        public var createdAt: Date
-    }
-
-    public struct ReviewRecord: Codable, Equatable, Sendable {
-        public var planID: UUID
-        public var reviewedAt: Date
-        public var planChangedAt: Date?
-    }
-
-    public struct GoalRecord: Codable, Equatable, Sendable {
-        public var routineID: UUID
-        public var goalRaw: String
-        public var chosenAt: Date
-    }
-
-    public struct SetStartRecord: Codable, Equatable, Sendable {
-        public var setID: UUID
-        public var reps: Int?
-        public var weightKilograms: Double?
-        public var chosenAt: Date
+        public var reviewedAt: Date?
+        public var rewrittenAt: Date?
     }
 
     /// What the user chose for the plate calculator. The outer keys are `WeightUnit` raw values.
@@ -207,13 +173,8 @@ extension ChalkBackup {
         customExercises = try values.decode([CustomExerciseRecord].self, forKey: .customExercises)
         exercisePreferences = try values.decode([PreferenceRecord].self, forKey: .exercisePreferences)
         plans = try values.decodeIfPresent([PlanRecord].self, forKey: .plans) ?? []
-        avoidedExercises = try values.decodeIfPresent([AvoidedRecord].self, forKey: .avoidedExercises) ?? []
-        steadinessAnswers = try values.decodeIfPresent([SteadinessRecord].self, forKey: .steadinessAnswers) ?? []
-        workoutAdjustments = try values.decodeIfPresent([AdjustmentRecord].self, forKey: .workoutAdjustments) ?? []
-        planReviews = try values.decodeIfPresent([ReviewRecord].self, forKey: .planReviews) ?? []
-        routineGoals = try values.decodeIfPresent([GoalRecord].self, forKey: .routineGoals) ?? []
-        routineSetStarts = try values.decodeIfPresent([SetStartRecord].self, forKey: .routineSetStarts) ?? []
         plateSettings = try values.decodeIfPresent(PlateRecord.self, forKey: .plateSettings)
+        try EarlierRecords(from: decoder).move(into: &self)
     }
 }
 
@@ -257,10 +218,7 @@ extension ChalkBackup {
 extension ChalkBackup {
     public var isEmpty: Bool {
         workouts.isEmpty && routines.isEmpty && customExercises.isEmpty && exercisePreferences.isEmpty
-            && plans.isEmpty && avoidedExercises.isEmpty && steadinessAnswers.isEmpty
-            && workoutAdjustments.isEmpty && planReviews.isEmpty && routineGoals.isEmpty
-            && routineSetStarts.isEmpty
-            && plateSettings?.isEmpty ?? true
+            && plans.isEmpty && plateSettings?.isEmpty ?? true
     }
 
     public var hasWorkoutInProgress: Bool { workouts.contains { $0.endedAt == nil } }
@@ -286,33 +244,13 @@ extension ChalkBackup {
         result.exercisePreferences = newestFirst.filter { preferenceIDs.insert($0.exerciseID).inserted }
 
         result.plans = Self.unique(plans, id: \.id)
-        var avoidedIDs: Set<String> = []
-        result.avoidedExercises = avoidedExercises.filter { avoidedIDs.insert($0.exerciseID).inserted }
-        let newestAnswers = steadinessAnswers.sorted { $0.answeredAt > $1.answeredAt }
-        var answeredIDs: Set<UUID> = []
-        result.steadinessAnswers = newestAnswers.filter { answeredIDs.insert($0.workoutExerciseID).inserted }
-
-        let newestAdjustments = workoutAdjustments.sorted { $0.createdAt > $1.createdAt }
-        var adjustedIDs: Set<UUID> = []
-        result.workoutAdjustments = newestAdjustments.filter { adjustedIDs.insert($0.workoutID).inserted }
-        let newestReviews = planReviews.sorted { $0.reviewedAt > $1.reviewedAt }
-        var reviewedIDs: Set<UUID> = []
-        result.planReviews = newestReviews.filter { reviewedIDs.insert($0.planID).inserted }
-
-        let newestGoals = routineGoals.sorted { $0.chosenAt > $1.chosenAt }
-        var goalIDs: Set<UUID> = []
-        result.routineGoals = newestGoals.filter { goalIDs.insert($0.routineID).inserted }
-        let newestStarts = routineSetStarts.sorted { $0.chosenAt > $1.chosenAt }
-        var startIDs: Set<UUID> = []
-        result.routineSetStarts = newestStarts.filter { startIDs.insert($0.setID).inserted }
 
         let active = result.workouts.indices.filter { result.workouts[$0].endedAt == nil }
         let kept = allowsActive ? active.max { result.workouts[$0].startedAt < result.workouts[$1].startedAt } : nil
         for index in active where index != kept { result.workouts[index].finish() }
         // Nothing can be put back into a finished workout.
-        let ended = Set(result.workouts.filter { $0.endedAt != nil }.map(\.id))
-        for index in result.workoutAdjustments.indices where ended.contains(result.workoutAdjustments[index].workoutID) {
-            result.workoutAdjustments[index].removedData = nil
+        for index in result.workouts.indices where result.workouts[index].endedAt != nil {
+            result.workouts[index].removedData = nil
         }
         return result
     }

@@ -38,6 +38,8 @@ public final class AppSettings {
     public var syncsWithICloud: Bool { didSet { defaults.set(syncsWithICloud, forKey: Key.sync) } }
     /// Set once `ChalkStore.stampDates` has run on this device's store, and never cleared.
     public var hasStampedDates: Bool { didSet { defaults.set(hasStampedDates, forKey: Key.stamped) } }
+    /// The version of the store that was last made ready to sync. 0 before the first time.
+    public var preparedSyncVersion: Int { didSet { defaults.set(preparedSyncVersion, forKey: Key.prepared) } }
 
     /// The weight steps for the current unit.
     public var weightSteps: WeightSteps {
@@ -69,6 +71,7 @@ public final class AppSettings {
         pinnedExerciseIDs = defaults.stringArray(forKey: Key.pinned) ?? []
         syncsWithICloud = defaults.bool(forKey: Key.sync)
         hasStampedDates = defaults.bool(forKey: Key.stamped)
+        preparedSyncVersion = defaults.integer(forKey: Key.prepared)
         kilogramSteps = Self.steps(.kilograms, in: defaults)
         poundSteps = Self.steps(.pounds, in: defaults)
     }
@@ -96,6 +99,7 @@ public final class AppSettings {
         static let pinned = "pinnedExerciseIDs"
         static let sync = "syncsWithICloud"
         static let stamped = "hasStampedDates"
+        static let prepared = "preparedSyncVersion"
         static func steps(_ unit: WeightUnit) -> String { "weightSteps.\(unit.rawValue)" }
     }
 }

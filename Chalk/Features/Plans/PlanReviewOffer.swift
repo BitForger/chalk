@@ -8,8 +8,7 @@ struct PlanReviewOffer: View {
     let onReview: () -> Void
 
     @Environment(\.modelContext) private var context
-    /// Watched so that the offer goes once it is answered, and comes with the workout that makes it due.
-    @Query private var reviews: [PlanReview]
+    /// Watched so that the offer comes with the workout that makes it due.
     @Query private var newestFinished: [Workout]
 
     init(plan: TrainingPlan, onReview: @escaping () -> Void) {
@@ -56,8 +55,7 @@ struct PlanReviewOffer: View {
 
     /// The plan's milestone, when it is time to offer a review.
     private var due: PlanMilestone? {
-        // Reading these is what ties the offer to them.
-        _ = reviews.map(\.reviewedAt)
+        // Reading this is what ties the offer to it.
         _ = newestFinished.first?.endedAt
         guard !plan.wasDeleted else { return nil }
         let milestone = try? PlanStore(context: context).milestone(of: plan)

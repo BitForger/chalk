@@ -79,8 +79,8 @@ public enum SessionError: LocalizedError, Equatable {
 public final class WorkoutSessionStore {
     /// The workout this device has in progress. With sync, the store can also hold those of other devices.
     public private(set) var active: Workout? { didSet { activeID = active?.id } }
-    /// Goes up when an adjustment or an answer about steadiness changes. Both are kept apart from the workout,
-    /// so a screen showing them would not notice a change made on the watch.
+    /// Goes up when an adjustment or an answer about steadiness changes. Screens work out a lot from them, and this
+    /// tells them to do it again, also for a change made on the watch.
     public internal(set) var planChanges = 0
 
     @ObservationIgnored public private(set) var context: ModelContext
@@ -285,11 +285,8 @@ public final class WorkoutSessionStore {
     /// `change` may only throw before it has changed anything.
     public func edit(_ workout: Workout, _ change: (Workout) throws -> Void) throws {
         try require(workout)
-        // Read first, so that a failing fetch leaves everything untouched.
-        let answers = try context.steadinessAnswers(for: workout.orderedExercises.map(\.id))
         try commit {
             try change(workout)
-            delete(answers, except: workout)
             for (index, exercise) in workout.orderedExercises.enumerated() {
                 if exercise.sortIndex != index { exercise.sortIndex = index }
                 for (setIndex, set) in exercise.orderedSets.enumerated() where set.sortIndex != setIndex {
@@ -368,16 +365,14 @@ public final class WorkoutSessionStore {
         guard try context.refetch(exercise), exercise.exerciseID != definition.id else { return }
         let sets = exercise.orderedSets
         let remaining = sets.filter { !$0.isCompleted }
-        let adjustments = try exercise.workout.map { try context.adjustments(for: [$0.id]) } ?? []
         if remaining.count == sets.count {
-            let answers = try context.steadinessAnswers(for: [exercise.id])
-            try edit(owner(of: exercise)) { _ in
-                answers.forEach(context.delete)
+            try edit(owner(of: exercise)) { workout in
+                exercise.isSteady = nil
                 exercise.exerciseID = definition.id
                 exercise.exerciseName = definition.name
                 for set in sets { clear(set, keeping: definition.tracking) }
                 moveRemovedSets(
-                    of: exercise.id, to: exercise.id, copies: [:], tracking: definition.tracking, in: adjustments)
+                    of: exercise.id, to: exercise.id, copies: [:], tracking: definition.tracking, in: workout)
             }
         } else if !remaining.isEmpty {
             try edit(owner(of: exercise)) { workout in
@@ -396,7 +391,7 @@ public final class WorkoutSessionStore {
                     copies[old.id] = set.id
                 }
                 moveRemovedSets(
-                    of: exercise.id, to: next.id, copies: copies, tracking: definition.tracking, in: adjustments)
+                    of: exercise.id, to: next.id, copies: copies, tracking: definition.tracking, in: workout)
                 exercise.sets?.removeAll { set in remaining.contains { $0 === set } }
                 remaining.forEach(context.delete)
             }
@@ -420,10 +415,8 @@ public final class WorkoutSessionStore {
     public func finish(at date: Date = .now) throws -> Workout {
         let workout = try current()
         guard !workout.completedSets.isEmpty else { throw SessionError.nothingLogged }
-        let answers = try context.steadinessAnswers(for: workout.orderedExercises.map(\.id))
-        let adjustments = try context.adjustments(for: [workout.id])
         try commit {
-            for adjustment in adjustments { adjustment.removedData = nil }
+            workout.removedData = nil
             for exercise in workout.orderedExercises {
                 let unfinished = exercise.orderedSets.filter { !$0.isCompleted }
                 exercise.sets?.removeAll { set in unfinished.contains { $0 === set } }
@@ -432,7 +425,6 @@ public final class WorkoutSessionStore {
             let empty = workout.orderedExercises.filter { $0.orderedSets.isEmpty }
             workout.exercises?.removeAll { exercise in empty.contains { $0 === exercise } }
             empty.forEach(context.delete)
-            delete(answers, except: workout)
             for (index, exercise) in workout.orderedExercises.enumerated() {
                 exercise.sortIndex = index
                 for (setIndex, set) in exercise.orderedSets.enumerated() { set.sortIndex = setIndex }
@@ -457,7 +449,7 @@ public final class WorkoutSessionStore {
             return
         }
         let id = workout.id
-        try commit { try deleteWithRelated(workout) } then: {
+        try commit { context.delete(workout) } then: {
             active = nil
             notify { $0.workoutDidDiscard(id: id) }
         }
@@ -472,7 +464,7 @@ public final class WorkoutSessionStore {
         }
         if workout === active, workout.isActive { return try discard() }
         let (id, healthKitID) = (workout.id, workout.healthKitID)
-        try commit { try deleteWithRelated(workout) } then: {
+        try commit { context.delete(workout) } then: {
             if workout === active { letGo() }
             notify { $0.finishedWorkoutDidDelete(id: id, healthKitID: healthKitID) }
         }
@@ -481,19 +473,8 @@ public final class WorkoutSessionStore {
     /// Stores the answer to "Did that feel steady?". `nil` removes it.
     public func setSteady(_ isSteady: Bool?, for exercise: WorkoutExercise) throws {
         guard try context.refetch(exercise) else { return }
-        let id = exercise.id
-        let answers = try context.steadinessAnswers(for: [id])
         planChanges += 1
-        try commit {
-            guard let isSteady else { return answers.forEach(context.delete) }
-            if let newest = answers.last {
-                newest.isSteady = isSteady
-                newest.answeredAt = .now
-                answers.dropLast().forEach(context.delete)
-            } else {
-                context.insert(SteadinessAnswer(workoutExerciseID: id, isSteady: isSteady))
-            }
-        }
+        try commit { exercise.isSteady = isSteady }
     }
 
     /// Records the Apple Health sample for a workout. Observers are not told, since nothing they show changed.
@@ -508,20 +489,6 @@ public final class WorkoutSessionStore {
     }
 
     // MARK: Helpers
-
-    /// Deletes the answers about exercises that are no longer in the workout.
-    private func delete(_ answers: [SteadinessAnswer], except workout: Workout) {
-        let kept = Set(workout.orderedExercises.filter { !$0.isDeleted }.map(\.id))
-        answers.filter { !kept.contains($0.workoutExerciseID) }.forEach(context.delete)
-    }
-
-    private func deleteWithRelated(_ workout: Workout) throws {
-        let answers = try context.steadinessAnswers(for: workout.orderedExercises.map(\.id))
-        let adjustments = try context.adjustments(for: [workout.id])
-        answers.forEach(context.delete)
-        adjustments.forEach(context.delete)
-        context.delete(workout)
-    }
 
     private func owner(of exercise: WorkoutExercise) throws -> Workout {
         guard let workout = exercise.workout else { throw SessionError.noActiveWorkout }
@@ -556,12 +523,12 @@ public final class WorkoutSessionStore {
     private func notify(_ event: (any WorkoutObserver) -> Void) { observers.forEach(event) }
 }
 
-extension ChalkSchemaV1.Workout {
+extension Workout {
     /// When it was started, or a set of it was last ticked off.
     var lastActivity: Date { max(startedAt, completedSets.compactMap(\.completedAt).max() ?? startedAt) }
 }
 
-extension ChalkSchemaV1.WorkoutSet {
+extension WorkoutSet {
     /// The same values as a new, unfinished set.
     func copy(sortIndex: Int) -> WorkoutSet {
         let set = WorkoutSet(

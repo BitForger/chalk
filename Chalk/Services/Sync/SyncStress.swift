@@ -30,12 +30,6 @@ nonisolated enum SyncStress {
         try delete(TrainingPlan.self, in: context, batched: batched)
         try delete(CustomExercise.self, in: context, batched: batched)
         try delete(ExercisePreference.self, in: context, batched: batched)
-        try delete(AvoidedExercise.self, in: context, batched: batched)
-        try delete(PlanReview.self, in: context, batched: batched)
-        try delete(SteadinessAnswer.self, in: context, batched: batched)
-        try delete(WorkoutAdjustment.self, in: context, batched: batched)
-        try delete(RoutineGoal.self, in: context, batched: batched)
-        try delete(RoutineSetStart.self, in: context, batched: batched)
         try context.save()
     }
 
@@ -244,38 +238,31 @@ nonisolated enum SyncStress {
 
     private static func changePreference(in context: ModelContext) throws {
         let preferences = try context.fetch(FetchDescriptor<ExercisePreference>())
-        let avoided = try context.fetch(FetchDescriptor<AvoidedExercise>())
         let id = ["Barbell_Squat", "Barbell_Deadlift", "Pullups", "Barbell_Curl"].randomElement()!
         note("preference")
-        switch Int.random(in: 0..<4) {
+        switch Int.random(in: 0..<3) {
         case 0: preferences.forEach(context.delete)
-        case 1:
+        default:
             let preference = preferences.first { $0.exerciseID == id } ?? ExercisePreference(exerciseID: id)
             if preference.modelContext == nil { context.insert(preference) }
             preference.isFavorite = Bool.random()
+            preference.isAvoided = Bool.random()
             preference.note = "Note \(Int.random(in: 0..<100))"
             preference.updatedAt = .now
-        case 2: context.insert(AvoidedExercise(exerciseID: id))
-        default: avoided.forEach(context.delete)
         }
     }
 
     private static func changeReview(in context: ModelContext) throws {
         note("review")
-        if Bool.random() {
-            if let plan = try context.fetch(FetchDescriptor<TrainingPlan>()).first, Bool.random() {
-                context.insert(PlanReview(planID: plan.id))
-            }
-            if let exercise = pick(try context.fetch(FetchDescriptor<WorkoutExercise>())) {
-                context.insert(SteadinessAnswer(workoutExerciseID: exercise.id, isSteady: .random()))
-            }
-            if let workout = pick(try context.fetch(FetchDescriptor<Workout>())) {
-                context.insert(WorkoutAdjustment(workoutID: workout.id, isLighter: .random(), minutes: 30))
-            }
-        } else {
-            try delete(PlanReview.self, in: context)
-            try delete(SteadinessAnswer.self, in: context)
-            try delete(WorkoutAdjustment.self, in: context)
+        if let plan = try context.fetch(FetchDescriptor<TrainingPlan>()).first {
+            plan.reviewedAt = Bool.random() ? .now : nil
+        }
+        if let exercise = pick(try context.fetch(FetchDescriptor<WorkoutExercise>())) {
+            exercise.isSteady = [true, false, nil].randomElement()!
+        }
+        if let workout = pick(try context.fetch(FetchDescriptor<Workout>())) {
+            workout.isLighter = .random()
+            workout.timeLimitMinutes = Bool.random() ? 30 : nil
         }
     }
 }

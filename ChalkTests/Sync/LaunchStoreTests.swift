@@ -30,8 +30,8 @@ import Testing
                 if log.failsSyncing { throw Failure() }
             }
             return try ChalkStore.inMemory()
-        } prepare: { container in
-            log.steps.append("prepare")
+        } prepare: { container, stampsDates in
+            log.steps.append(stampsDates ? "prepare" : "copy")
             log.prepared = container
             if log.failsPreparing { throw Failure() }
         }
@@ -56,6 +56,20 @@ import Testing
         settings.syncsWithICloud = true
         store = try open()
         #expect(log.steps == ["open syncing"] && store.isSyncing)
+    }
+
+    /// Sync may start over after the store got a new version.
+    @Test func aNewVersionIsCopiedOnceBeforeItSyncs() throws {
+        settings.syncsWithICloud = true
+        settings.hasStampedDates = true
+        log.failsPreparing = true
+        #expect(try !open().isSyncing)
+        #expect(log.steps == ["open", "copy", "open"])
+        log.failsPreparing = false
+        #expect(try open().isSyncing)
+        #expect(log.steps == ["open", "copy", "open syncing"])
+        #expect(try open().isSyncing)
+        #expect(log.steps == ["open syncing"])
     }
 
     @Test func aFailedPreparationOpensWithoutSyncAndIsTriedAgain() throws {

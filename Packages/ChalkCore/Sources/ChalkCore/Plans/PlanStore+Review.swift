@@ -49,7 +49,7 @@ extension PlanStore {
     ) throws -> PlanMilestone {
         PlanMilestone(
             dayCount: try routines(of: plan).count, workoutDates: try workouts(of: plan).map(\.startedAt),
-            lastReview: try lastReview(of: plan), now: now, calendar: calendar)
+            lastReview: plan.wasDeleted ? nil : plan.reviewedAt, now: now, calendar: calendar)
     }
 
     /// The plan's days as they are now, to be edited as values.
@@ -85,7 +85,7 @@ extension PlanStore {
     /// that often.
     public func stalledExerciseIDs(in plan: TrainingPlan) throws -> Set<String> {
         var verdicts: [String: Bool] = [:]
-        for (key, entry) in try sessions(in: try workouts(of: plan))
+        for (key, entry) in sessions(in: try workouts(of: plan))
         where entry.sessions.count >= PlanSession.sessionsToStall {
             let isStalled = PlanSession.isStalled(newestFirst: entry.sessions)
             verdicts[key.exerciseID] = (verdicts[key.exerciseID] ?? true) && isStalled
@@ -98,7 +98,7 @@ extension PlanStore {
     /// - Parameter workouts: How many of the plan's newest workouts to look at, as counted by `milestone`.
     public func liftsUp(in plan: TrainingPlan, workouts count: Int, limit: Int = 3) throws -> [PlanLiftGain] {
         let recent = Array(try workouts(of: plan).prefix(max(0, count)))
-        let gains = try sessions(in: recent).compactMap { key, entry -> PlanLiftGain? in
+        let gains = sessions(in: recent).compactMap { key, entry -> PlanLiftGain? in
             guard let latest = entry.sessions.first, let first = entry.sessions.last,
                   first.weightKilograms > 0, latest.weightKilograms - first.weightKilograms > 0.01 else { return nil }
             return PlanLiftGain(
@@ -139,11 +139,9 @@ extension PlanStore {
     /// nothing about progress and are left out.
     private func sessions(
         in workouts: [Workout]
-    ) throws -> [LiftKey: (name: String, sessions: [PlanSession])] {
-        let adjusted = Set(try context.adjustments(for: workouts.map(\.id))
-            .filter { $0.isLighter || $0.wasShortened }.map(\.workoutID))
+    ) -> [LiftKey: (name: String, sessions: [PlanSession])] {
         var result: [LiftKey: (name: String, sessions: [PlanSession])] = [:]
-        for workout in workouts where !adjusted.contains(workout.id) {
+        for workout in workouts where !workout.isLighter && !workout.wasShortened {
             var sets: [LiftKey: (name: String, sets: [(weight: Double, reps: Int)])] = [:]
             for exercise in workout.orderedExercises {
                 for set in exercise.orderedSets where set.isCompleted && ProgressionReader.isWorking(set) {

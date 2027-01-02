@@ -10,8 +10,6 @@ public final class ExerciseLibrary {
     public private(set) var all: [ExerciseDefinition] = []
     private var byID: [String: ExerciseDefinition] = [:]
     private var preferences: [String: ExercisePreference] = [:]
-    /// Exercises the user does not want suggested.
-    public private(set) var avoidedIDs: Set<String> = []
 
     @ObservationIgnored private var context: ModelContext
     @ObservationIgnored private let catalog: ExerciseCatalog
@@ -39,7 +37,6 @@ public final class ExerciseLibrary {
         byID = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let stored = try context.fetch(FetchDescriptor<ExercisePreference>(sortBy: [SortDescriptor(\.updatedAt)]))
         preferences = Dictionary(stored.map { ($0.exerciseID, $0) }, uniquingKeysWith: { _, newest in newest })
-        avoidedIDs = Set(try context.fetch(FetchDescriptor<AvoidedExercise>()).map(\.exerciseID))
     }
 
     /// Carries on with the same data in a container that was opened anew. Nothing may be unsaved.
@@ -79,11 +76,15 @@ public final class ExerciseLibrary {
 
     public func isFavorite(_ id: String) -> Bool { preferences[id]?.isFavorite ?? false }
     public func isHidden(_ id: String) -> Bool { preferences[id]?.isHidden ?? false }
+    public func isAvoided(_ id: String) -> Bool { preferences[id]?.isAvoided ?? false }
+    /// Exercises the user does not want suggested.
+    public var avoidedIDs: Set<String> { Set(preferences.filter(\.value.isAvoided).keys) }
     public func restSeconds(for id: String) -> Double? { preferences[id]?.restSeconds }
     public func note(for id: String) -> String { preferences[id]?.note ?? "" }
 
     public func setFavorite(_ value: Bool, for id: String) throws { try update(id) { $0.isFavorite = value } }
     public func setHidden(_ value: Bool, for id: String) throws { try update(id) { $0.isHidden = value } }
+    public func setAvoided(_ value: Bool, for id: String) throws { try update(id) { $0.isAvoided = value } }
     public func setRestSeconds(_ value: Double?, for id: String) throws { try update(id) { $0.restSeconds = value } }
     public func setNote(_ value: String, for id: String) throws { try update(id) { $0.note = value } }
 
@@ -95,23 +96,6 @@ public final class ExerciseLibrary {
         change(preference)
         preference.updatedAt = .now
         preferences[id] = preference
-        try commit()
-    }
-
-    // MARK: Avoiding
-
-    public func isAvoided(_ id: String) -> Bool { avoidedIDs.contains(id) }
-
-    public func setAvoided(_ avoided: Bool, for id: String) throws {
-        let stored = try context.fetch(FetchDescriptor<AvoidedExercise>(predicate: #Predicate { $0.exerciseID == id }))
-        if avoided {
-            if stored.isEmpty { context.insert(AvoidedExercise(exerciseID: id)) }
-            avoidedIDs.insert(id)
-        } else {
-            // All of them, since sync may have made more than one.
-            stored.forEach(context.delete)
-            avoidedIDs.remove(id)
-        }
         try commit()
     }
 

@@ -24,18 +24,6 @@ extension ChalkBackup {
             .map(PreferenceRecord.init)
         plans = try context.fetch(FetchDescriptor<TrainingPlan>(sortBy: [SortDescriptor(\.sortIndex), SortDescriptor(\.createdAt)]))
             .map(PlanRecord.init)
-        avoidedExercises = try context.fetch(FetchDescriptor<AvoidedExercise>(
-            sortBy: [SortDescriptor(\.exerciseID), SortDescriptor(\.createdAt)])).map(AvoidedRecord.init)
-        steadinessAnswers = try context.fetch(FetchDescriptor<SteadinessAnswer>(sortBy: [SortDescriptor(\.answeredAt)]))
-            .map(SteadinessRecord.init)
-        workoutAdjustments = try context.fetch(FetchDescriptor<WorkoutAdjustment>(sortBy: [SortDescriptor(\.createdAt)]))
-            .map(AdjustmentRecord.init)
-        planReviews = try context.fetch(FetchDescriptor<PlanReview>(sortBy: [SortDescriptor(\.reviewedAt)]))
-            .map(ReviewRecord.init)
-        routineGoals = try context.fetch(FetchDescriptor<RoutineGoal>(sortBy: [SortDescriptor(\.chosenAt)]))
-            .map(GoalRecord.init)
-        routineSetStarts = try context.fetch(FetchDescriptor<RoutineSetStart>(sortBy: [SortDescriptor(\.chosenAt)]))
-            .map(SetStartRecord.init)
     }
 }
 
@@ -50,6 +38,10 @@ extension ChalkBackup.WorkoutRecord {
         importID = workout.importID
         healthKitID = workout.healthKitID
         healthRecorderRaw = workout.healthRecorderRaw
+        isLighter = workout.isLighter
+        timeLimitMinutes = workout.timeLimitMinutes
+        wasShortened = workout.wasShortened
+        removedData = workout.removedData
         exercises = workout.orderedExercises.map(ChalkBackup.WorkoutExerciseRecord.init)
     }
 
@@ -61,6 +53,10 @@ extension ChalkBackup.WorkoutRecord {
         workout.importID = importID
         workout.healthKitID = healthKitID
         workout.healthRecorderRaw = healthRecorderRaw
+        workout.isLighter = isLighter ?? false
+        workout.timeLimitMinutes = timeLimitMinutes
+        workout.wasShortened = wasShortened ?? false
+        workout.removedData = removedData
         context.insert(workout)
         workout.exercises = exercises.map { $0.model() }
     }
@@ -74,11 +70,13 @@ extension ChalkBackup.WorkoutExerciseRecord {
         sortIndex = exercise.sortIndex
         supersetID = exercise.supersetID
         notes = exercise.notes
+        isSteady = exercise.isSteady
         sets = exercise.orderedSets.map(ChalkBackup.WorkoutSetRecord.init)
     }
 
     func model() -> WorkoutExercise {
         let exercise = WorkoutExercise(exerciseID: exerciseID, exerciseName: exerciseName, sortIndex: sortIndex)
+        exercise.isSteady = isSteady
         exercise.id = id
         exercise.supersetID = supersetID
         exercise.notes = notes
@@ -122,6 +120,7 @@ extension ChalkBackup.RoutineRecord {
         notes = routine.notes
         sortIndex = routine.sortIndex
         createdAt = routine.createdAt
+        goalRaw = routine.goalRaw
         exercises = routine.orderedExercises.map(ChalkBackup.RoutineExerciseRecord.init)
     }
 
@@ -130,6 +129,7 @@ extension ChalkBackup.RoutineRecord {
         routine.id = id
         routine.notes = notes
         routine.createdAt = createdAt
+        routine.goalRaw = goalRaw
         context.insert(routine)
         routine.exercises = exercises.map { $0.model() }
     }
@@ -166,6 +166,9 @@ extension ChalkBackup.RoutineSetRecord {
         targetRepsUpper = set.targetRepsUpper
         durationSeconds = set.durationSeconds
         distanceMeters = set.distanceMeters
+        startReps = set.startReps
+        startWeightKilograms = set.startWeightKilograms
+        startChosenAt = set.startChosenAt
     }
 
     func model() -> RoutineSet {
@@ -176,6 +179,9 @@ extension ChalkBackup.RoutineSetRecord {
         set.kindRaw = kindRaw
         set.durationSeconds = durationSeconds
         set.distanceMeters = distanceMeters
+        set.startReps = startReps
+        set.startWeightKilograms = startWeightKilograms
+        set.startChosenAt = startChosenAt
         return set
     }
 }
@@ -210,6 +216,7 @@ extension ChalkBackup.PreferenceRecord {
         exerciseID = preference.exerciseID
         isFavorite = preference.isFavorite
         isHidden = preference.isHidden
+        isAvoided = preference.isAvoided
         restSeconds = preference.restSeconds
         note = preference.note
         updatedAt = preference.updatedAt
@@ -219,6 +226,7 @@ extension ChalkBackup.PreferenceRecord {
         let preference = ExercisePreference(exerciseID: exerciseID)
         preference.isFavorite = isFavorite
         preference.isHidden = isHidden
+        preference.isAvoided = isAvoided ?? false
         preference.restSeconds = restSeconds
         preference.note = note
         preference.updatedAt = updatedAt
@@ -235,6 +243,8 @@ extension ChalkBackup.PlanRecord {
         routineIDStrings = plan.routineIDStrings
         requestData = plan.requestData
         sharedID = plan.sharedID
+        reviewedAt = plan.reviewedAt
+        rewrittenAt = plan.rewrittenAt
     }
 
     func insert(into context: ModelContext) {
@@ -244,92 +254,8 @@ extension ChalkBackup.PlanRecord {
         plan.routineIDStrings = routineIDStrings
         plan.requestData = requestData
         plan.sharedID = sharedID
+        plan.reviewedAt = reviewedAt
+        plan.rewrittenAt = rewrittenAt
         context.insert(plan)
-    }
-}
-
-extension ChalkBackup.AvoidedRecord {
-    init(_ avoided: AvoidedExercise) {
-        exerciseID = avoided.exerciseID
-        createdAt = avoided.createdAt
-    }
-
-    func insert(into context: ModelContext) {
-        let avoided = AvoidedExercise(exerciseID: exerciseID)
-        avoided.createdAt = createdAt
-        context.insert(avoided)
-    }
-}
-
-extension ChalkBackup.SteadinessRecord {
-    init(_ answer: SteadinessAnswer) {
-        workoutExerciseID = answer.workoutExerciseID
-        isSteady = answer.isSteady
-        answeredAt = answer.answeredAt
-    }
-
-    func insert(into context: ModelContext) {
-        context.insert(SteadinessAnswer(workoutExerciseID: workoutExerciseID, isSteady: isSteady, answeredAt: answeredAt))
-    }
-}
-
-extension ChalkBackup.AdjustmentRecord {
-    init(_ adjustment: WorkoutAdjustment) {
-        workoutID = adjustment.workoutID
-        isLighter = adjustment.isLighter
-        minutes = adjustment.minutes
-        wasShortened = adjustment.wasShortened
-        removedData = adjustment.removedData
-        createdAt = adjustment.createdAt
-    }
-
-    func insert(into context: ModelContext) {
-        let adjustment = WorkoutAdjustment(
-            workoutID: workoutID, isLighter: isLighter, minutes: minutes, createdAt: createdAt)
-        adjustment.wasShortened = wasShortened
-        adjustment.removedData = removedData
-        context.insert(adjustment)
-    }
-}
-
-extension ChalkBackup.ReviewRecord {
-    init(_ review: PlanReview) {
-        planID = review.planID
-        reviewedAt = review.reviewedAt
-        planChangedAt = review.planChangedAt
-    }
-
-    func insert(into context: ModelContext) {
-        let review = PlanReview(planID: planID, reviewedAt: reviewedAt)
-        review.planChangedAt = planChangedAt
-        context.insert(review)
-    }
-}
-
-extension ChalkBackup.SetStartRecord {
-    init(_ start: RoutineSetStart) {
-        setID = start.setID
-        reps = start.reps
-        weightKilograms = start.weightKilograms
-        chosenAt = start.chosenAt
-    }
-
-    func insert(into context: ModelContext) {
-        context.insert(RoutineSetStart(setID: setID, reps: reps, weightKilograms: weightKilograms, chosenAt: chosenAt))
-    }
-}
-
-extension ChalkBackup.GoalRecord {
-    init(_ goal: RoutineGoal) {
-        routineID = goal.routineID
-        goalRaw = goal.goalRaw
-        chosenAt = goal.chosenAt
-    }
-
-    func insert(into context: ModelContext) {
-        // The raw value is kept, in case it is from a newer version.
-        let goal = RoutineGoal(routineID: routineID, goal: .generalFitness, chosenAt: chosenAt)
-        goal.goalRaw = goalRaw
-        context.insert(goal)
     }
 }

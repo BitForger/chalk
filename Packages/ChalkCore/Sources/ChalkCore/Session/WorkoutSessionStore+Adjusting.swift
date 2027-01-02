@@ -15,29 +15,28 @@ public struct SessionAdjustment: Hashable, Sendable {
     }
 }
 
-extension WorkoutSessionStore {
+extension Workout {
     /// `nil` when the workout is as planned.
-    public func adjustment(of workout: Workout) throws -> SessionAdjustment? {
-        guard !workout.wasDeleted else { return nil }
-        return try context.adjustments(for: [workout.id]).last.map {
-            SessionAdjustment(isLighter: $0.isLighter, minutes: $0.minutes, wasShortened: $0.wasShortened)
-        }
+    public var adjustment: SessionAdjustment? {
+        guard !wasDeleted, isLighter || timeLimitMinutes != nil else { return nil }
+        return SessionAdjustment(isLighter: isLighter, minutes: timeLimitMinutes, wasShortened: wasShortened)
     }
+}
 
+extension WorkoutSessionStore {
     /// Makes the active workout lighter, shorter or both. Each call starts again from the workout as it was
     /// planned, so `adjust(isLighter: false, minutes: nil)` puts everything back.
     /// - Parameter focus: muscles to keep first when time is short. `nil` takes them from the workout's plan.
     public func adjust(isLighter: Bool, minutes: Int?, focus: Set<PlanMuscle>? = nil) throws {
         let workout = try current()
         // Everything that can fail comes first, so that a failure leaves the workout untouched.
-        let records = try context.adjustments(for: [workout.id])
         let isAdjusting = isLighter || minutes != nil
-        guard isAdjusting || !records.isEmpty else { return }
+        guard isAdjusting || workout.adjustment != nil else { return }
         let focus = try focus ?? plannedFocus(of: workout)
         let template = try routineValues(of: workout)
 
         let current = workout.orderedExercises.map(ChalkBackup.WorkoutExerciseRecord.init)
-        var removed = try records.last?.removedData.map(RemovedWork.init(data:)) ?? RemovedWork()
+        var removed = try workout.removedData.map(RemovedWork.init(data:)) ?? RemovedWork()
         let original = removed.restored(to: current)
         if removed.originalSetIDs.isEmpty {
             removed.originalSetIDs = Set(original.flatMap(\.sets).map(\.id))
@@ -70,17 +69,10 @@ extension WorkoutSessionStore {
         planChanges += 1
         try commit {
             apply(original, without: cut, to: workout)
-            if isAdjusting {
-                let record = records.last ?? WorkoutAdjustment(workoutID: workout.id)
-                if records.isEmpty { context.insert(record) }
-                record.isLighter = isLighter
-                record.minutes = minutes
-                record.wasShortened = cut.isShortened
-                record.removedData = data
-                records.dropLast().forEach(context.delete)
-            } else {
-                records.forEach(context.delete)
-            }
+            workout.isLighter = isLighter
+            workout.timeLimitMinutes = minutes
+            workout.wasShortened = isAdjusting && cut.isShortened
+            workout.removedData = data
         } then: {
             notifyChange(of: workout)
         }
@@ -135,26 +127,23 @@ extension WorkoutSessionStore {
     /// - Parameters:
     ///   - copies: the new ID of each set that moved to the replacement, by its old one.
     func moveRemovedSets(
-        of exerciseID: UUID, to replacementID: UUID, copies: [UUID: UUID], tracking: TrackingStyle,
-        in adjustments: [WorkoutAdjustment]
+        of exerciseID: UUID, to replacementID: UUID, copies: [UUID: UUID], tracking: TrackingStyle, in workout: Workout
     ) {
-        for adjustment in adjustments {
-            guard let data = adjustment.removedData, var removed = try? RemovedWork(data: data) else { continue }
-            for index in removed.sets.indices where removed.sets[index].exerciseID == exerciseID {
-                var set = removed.sets[index]
-                set.exerciseID = replacementID
-                if replacementID != exerciseID { set.after = set.after.compactMap { copies[$0] } }
-                set.record.weightKilograms = nil
-                set.record.reps = nil
-                set.record.rpe = nil
-                if tracking != .duration && tracking != .distanceAndDuration { set.record.durationSeconds = nil }
-                if tracking != .distanceAndDuration { set.record.distanceMeters = nil }
-                removed.sets[index] = set
-            }
-            // The copies stand for planned sets, so they can be taken out like them.
-            for (old, new) in copies where removed.originalSetIDs.contains(old) { removed.originalSetIDs.insert(new) }
-            adjustment.removedData = (try? removed.encoded()) ?? data
+        guard let data = workout.removedData, var removed = try? RemovedWork(data: data) else { return }
+        for index in removed.sets.indices where removed.sets[index].exerciseID == exerciseID {
+            var set = removed.sets[index]
+            set.exerciseID = replacementID
+            if replacementID != exerciseID { set.after = set.after.compactMap { copies[$0] } }
+            set.record.weightKilograms = nil
+            set.record.reps = nil
+            set.record.rpe = nil
+            if tracking != .duration && tracking != .distanceAndDuration { set.record.durationSeconds = nil }
+            if tracking != .distanceAndDuration { set.record.distanceMeters = nil }
+            removed.sets[index] = set
         }
+        // The copies stand for planned sets, so they can be taken out like them.
+        for (old, new) in copies where removed.originalSetIDs.contains(old) { removed.originalSetIDs.insert(new) }
+        workout.removedData = (try? removed.encoded()) ?? data
     }
 
     private func plannedFocus(of workout: Workout) throws -> Set<PlanMuscle> {

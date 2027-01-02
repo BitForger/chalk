@@ -238,7 +238,7 @@ final class WatchService: WorkoutObserver {
         }
         let plans = PlanStore(context: session.context)
         let isFromPlan = try workout.routineID.flatMap { try plans.plan(containing: $0) } != nil
-        let adjustment = isFromPlan ? try session.adjustment(of: workout) : nil
+        let adjustment = isFromPlan ? workout.adjustment : nil
         var advice: [UUID: ProgressionReader.Reading] = [:]
         for exercise in workout.orderedExercises {
             advice[exercise.id] = try reading(of: exercise, adjustment: adjustment)
@@ -269,12 +269,8 @@ final class WatchService: WorkoutObserver {
     /// too, but it may not be open.
     private func removeOutdatedAnswers(in workout: Workout) throws {
         guard workout.isActive else { return }
-        let exercises = workout.orderedExercises
-        let answers = try WorkoutHistory(context: session.context).steadiness(for: exercises.map(\.id))
-        guard !answers.isEmpty else { return }
-        let adjustment = try session.adjustment(of: workout)
-        for exercise in exercises where answers[exercise.id] != nil {
-            guard let reading = try reading(of: exercise, adjustment: adjustment),
+        for exercise in workout.orderedExercises where exercise.isSteady != nil {
+            guard let reading = try reading(of: exercise, adjustment: workout.adjustment),
                   !reading.asksIfSteady(exercise) else { continue }
             try change { try session.setSteady(nil, for: exercise) }
         }
@@ -410,7 +406,7 @@ final class WatchService: WorkoutObserver {
     private func setLighter(_ isLighter: Bool, _ command: WatchCommand) throws {
         guard let workout = try workout(command.workoutID) else { throw WatchCommandError.workoutMissing }
         guard workout.isActive, workout === session.active else { throw WatchCommandError.workoutEnded }
-        let current = try session.adjustment(of: workout)
+        let current = workout.adjustment
         guard (current?.isLighter ?? false) != isLighter else { return }
         try change { try session.adjust(isLighter: isLighter, minutes: current?.minutes) }
         try removeOutdatedAnswers(in: workout)

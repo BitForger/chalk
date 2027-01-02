@@ -209,8 +209,8 @@ import Testing
 
         watch.add(.setLighter(true), workoutID: workout.id)
         service.receive(watch.pending)
-        #expect(try session.adjustment(of: workout)?.isLighter == true)
-        #expect(try session.adjustment(of: workout)?.minutes == 45)
+        #expect(workout.adjustment?.isLighter == true)
+        #expect(workout.adjustment?.minutes == 45)
         let lighter = try snapshot()
         #expect(lighter.isLighter == true)
         #expect(try #require(lighter.exercises[0].advice?.weightKilograms) < advised)
@@ -224,7 +224,7 @@ import Testing
         watch.add(.setLighter(false), workoutID: workout.id)
         service.receive(watch.pending)
         #expect(try snapshot().exercises == usual.exercises)
-        #expect(try session.adjustment(of: workout)?.minutes == 45)
+        #expect(workout.adjustment?.minutes == 45)
         #expect(try failure() == nil)
     }
 
@@ -261,7 +261,7 @@ import Testing
         let count = workout.completedSets.count
         service.receive(watch.pending)
         #expect(workout.completedSets.count == count)
-        #expect(try session.adjustment(of: workout) == nil)
+        #expect(workout.adjustment == nil)
         #expect(try failure() == WatchCommandError.workoutEnded.errorDescription)
     }
 
@@ -313,7 +313,6 @@ import Testing
         }
         _ = try snapshot()
         try session.setSteady(true, for: exercise)
-        let history = WorkoutHistory(context: container.mainContext)
 
         // A rest or a change that keeps every set at the top leaves the answer.
         let set = exercise.orderedSets[0]
@@ -322,7 +321,7 @@ import Testing
         heavier.reps = 11
         watch.add(.changeSet(set.id, SetChange(from: values, to: heavier)), workoutID: workout.id)
         service.receive(watch.pending)
-        #expect(try history.steadiness(for: [exercise.id]) == [exercise.id: true])
+        #expect(exercise.isSteady == true)
 
         if byUnticking {
             watch.add(.completeSet(set.id, SetChange(from: heavier, to: heavier), isCompleted: false), workoutID: workout.id)
@@ -332,6 +331,6 @@ import Testing
             watch.add(.changeSet(set.id, SetChange(from: heavier, to: fewer)), workoutID: workout.id)
         }
         service.receive(watch.pending)
-        #expect(try history.steadiness(for: [exercise.id]).isEmpty)
+        #expect(exercise.isSteady == nil)
     }
 }

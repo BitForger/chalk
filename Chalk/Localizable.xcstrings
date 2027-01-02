@@ -1661,6 +1661,9 @@
     "One notch on the weight stack." : {
 
     },
+    "One of your other devices has a newer version of Chalk. Update Chalk on this device too. Until then, some of your data may not sync." : {
+
+    },
     "One session so far. The line starts with your next one." : {
 
     },
@@ -2538,6 +2541,9 @@
 
     },
     "Up to Date" : {
+
+    },
+    "Update Chalk" : {
 
     },
     "Updated %@" : {

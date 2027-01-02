@@ -96,7 +96,6 @@ import Testing
         default: try plans.delete(plan)
         }
         #expect(try stored.all(TrainingPlan.self).isEmpty)
-        #expect(try stored.all(PlanReview.self).isEmpty)
         // The other device decides what became of the routines.
         #expect(try stored.all(Routine.self).map(\.name) == ["Day"])
         #expect(try stored.all(RoutineExercise.self).map(\.exerciseID) == [squat.id])

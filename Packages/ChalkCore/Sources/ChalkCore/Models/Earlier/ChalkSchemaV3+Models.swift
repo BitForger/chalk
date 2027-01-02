@@ -1,6 +1,8 @@
 import Foundation
 import SwiftData
 
+// The models version 5 replaced, exactly as they shipped. Only migration reads them. Never edit them.
+
 extension ChalkSchemaV3 {
     /// How one workout was made lighter or shorter. If sync produces two for a workout, the newest wins.
     ///
@@ -38,24 +40,5 @@ extension ChalkSchemaV3 {
             self.planID = planID
             self.reviewedAt = reviewedAt
         }
-    }
-}
-
-extension ModelContext {
-    /// Oldest first, so that the last one for a workout is the one that counts.
-    func adjustments(for workoutIDs: [UUID]) throws -> [WorkoutAdjustment] {
-        guard !workoutIDs.isEmpty else { return [] }
-        return try fetch(FetchDescriptor<WorkoutAdjustment>(
-            predicate: #Predicate { workoutIDs.contains($0.workoutID) },
-            sortBy: [SortDescriptor(\.createdAt)]
-        ))
-    }
-
-    /// Oldest first.
-    func reviews(of planID: UUID) throws -> [PlanReview] {
-        try fetch(FetchDescriptor<PlanReview>(
-            predicate: #Predicate { $0.planID == planID },
-            sortBy: [SortDescriptor(\.reviewedAt)]
-        ))
     }
 }

@@ -20,6 +20,14 @@ import Testing
         #expect(Set(try store.workouts().map(\.startedAt)).count > 1)
     }
 
+    @Test func aNewVersionGetsACopyAndKeepsItsDates() throws {
+        let store = try TestStore()
+        try store.addWorkout("Old", start: start)
+        try ChalkStore.prepareForSync(store.container, stampsDates: false, safetyCopies: store.safetyCopies)
+        #expect(try store.safetyCopies.all().count == 1)
+        #expect(try store.workouts().map(\.startedAt) == [start])
+    }
+
     @Test func anEmptyStoreNeedsNoCopy() throws {
         let store = try TestStore()
         try ChalkStore.prepareForSync(store.container, safetyCopies: store.safetyCopies)

@@ -317,8 +317,10 @@ final class WorkoutEditor {
         for exercise in workout.orderedExercises {
             readings[exercise.id] = try reader.reading(for: exercise, definition: library.definition(for: exercise))
         }
-        steady = try WorkoutHistory(context: session.context).steadiness(for: workout.orderedExercises.map(\.id))
-        adjustment = try session.adjustment(of: workout)
+        steady = Dictionary(
+            workout.orderedExercises.compactMap { exercise in exercise.isSteady.map { (exercise.id, $0) } },
+            uniquingKeysWith: { first, _ in first })
+        adjustment = workout.adjustment
         isFromPlan = try workout.routineID.flatMap { try PlanStore(context: session.context).plan(containing: $0) } != nil
         removeOutdatedAnswers()
     }

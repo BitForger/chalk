@@ -86,6 +86,7 @@ final class AppModel {
             session: session, library: library, settings: settings, isRunning: isSyncing,
             // A temporary store only pretends to sync, and has no account to ask about.
             accountStatus: isTemporary ? { .available } : SyncService.iCloudAccountStatus,
+            exchangeVersion: isTemporary ? Self.pretendToExchangeVersion : { try await SyncVersion.exchangeWithICloud($0) },
             share: { [sharing, watch] in
                 watch.storeDidChange()
                 sharing.sync()
@@ -99,6 +100,13 @@ final class AppModel {
         session.add(observer: sharing)
         sync.switchChanged = { [weak self] in self?.applySyncSwitch() }
         if let syncNotices { sync.follow(syncNotices) }
+    }
+
+    private static func pretendToExchangeVersion(_ own: Int) async throws -> Int {
+        #if DEBUG
+        if SyncSample.mode == "outdated" { return own + 1 }
+        #endif
+        return own
     }
 
     // MARK: Turning sync on and off
@@ -289,7 +297,7 @@ final class AppModel {
     private static func openStore(_ settings: AppSettings) throws -> (LaunchStore, AsyncStream<SyncNotice>?) {
         let syncNotices = settings.syncsWithICloud ? SyncNotice.fromCloudKit() : nil
         let store = try LaunchStore.open(settings: settings, container: ChalkStore.shared(syncs:)) {
-            try ChalkStore.prepareForSync($0, plateSettings: PlateSettings().record)
+            try ChalkStore.prepareForSync($0, stampsDates: $1, plateSettings: PlateSettings().record)
         }
         if let failure = store.failure {
             Logger(subsystem: "dev.bitforger.chalk", category: "Sync").error("Opened without sync: \(failure)")

@@ -44,20 +44,20 @@ import Testing
         let workout = try start()
         try store.adjust(isLighter: true, minutes: nil)
         #expect(workout.setCounts == [3, 3, 3, 3, 3])
-        #expect(try store.adjustment(of: workout) == SessionAdjustment(isLighter: true))
+        #expect(workout.adjustment == SessionAdjustment(isLighter: true))
         try store.adjust(isLighter: false, minutes: 15)
         // Squat and bench are the main lifts; the routine's set weight does not count as typed.
         #expect(workout.orderedExercises.map(\.exerciseID) == Array(AdjustFixture.ids.prefix(2)))
         #expect(workout.setCounts == [3, 2])
         #expect(workout.orderedExercises.map(\.sortIndex) == [0, 1])
-        #expect(try store.adjustment(of: workout) == SessionAdjustment(isLighter: false, minutes: 15, wasShortened: true))
+        #expect(workout.adjustment == SessionAdjustment(isLighter: false, minutes: 15, wasShortened: true))
         #expect(try fixture.adjustments().count == 1)
     }
 
     @Test func nothingToUndoDoesNothing() throws {
         let workout = try start()
         try store.adjust(isLighter: false, minutes: nil)
-        #expect(try store.adjustment(of: workout) == nil)
+        #expect(workout.adjustment == nil)
         try store.discard()
         #expect(throws: SessionError.noActiveWorkout) { try store.adjust(isLighter: true, minutes: nil) }
     }
@@ -194,7 +194,7 @@ import Testing
         }
         let second = try AdjustFixture(container: ChalkStore.container(at: url))
         let workout = try #require(second.store.active)
-        #expect(try second.store.adjustment(of: workout)?.minutes == 15)
+        #expect(workout.adjustment?.minutes == 15)
         try second.store.adjust(isLighter: false, minutes: nil)
         #expect(Shape(workout) == original)
         #expect(try second.stored() == original)
@@ -234,20 +234,11 @@ import Testing
     @Test func finishingDropsWhatWasRemovedButKeepsTheRecord() throws {
         let workout = try start(ticked: 1)
         try store.adjust(isLighter: true, minutes: 15)
-        #expect(try fixture.adjustments()[0].removedData != nil)
+        #expect(workout.removedData != nil)
         try store.finish()
-        let record = try #require(try fixture.adjustments().first)
-        #expect(record.removedData == nil)
-        #expect((record.workoutID, record.isLighter, record.minutes) == (workout.id, true, 15))
-        try store.delete(workout)
-        #expect(try fixture.adjustments().isEmpty)
-    }
-
-    @Test func discardingDeletesTheRecord() throws {
-        _ = try start()
-        try store.adjust(isLighter: true, minutes: nil)
-        try store.discard()
-        #expect(try fixture.adjustments().isEmpty)
+        let stored = try #require(try ModelContext(fixture.container).fetch(FetchDescriptor<Workout>()).first)
+        #expect(stored.removedData == nil)
+        #expect(stored.adjustment == SessionAdjustment(isLighter: true, minutes: 15, wasShortened: true))
     }
 
     @Test func theNextRoutineStillAdvances() throws {
@@ -262,18 +253,17 @@ import Testing
         #expect(try fixture.plans.nextRoutine(in: plan)?.name == "B")
     }
 
-    @Test func reviewsAreRememberedAndGoWithThePlan() throws {
+    @Test func reviewsAreRemembered() throws {
         _ = try fixture.routine()
         let plan = try #require(try fixture.plans.all().first)
-        #expect(try fixture.plans.lastReview(of: plan) == nil)
+        #expect(try storedReview(of: plan) == nil)
         let date = Date(timeIntervalSinceReferenceDate: 1000)
         try fixture.plans.markReviewed(plan, at: date)
         try fixture.plans.markReviewed(plan, at: date + 5)
-        #expect(try fixture.plans.lastReview(of: plan) == date + 5)
-        #expect(try ModelContext(fixture.container).fetchCount(FetchDescriptor<PlanReview>()) == 1)
-        fixture.context.insert(PlanReview(planID: plan.id, reviewedAt: date))
-        #expect(try fixture.plans.lastReview(of: plan) == date + 5)
-        try fixture.plans.delete(plan)
-        #expect(try ModelContext(fixture.container).fetchCount(FetchDescriptor<PlanReview>()) == 0)
+        #expect(try storedReview(of: plan) == date + 5)
+    }
+
+    private func storedReview(of plan: TrainingPlan) throws -> Date? {
+        try PlanStore(context: ModelContext(fixture.container)).all().first { $0.id == plan.id }?.reviewedAt
     }
 }

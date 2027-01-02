@@ -60,7 +60,7 @@ public struct ExerciseRecords: Equatable, Sendable {
     }
 }
 
-extension ChalkSchemaV1.Workout {
+extension Workout {
     /// Total kilograms lifted in completed sets, without warm-ups.
     public var totalVolumeKilograms: Double {
         completedSets.lazy.filter { $0.kind != .warmUp }.reduce(0) { $0 + $1.volumeKilograms }

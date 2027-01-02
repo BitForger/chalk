@@ -112,8 +112,7 @@ public struct ProgressionReader {
         guard let workout = exercise.workout, let routineID = workout.routineID, Self.countsReps(definition) else { return nil }
         let id = exercise.exerciseID
         let target = Self.target(Self.range(exercise.orderedSets.filter(Self.isWorking)), definition)
-        let adjustment = try context.adjustments(for: [workout.id]).last
-        let isLighter = adjustment?.isLighter == true
+        let isLighter = workout.isLighter
         let routine = try routine(routineID)
         let planned = routine?.orderedExercises.filter { $0.exerciseID == id } ?? []
         let plannedSets = planned.flatMap(\.orderedSets).filter { AdvisedWeight.isWorking($0.kind) }
@@ -125,7 +124,7 @@ public struct ProgressionReader {
 
         guard var advice = try advice(
             for: target, exerciseID: id, definition: definition, count: count, setsBefore: setsBefore,
-            weights: try plannedWeights(plannedSets),
+            weights: plannedSets.map { Self.plannedWeight(saved: $0.weightKilograms, start: $0.start) },
             typed: plannedSets.dropFirst(setsBefore).map { typed[$0.id] }, isLighter: isLighter,
             before: workout.startedAt, now: now)
         else { return nil }
@@ -133,8 +132,8 @@ public struct ProgressionReader {
             advice.suggestion.reason = .startWithSavedWeight
         }
         // A workout started before the plan was rewritten asks for what the old one did.
-        let rewritten = try PlanStore(context: context).plan(containing: routineID).map(rewrittenAt) ?? .distantPast
-        let isPlanKnown = planned.count == 1 && adjustment?.wasShortened != true && workout.startedAt >= rewritten
+        let rewritten = try PlanStore(context: context).plan(containing: routineID)?.rewrittenAt ?? .distantPast
+        let isPlanKnown = planned.count == 1 && !workout.wasShortened && workout.startedAt >= rewritten
         return Reading(
             target: target, plannedSets: isPlanKnown ? Self.workingCount(planned) : nil, isLighter: isLighter,
             advice: advice, setsBefore: setsBefore, unit: steps.unit, step: steps.step(for: definition.equipment))
@@ -146,7 +145,7 @@ public struct ProgressionReader {
     ///   - typed: Numbers the user gave the sets for this workout.
     private func advice(
         for target: ProgressionAdvisor.Target?, exerciseID: String, definition: ExerciseDefinition, count: Int,
-        setsBefore: Int, weights: [Double?], typed: [RoutineSetStart?], isLighter: Bool, ranges: [ClosedRange<Int>]? = nil,
+        setsBefore: Int, weights: [Double?], typed: [SetStart?], isLighter: Bool, ranges: [ClosedRange<Int>]? = nil,
         before date: Date, now: Date
     ) throws -> Advice? {
         let advisor = ProgressionAdvisor(unit: steps.unit, step: steps.step(for: definition.equipment))
@@ -220,7 +219,7 @@ public struct ProgressionReader {
     /// - Parameter typed: What the user gave the sets, by the ID of the set.
     func numbers(
         for exercise: RoutineDraft.Exercise, in draft: RoutineDraft, definition: ExerciseDefinition,
-        typed: [UUID: RoutineSetStart], now: Date
+        typed: [UUID: SetStart], now: Date
     ) throws -> [SetNumbers] {
         let same = draft.exercises.filter { $0.exerciseID == exercise.exerciseID }
         func working(_ exercise: RoutineDraft.Exercise) -> [RoutineDraft.ExerciseSet] {
@@ -237,7 +236,7 @@ public struct ProgressionReader {
         let advice = try advice(
             for: Self.target(range(exercise), definition), exerciseID: exercise.exerciseID, definition: definition,
             count: sets.count, setsBefore: setsBefore,
-            weights: try plannedWeights(same.flatMap(working).map { ($0.id, $0.weightKilograms) }),
+            weights: try plannedWeights(same.flatMap(working)),
             typed: sets.map { typed[$0.id] }, isLighter: false, ranges: ranges, before: now, now: now)
 
         let previous = try WorkoutHistory(context: context).previousSets(for: exercise.exerciseID)
@@ -267,16 +266,19 @@ public struct ProgressionReader {
         }
     }
 
-    /// What the user last said a routine's sets are done with, used up or not. An uneven answer means that
-    /// the sets belong to different weights.
-    private func plannedWeights(_ sets: [RoutineSet]) throws -> [Double?] {
-        try plannedWeights(sets.map { ($0.id, $0.weightKilograms) })
+    /// What the user last said a routine's set is done with, used up or not. Uneven ones mean that the sets belong to
+    /// different weights.
+    private static func plannedWeight(saved: Double?, start: SetStart?) -> Double? {
+        start.map(\.weightKilograms) ?? saved
     }
 
-    private func plannedWeights(_ sets: [(id: UUID, saved: Double?)]) throws -> [Double?] {
-        let starts = Dictionary(
-            try context.starts(ofSets: sets.map(\.id)).map { ($0.setID, $0) }, uniquingKeysWith: { $1 })
-        return sets.map { starts[$0.id].map(\.weightKilograms) ?? $0.saved }
+    private func plannedWeights(_ sets: [RoutineDraft.ExerciseSet]) throws -> [Double?] {
+        let ids = sets.map(\.id)
+        let stored = Dictionary(
+            try context.fetch(FetchDescriptor<RoutineSet>(predicate: #Predicate { ids.contains($0.id) }))
+                .map { ($0.id, $0.start) },
+            uniquingKeysWith: { first, _ in first })
+        return sets.map { Self.plannedWeight(saved: $0.weightKilograms, start: stored[$0.id] ?? nil) }
     }
 
     private static func areUneven(_ weights: [Double?]) -> Bool {
@@ -324,38 +326,26 @@ public struct ProgressionReader {
                 groups.append((workout, [entry]))
             }
         }
-        let answers = try history.steadiness(for: groups.flatMap { $0.entries.map(\.id) })
-        let adjustments = Dictionary(
-            try context.adjustments(for: groups.map(\.workout.id)).map { ($0.workoutID, $0) },
-            uniquingKeysWith: { _, newest in newest })
-        let plans = try PlanStore(context: context).all()
         var rewritten: [UUID: Date] = [:]
-        for plan in plans {
-            let date = try rewrittenAt(plan)
-            for id in plan.routineIDs { rewritten[id] = date }
+        for plan in try PlanStore(context: context).all() {
+            for id in plan.routineIDs { rewritten[id] = plan.rewrittenAt }
         }
         return try groups.map { workout, entries in
             let sets = entries.flatMap(\.orderedSets).filter { Self.isWorking($0) && $0.isCompleted }
-            let given = entries.compactMap { answers[$0.id] }
+            let given = entries.compactMap(\.isSteady)
             let isSteady = given.isEmpty ? nil : !given.contains(false)
             // Unticked sets are deleted when a workout is finished, so how many were meant to be done can only
             // come from the routine. It may have changed since, which is put right by the next workout.
             // An answered session is never doubted: the question is only asked when every planned set was done.
             var planned: Int?
-            let adjustment = adjustments[workout.id]
-            if isSteady == nil, adjustment?.wasShortened != true, let routineID = workout.routineID,
+            if isSteady == nil, !workout.wasShortened, let routineID = workout.routineID,
                workout.startedAt >= rewritten[routineID] ?? .distantPast, let routine = try routine(routineID) {
                 planned = Self.workingCount(routine.orderedExercises.filter { $0.exerciseID == exerciseID })
             }
             return ProgressionAdvisor.Session(
                 date: workout.startedAt, sets: sets.compactMap(Self.completed), plannedSets: planned,
-                isSteady: isSteady, isLighter: adjustment?.isLighter == true, targetReps: Self.range(sets))
+                isSteady: isSteady, isLighter: workout.isLighter, targetReps: Self.range(sets))
         }
-    }
-
-    /// When the plan's workouts were last written anew.
-    private func rewrittenAt(_ plan: TrainingPlan) throws -> Date {
-        try context.reviews(of: plan.id).last?.planChangedAt ?? .distantPast
     }
 
     private func routine(_ id: UUID) throws -> Routine? {

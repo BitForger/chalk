@@ -3,17 +3,6 @@ import SwiftData
 import Testing
 @testable import ChalkCore
 
-/// The plan version 3 of the store shipped with.
-private enum ShippedVersion3: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [ChalkSchemaV1.self, ChalkSchemaV2.self, ChalkSchemaV3.self] }
-    static var stages: [MigrationStage] {
-        [
-            .lightweight(fromVersion: ChalkSchemaV1.self, toVersion: ChalkSchemaV2.self),
-            .lightweight(fromVersion: ChalkSchemaV2.self, toVersion: ChalkSchemaV3.self),
-        ]
-    }
-}
-
 @MainActor @Suite struct RoutineGoalTests {
     let container: ModelContainer
     let store: RoutineStore
@@ -43,7 +32,7 @@ private enum ShippedVersion3: SchemaMigrationPlan {
     }
 
     private func stored() throws -> [PlanGoal?] {
-        try ModelContext(container).fetch(FetchDescriptor<RoutineGoal>()).map(\.goal)
+        try ModelContext(container).fetch(FetchDescriptor<Routine>()).filter { $0.goalRaw != nil }.map(\.goal)
     }
 
     @Test func goalsGiveRepRanges() {
@@ -112,35 +101,22 @@ private enum ShippedVersion3: SchemaMigrationPlan {
         let id = UUID()
         for (store, goal) in [(source, PlanGoal.getStronger), (other, .buildMuscle)] {
             let context = ModelContext(store.container)
-            context.insert(RoutineGoal(routineID: id, goal: goal))
+            let routine = Routine(name: "Mine")
+            (routine.id, routine.goal) = (id, goal)
+            context.insert(routine)
             try context.save()
         }
         _ = try await other.transfer.restore(try await source.transfer.backup(), mode: .merge)
-        #expect(try await other.transfer.backup().routineGoals.map(\.goalRaw) == ["buildMuscle"])
+        #expect(try await other.transfer.backup().routines.map(\.goalRaw) == ["buildMuscle"])
     }
 
-    @Test func aVersion3StoreOpensWithEverythingIntact() throws {
-        let folder = FileManager.default.temporaryDirectory.appending(path: "chalk-v4-\(UUID())", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let url = folder.appending(path: "Chalk.store")
-        let schema = Schema(versionedSchema: ChalkSchemaV3.self)
-        let old = ModelContext(try ModelContainer(
-            for: schema, migrationPlan: ShippedVersion3.self,
-            configurations: ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)))
-        try TestStore.fillVersion1Fields(old)
-        old.insert(TrainingPlan(name: "Kept"))
-        old.insert(PlanReview(planID: UUID()))
-        try old.save()
-        let workouts = try old.fetch(FetchDescriptor<Workout>(sortBy: [SortDescriptor(\.startedAt)]))
-            .map(ChalkBackup.WorkoutRecord.init)
-
-        let context = ModelContext(try ChalkStore.container(at: url))
-        let backup = try ChalkBackup(context: context, createdAt: .now)
-        #expect(backup.workouts == workouts)
-        #expect(backup.plans.map(\.name) == ["Kept"] && backup.planReviews.count == 1 && backup.routines.count == 2)
-        context.insert(RoutineGoal(routineID: UUID(), goal: .getStronger))
-        try context.save()
-        #expect(try ModelContext(try ChalkStore.container(at: url)).fetch(FetchDescriptor<RoutineGoal>()).map(\.goal) == [.getStronger])
+    /// A newer Chalk may know more goals. Saving the routine here must not lose the choice.
+    @Test func anUnknownGoalIsKept() throws {
+        let routine = try store.save(draft())
+        routine.goalRaw = "from the future"
+        #expect(routine.goal == nil)
+        #expect(try store.goal(of: routine) == .generalFitness)
+        try store.save(draft(), to: routine)
+        #expect(routine.goalRaw == "from the future")
     }
 }

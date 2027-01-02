@@ -461,15 +461,18 @@ import Testing
             _ = editor.toggle(set, in: exercise)
         }
         #expect(editor.asksIfSteady(exercise))
-        let history = WorkoutHistory(context: ModelContext(app.container))
+        func saved() throws -> Bool? {
+            try ModelContext(app.container).fetch(FetchDescriptor<WorkoutExercise>())
+                .first { $0.id == exercise.id }?.isSteady
+        }
         editor.setSteady(true, for: exercise)
         editor.setSteady(false, for: exercise)
         #expect(editor.steady[exercise.id] == false)
-        #expect(try history.steadiness(for: [exercise.id]) == [exercise.id: false])
+        #expect(try saved() == false)
         _ = editor.toggle(exercise.orderedSets[2], in: exercise)
         #expect(!editor.asksIfSteady(exercise))
         #expect(editor.steady.isEmpty)
-        #expect(try WorkoutHistory(context: ModelContext(app.container)).steadiness(for: [exercise.id]).isEmpty)
+        #expect(try saved() == nil)
     }
 
     @Test func swappingRefreshesHistoryAndAdvice() throws {

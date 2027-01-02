@@ -27,14 +27,8 @@ import Testing
             "CustomExercise": fields(objects(root["customExercises"])),
             "ExercisePreference": fields(objects(root["exercisePreferences"])),
             "TrainingPlan": fields(objects(root["plans"])),
-            "AvoidedExercise": fields(objects(root["avoidedExercises"])),
-            "SteadinessAnswer": fields(objects(root["steadinessAnswers"])),
-            "WorkoutAdjustment": fields(objects(root["workoutAdjustments"])),
-            "PlanReview": fields(objects(root["planReviews"])),
-            "RoutineGoal": fields(objects(root["routineGoals"])),
-            "RoutineSetStart": fields(objects(root["routineSetStarts"])),
         ]
-        let entities = Schema(versionedSchema: ChalkSchemaV4.self).entities
+        let entities = Schema(versionedSchema: CurrentSchema.self).entities
         #expect(Set(entities.map(\.name)) == Set(written.keys))
         for entity in entities {
             let stored = Set(entity.attributes.map(\.name)) .union(entity.relationships.map(\.name).filter { ["exercises", "sets"].contains($0) })

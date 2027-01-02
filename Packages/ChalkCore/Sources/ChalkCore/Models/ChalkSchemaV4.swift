@@ -1,92 +1,70 @@
 import Foundation
 import SwiftData
 
-/// Adds the goals of routines, and the numbers typed for their sets. The earlier models are used unchanged, and
-/// the new ones refer to them by ID, never by relationship, so nothing already stored has to move.
-///
-/// The rules at the top of `ChalkSchemaV1.swift` apply here too.
+/// Gives workouts, exercises, plans and preferences the values that versions 2 and 3 kept in records of their own. No
+/// store stays at this version: on the way to version 5 the values are moved (see `moveSideRecords`).
 public enum ChalkSchemaV4: VersionedSchema {
     public static let versionIdentifier = Schema.Version(4, 0, 0)
 
     public static var models: [any PersistentModel.Type] {
-        ChalkSchemaV3.models + [RoutineGoal.self, RoutineSetStart.self]
+        [
+            ChalkSchemaV5.Workout.self, ChalkSchemaV5.WorkoutExercise.self, ChalkSchemaV5.WorkoutSet.self,
+            ChalkSchemaV1.Routine.self, ChalkSchemaV1.RoutineExercise.self, ChalkSchemaV1.RoutineSet.self,
+            ChalkSchemaV5.TrainingPlan.self, ChalkSchemaV5.ExercisePreference.self, ChalkSchemaV1.CustomExercise.self,
+            ChalkSchemaV2.AvoidedExercise.self, ChalkSchemaV2.SteadinessAnswer.self,
+            ChalkSchemaV3.WorkoutAdjustment.self, ChalkSchemaV3.PlanReview.self,
+        ]
     }
-}
 
-public typealias RoutineGoal = ChalkSchemaV4.RoutineGoal
-public typealias RoutineSetStart = ChalkSchemaV4.RoutineSetStart
-
-extension ChalkSchemaV4 {
-    /// What the user trains for with a routine. Only stored once it is chosen; until then a routine of a plan
-    /// follows the plan. If sync produces two for a routine, the newest wins.
-    @Model
-    public final class RoutineGoal {
-        public var routineID: UUID = UUID()
-        /// A `PlanGoal`. Use `goal`.
-        public var goalRaw: String = ""
-        public var chosenAt: Date = Date.now
-
-        public init(routineID: UUID, goal: PlanGoal, chosenAt: Date = .now) {
-            self.routineID = routineID
-            self.goalRaw = goal.rawValue
-            self.chosenAt = chosenAt
+    /// Puts what versions 2 and 3 kept in records of their own on the items they describe. Of several records for one
+    /// item, which sync could produce, the newest counts.
+    ///
+    /// The store becomes version 5 only after this, so if it is interrupted, it simply runs again. Version 5
+    /// drops the old records, so they are not deleted here.
+    static func moveSideRecords(in context: ModelContext) throws {
+        func newest<Record: PersistentModel, Key: Hashable>(
+            _ id: (Record) -> Key, by date: KeyPath<Record, Date> & Sendable
+        ) throws -> [Key: Record] {
+            Dictionary(
+                try context.fetch(FetchDescriptor<Record>(sortBy: [SortDescriptor(date)])).map { (id($0), $0) },
+                uniquingKeysWith: { $1 })
         }
-    }
 
-    /// The reps and weight the user gave a set of a routine. The next workout starts with them, and from then on
-    /// history says what comes next. If sync produces two for a set, the newest wins.
-    @Model
-    public final class RoutineSetStart {
-        public var setID: UUID = UUID()
-        /// `nil` leaves it to progression.
-        public var reps: Int?
-        /// `nil` leaves it to progression.
-        public var weightKilograms: Double?
-        public var chosenAt: Date = Date.now
-
-        public init(setID: UUID, reps: Int? = nil, weightKilograms: Double? = nil, chosenAt: Date = .now) {
-            self.setID = setID
-            self.reps = reps
-            self.weightKilograms = weightKilograms
-            self.chosenAt = chosenAt
+        let answers = try newest(\ChalkSchemaV2.SteadinessAnswer.workoutExerciseID, by: \.answeredAt)
+        let answered = Array(answers.keys)
+        for exercise in try context.fetch(
+            FetchDescriptor<WorkoutExercise>(predicate: #Predicate { answered.contains($0.id) })) {
+            exercise.isSteady = answers[exercise.id]?.isSteady
         }
-    }
-}
 
-extension ChalkSchemaV4.RoutineGoal {
-    /// `nil` when it was written by a version that knows more goals.
-    public var goal: PlanGoal? { PlanGoal(rawValue: goalRaw) }
-}
-
-extension ModelContext {
-    /// Oldest first, so that the last one for a routine is the one that counts.
-    func goals(of routineIDs: [UUID]) throws -> [RoutineGoal] {
-        guard !routineIDs.isEmpty else { return [] }
-        return try fetch(FetchDescriptor<RoutineGoal>(
-            predicate: #Predicate { routineIDs.contains($0.routineID) }, sortBy: [SortDescriptor(\.chosenAt)]))
-    }
-
-    /// Oldest first, so that the last one for a set is the one that counts.
-    func starts(ofSets setIDs: [UUID]) throws -> [RoutineSetStart] {
-        guard !setIDs.isEmpty else { return [] }
-        return try fetch(FetchDescriptor<RoutineSetStart>(
-            predicate: #Predicate { setIDs.contains($0.setID) }, sortBy: [SortDescriptor(\.chosenAt)]))
-    }
-
-    /// The numbers the next workout from a routine starts with, by the ID of the set. Once its exercise has been
-    /// done in a workout from the routine, a set's numbers are used up.
-    @MainActor
-    func pendingStarts(of routine: Routine) throws -> [UUID: RoutineSetStart] {
-        var pending: [UUID: RoutineSetStart] = [:]
-        let routineID: UUID? = routine.id
-        for exercise in routine.orderedExercises {
-            let starts = try starts(ofSets: exercise.orderedSets.map(\.id))
-            guard !starts.isEmpty else { continue }
-            let done = try WorkoutHistory(context: self).entries(for: exercise.exerciseID).first {
-                $0.workout?.routineID == routineID && $0.orderedSets.contains(where: \.isCompleted)
-            }?.workout?.startedAt ?? .distantPast
-            for start in starts where start.chosenAt > done { pending[start.setID] = start }
+        let adjustments = try newest(\ChalkSchemaV3.WorkoutAdjustment.workoutID, by: \.createdAt)
+        let adjusted = Array(adjustments.keys)
+        for workout in try context.fetch(FetchDescriptor<Workout>(predicate: #Predicate { adjusted.contains($0.id) })) {
+            guard let adjustment = adjustments[workout.id] else { continue }
+            workout.isLighter = adjustment.isLighter
+            workout.timeLimitMinutes = adjustment.minutes
+            workout.wasShortened = adjustment.wasShortened
+            workout.removedData = adjustment.removedData
         }
-        return pending
+
+        let reviews = try newest(\ChalkSchemaV3.PlanReview.planID, by: \.reviewedAt)
+        for plan in try context.fetch(FetchDescriptor<TrainingPlan>()) {
+            guard let review = reviews[plan.id] else { continue }
+            plan.reviewedAt = review.reviewedAt
+            plan.rewrittenAt = review.planChangedAt
+        }
+
+        let preferences = try newest(\ExercisePreference.exerciseID, by: \.updatedAt)
+        for (id, avoided) in try newest(\ChalkSchemaV2.AvoidedExercise.exerciseID, by: \.createdAt) {
+            if let preference = preferences[id] {
+                preference.isAvoided = true
+            } else {
+                let preference = ExercisePreference(exerciseID: id)
+                preference.isAvoided = true
+                preference.updatedAt = avoided.createdAt
+                context.insert(preference)
+            }
+        }
+        try context.save()
     }
 }

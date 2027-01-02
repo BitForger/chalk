@@ -12,7 +12,3 @@ public enum ChalkSchemaV2: VersionedSchema {
         ChalkSchemaV1.models + [TrainingPlan.self, AvoidedExercise.self, SteadinessAnswer.self]
     }
 }
-
-public typealias TrainingPlan = ChalkSchemaV2.TrainingPlan
-public typealias AvoidedExercise = ChalkSchemaV2.AvoidedExercise
-public typealias SteadinessAnswer = ChalkSchemaV2.SteadinessAnswer

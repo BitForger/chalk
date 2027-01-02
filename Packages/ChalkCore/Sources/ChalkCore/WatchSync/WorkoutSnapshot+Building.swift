@@ -53,7 +53,7 @@ extension WorkoutSnapshot {
     }
 }
 
-extension ChalkSchemaV1.WorkoutSet {
+extension WorkoutSet {
     public var watchValues: WatchSetValues {
         get {
             WatchSetValues(
