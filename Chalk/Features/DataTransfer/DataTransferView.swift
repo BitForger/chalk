@@ -43,7 +43,7 @@ struct DataTransferView: View {
             } header: {
                 Text("Restore or Import")
             } footer: {
-                Text("Open a Chalk or Iron backup, a plan someone sent you, or a CSV file exported from Strong or Hevy. You’ll see what’s inside before anything changes.")
+                Text("Open a Chalk or Iron backup, a plan someone sent you, or a CSV file exported from Strong, Hevy or Fitbod. You’ll see what’s inside before anything changes.")
             }
             Section {
                 exportButton("Export Sets as CSV", systemImage: "tablecells", .csv)

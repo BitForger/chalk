@@ -23,9 +23,9 @@ public enum TransferError: LocalizedError, Equatable {
         case .empty:
             String(localized: "This file is empty.", bundle: .module)
         case .unknownFile:
-            String(localized: "Chalk can’t read this kind of file. Choose a Chalk or Iron backup, or a CSV file from Strong or Hevy.", bundle: .module)
+            String(localized: "Chalk can’t read this kind of file. Choose a Chalk or Iron backup, or a CSV file from Strong, Hevy or Fitbod.", bundle: .module)
         case .unknownColumns:
-            String(localized: "The columns in this file don’t match an export from Strong or Hevy. Export it again in English, without editing it.", bundle: .module)
+            String(localized: "The columns in this file don’t match an export from Strong, Hevy or Fitbod. Export it again in English, without editing it.", bundle: .module)
         case .damaged:
             String(localized: "This file is damaged or incomplete, so nothing was changed. Try another copy.", bundle: .module)
         case .unclosedQuote(let line):

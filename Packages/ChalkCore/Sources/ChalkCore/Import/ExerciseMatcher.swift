@@ -3,11 +3,13 @@ import Foundation
 /// Finds the catalog exercise with the same meaning as a name from another app.
 ///
 /// It would rather find nothing than the wrong exercise: names match only if they hold exactly the same words,
-/// in any order, or are in a hand-checked list. The user can correct every match before importing.
+/// in any order, as a name or other name in the catalog, or are in a hand-checked list. The user can correct every
+/// match before importing.
 struct ExerciseMatcher {
     private let byID: [String: ExerciseDefinition]
     private let customByName: [String: [ExerciseDefinition]]
     private let byWords: [Set<String>: [ExerciseDefinition]]
+    private let byOtherWords: [Set<String>: [ExerciseDefinition]]
     private let catalog: ExerciseCatalog
 
     init(catalog: ExerciseCatalog, custom: [ExerciseDefinition]) {
@@ -15,6 +17,9 @@ struct ExerciseMatcher {
         byID = Dictionary(custom.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         customByName = Dictionary(grouping: custom, by: { $0.name.trimmed.lowercased() })
         byWords = Dictionary(grouping: catalog.exercises, by: { Self.words($0.name) })
+        byOtherWords = Dictionary(
+            catalog.exercises.flatMap { exercise in Set(exercise.alternateNames.map(Self.words)).map { ($0, [exercise]) } },
+            uniquingKeysWith: +)
     }
 
     func match(_ exercise: ImportedExercise) -> ExerciseDefinition? {
@@ -25,7 +30,9 @@ struct ExerciseMatcher {
         if exercise.isUserDefined { return nil }
         let words = Self.words(exercise.name)
         let sameWords = byWords[words, default: []]
-        guard let found = sameWords.count == 1 ? sameWords[0] : Self.aliases[words].flatMap({ catalog[$0] }),
+        let alsoCalled = byOtherWords[words, default: []]
+        guard let found = sameWords.count == 1 ? sameWords[0]
+                : Self.aliases[words].flatMap({ catalog[$0] }) ?? (alsoCalled.count == 1 ? alsoCalled[0] : nil),
               // Matching a plank counted in reps to one timed in seconds would hide the reps.
               exercise.fits(found)
         else { return nil }
@@ -49,7 +56,7 @@ struct ExerciseMatcher {
         })
     }
 
-    /// Common names in Strong and Hevy that use other words than the catalog.
+    /// Common names in Strong, Hevy and Fitbod that use other words than the catalog.
     static let aliases: [Set<String>: String] = Dictionary(
         aliasNames.map { (words($0.0), $0.1) }, uniquingKeysWith: { first, _ in first })
 
@@ -114,7 +121,12 @@ struct ExerciseMatcher {
         ("Push Up (Knees)", "Kneeling_Push-Up"),
         ("Seated Row (Cable)", "Seated_Cable_Rows"),
         ("Seated Cable Row - V Grip (Cable)", "Seated_Cable_Rows"),
+        ("Lat Pulldown", "Wide-Grip_Lat_Pulldown"),
+        ("Lat Pulldown (Cable)", "Wide-Grip_Lat_Pulldown"),
         ("Lat Pulldown - Wide Grip (Cable)", "Wide-Grip_Lat_Pulldown"),
+        ("Lat Pulldown - Close Grip (Cable)", "V-Bar_Pulldown"),
+        ("Single Arm Lat Pulldown", "One_Arm_Lat_Pulldown"),
+        ("Single Arm Lat Pulldown (Cable)", "One_Arm_Lat_Pulldown"),
         ("Lat Pulldown - Underhand (Cable)", "Underhand_Cable_Pulldowns"),
         ("Bicep Curl (Barbell)", "Barbell_Curl"),
         ("Bicep Curl (Cable)", "Standing_Biceps_Cable_Curl"),
@@ -141,5 +153,24 @@ struct ExerciseMatcher {
         ("Rowing (Machine)", "Rowing_Stationary"),
         ("Rowing Machine", "Rowing_Stationary"),
         ("Jump Rope", "Rope_Jumping"),
+        // Fitbod
+        ("Dip", "Parallel_Bar_Dip"),
+        ("Cable Row", "Seated_Cable_Rows"),
+        ("Cable Rope Tricep Extension", "Triceps_Pushdown_-_Rope_Attachment"),
+        ("Machine Fly", "Butterfly"),
+        ("Deadlift", "Barbell_Deadlift"),
+        ("Machine Row", "Seated_Machine_Row"),
+        ("Dumbbell Row", "One-Arm_Dumbbell_Row"),
+        ("Front Squat", "Front_Barbell_Squat"),
+        ("Close-Grip Bench Press", "Close-Grip_Barbell_Bench_Press"),
+        ("Hammerstrength Chest Press", "Leverage_Chest_Press"),
+        ("Hammerstrength High Row", "Leverage_High_Row"),
+        ("Hammerstrength Shoulder Press", "Leverage_Shoulder_Press"),
+        ("Machine Tricep Dip", "Dip_Machine"),
+        ("Reverse Grip Pull Down", "Underhand_Cable_Pulldowns"),
+        ("Reverse Grip Barbell Bent Over Row", "Reverse_Grip_Bent-Over_Rows"),
+        ("Meadow Landmine Row", "Meadows_Row"),
+        ("Bayesian Bicep Curl", "Bayesian_Curl"),
+        ("Landmine Core Rotation", "Landmine_180s"),
     ]
 }

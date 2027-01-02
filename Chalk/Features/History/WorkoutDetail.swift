@@ -71,10 +71,10 @@ struct WorkoutDetail: Equatable {
 
     /// Readable plain text for sharing.
     func shareText(weightUnit: WeightUnit, distanceUnit: DistanceUnit) -> String {
-        var summary = [
-            String(localized: "Duration: \(duration.workoutLength)"),
-            String(localized: "Sets: \(completedSetCount)"),
-        ]
+        var summary = [String(localized: "Sets: \(completedSetCount)")]
+        if duration.isKnownLength {
+            summary.insert(String(localized: "Duration: \(duration.workoutLength)"), at: 0)
+        }
         if volumeKilograms > 0 {
             summary.append(String(localized: "Volume: \(weightUnit.volume(fromKilograms: volumeKilograms))"))
         }

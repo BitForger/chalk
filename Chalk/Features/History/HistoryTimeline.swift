@@ -58,7 +58,8 @@ struct WeekHeader<Workout: TimelineWorkout>: View {
     private var name: some View { Text(week.name()).font(.headline).foregroundStyle(Color(.label)) }
 
     private var totals: some View {
-        Text("\(week.workouts.count.inflected(.workout)), \(week.duration.workoutLength)")
+        let count = week.workouts.count.inflected(.workout)
+        return Text(week.duration.isKnownLength ? String(localized: "\(count), \(week.duration.workoutLength)") : count)
             .font(.subheadline)
             .foregroundStyle(Color(.secondaryLabel))
     }

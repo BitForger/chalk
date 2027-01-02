@@ -37,7 +37,7 @@ struct HomeView: View {
                             .foregroundStyle(.red)
                     }
                     if plans.isEmpty && routines.isEmpty {
-                        HomeFirstSteps(sheet: $sheet, onStartEmpty: startEmpty)
+                        HomeFirstSteps(hasWorkouts: !recent.isEmpty, sheet: $sheet, onStartEmpty: startEmpty)
                     } else {
                         ForEach(plans) { plan in
                             HomePlanCard(plan: plan, onStart: start, onReview: { sheet = .reviewPlan(plan) })

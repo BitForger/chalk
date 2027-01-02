@@ -1,6 +1,6 @@
 import Foundation
 
-/// Reads workout exports from Strong and Hevy. The columns decide which app wrote the file.
+/// Reads workout exports from Strong, Hevy and Fitbod. The columns decide which app wrote the file.
 ///
 /// Strong has used three layouts, separated by commas or semicolons:
 /// - `Date, Workout Name, Duration, Exercise Name, Set Order, Weight, Reps, Distance, Seconds, Notes, Workout Notes, RPE`.
@@ -15,6 +15,10 @@ import Foundation
 /// Hevy writes `title, start_time, end_time, description, exercise_title, superset_id, exercise_notes, set_index,
 /// set_type, weight_kg, reps, distance_km, duration_seconds, rpe`, with `weight_lbs` and `distance_miles` for
 /// people who use those units.
+///
+/// Fitbod writes `Date, Exercise, Reps, Weight(kg), Duration(s), Distance(m), Incline, Resistance, isWarmup, Note,
+/// multiplier`. All sets of a workout have the time it started. Its name and end are not in the file. The weight is
+/// that of one dumbbell, as in Chalk. `multiplier` is only for Fitbod's own totals (2 for a pair of dumbbells).
 struct CSVWorkoutReader {
     /// Used where the file does not name its unit.
     var weightUnit: WeightUnit?
@@ -35,7 +39,9 @@ struct CSVWorkoutReader {
     private struct Columns {
         let source: ImportSource
         let count: Int
-        let date, title, exercise, order, reps: Int
+        let date, exercise, reps: Int
+        /// Fitbod has neither.
+        var title, order: Int?
         var kind, end, duration, notes, workoutNotes, superset, seconds, rpe: Int?
         /// More than one if the file has a column for each unit.
         var weights: [(index: Int, unit: WeightUnit?)] = []
@@ -79,6 +85,15 @@ struct CSVWorkoutReader {
                     if name.hasPrefix("weight ("), let unit = WeightUnit.labelled(Self.label(name)) { weights.append((index, unit)) }
                     if name.hasPrefix("distance ("), let unit = DistanceUnit(label: Self.label(name)) { distances.append((index, unit)) }
                 }
+            } else if let date = find("date"), let exercise = find("exercise"), let reps = find("reps"),
+                      let warmUp = find("iswarmup") {
+                source = .fitbod
+                (self.date, self.exercise, self.reps) = (date, exercise, reps)
+                kind = warmUp
+                notes = find("note")
+                seconds = find("duration(s)")
+                weights = find("weight(kg)").map { [($0, .kilograms)] } ?? []
+                distances = find("distance(m)").map { [($0, .meters)] } ?? []
             } else {
                 return nil
             }
@@ -236,7 +251,7 @@ struct CSVWorkoutReader {
             history.skipped[reason, default: []].append(row.line)
         }
 
-        /// Both apps repeat a note on several lines.
+        /// The apps repeat a note on several lines.
         private static func append(_ note: String, to notes: inout [String]) {
             if !note.isEmpty, !notes.contains(note) { notes.append(note) }
         }
@@ -274,7 +289,8 @@ struct CSVWorkoutReader {
 
         private func kind(order: String, type: String) -> SetKind {
             switch columns.source == .strong ? order.lowercased() : type.lowercased() {
-            case "w", "warmup": .warmUp
+            // Fitbod only says whether a set is a warm-up.
+            case "w", "warmup", "true": .warmUp
             case "d", "dropset": .drop
             case "f", "failure": .failure
             default: .working
@@ -288,7 +304,7 @@ struct CSVWorkoutReader {
                 guard let value = CSVTable.number(text, commaIsDecimal: commaIsDecimal) else { throw Unreadable() }
                 return value
             }
-            /// Both apps write zero for "nothing entered".
+            /// The apps write zero for "nothing entered".
             func positive(_ column: Int?) throws -> Double? {
                 guard let value = try number(column), value != 0 else { return nil }
                 guard value > 0 else { throw Unreadable() }

@@ -62,7 +62,7 @@
     "Calves" : {
 
     },
-    "Chalk can’t read this kind of file. Choose a Chalk or Iron backup, or a CSV file from Strong or Hevy." : {
+    "Chalk can’t read this kind of file. Choose a Chalk or Iron backup, or a CSV file from Strong, Hevy or Fitbod." : {
 
     },
     "Chalk couldn’t save a copy of your current data first, so nothing was replaced." : {
@@ -249,7 +249,7 @@
     "That workout is no longer on your iPhone." : {
 
     },
-    "The columns in this file don’t match an export from Strong or Hevy. Export it again in English, without editing it." : {
+    "The columns in this file don’t match an export from Strong, Hevy or Fitbod. Export it again in English, without editing it." : {
 
     },
     "The last two times were tough. Go a bit lighter and build back up." : {

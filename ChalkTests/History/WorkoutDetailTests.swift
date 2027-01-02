@@ -98,6 +98,18 @@ import Testing
         #expect(text.hasSuffix("Barbell Squat\nWarm-up: 20 kg × 10\n1. 100 kg × 5 (RPE \(8.5.formatted()))"))
     }
 
+    /// Fitbod exports only when a workout started.
+    @Test func anUnknownLengthIsNotSharedAsZeroMinutes() throws {
+        let workout = try store.log("Leg Day", exercises: [(HistoryTestStore.squat, [store.lift(100, 5)])])
+        func summary() -> String {
+            WorkoutDetail(workout, library: store.library).shareText(weightUnit: .kilograms, distanceUnit: .kilometers)
+        }
+        #expect(summary().contains("Duration: "))
+        try store.session.edit(workout) { $0.endedAt = $0.startedAt }
+        #expect(!summary().contains("Duration: "))
+        #expect(summary().contains("Sets: 1"))
+    }
+
     @Test func deletedWorkoutsAreRecognised() throws {
         let workout = try store.log("Leg Day", exercises: [(HistoryTestStore.squat, [store.lift(100, 5)])])
         #expect(!workout.wasDeleted)

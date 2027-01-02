@@ -3,6 +3,8 @@ import SwiftUI
 
 /// The ways to begin, for someone without a routine or plan.
 struct HomeFirstSteps: View {
+    /// Workouts can be there before the first routine, for example after an import.
+    let hasWorkouts: Bool
     @Binding var sheet: HomeSheet?
     let onStartEmpty: () -> Void
 
@@ -43,10 +45,12 @@ struct HomeFirstSteps: View {
                     router.openImport()
                 }
             }
-            Text("Finish your first workout and it will show up here.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .padding(.top, 8)
+            if !hasWorkouts {
+                Text("Finish your first workout and it will show up here.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 8)
+            }
         }
         .buttonStyle(.plain)
     }

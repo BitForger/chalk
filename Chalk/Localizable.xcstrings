@@ -1280,6 +1280,9 @@
     "Knock" : {
 
     },
+    "Last done: %@" : {
+
+    },
     "Last done: %@, %@" : {
       "localizations" : {
         "en" : {
@@ -1670,7 +1673,7 @@
     "Only exercises that record the same kind of numbers are listed." : {
 
     },
-    "Open a Chalk or Iron backup, a plan someone sent you, or a CSV file exported from Strong or Hevy. You’ll see what’s inside before anything changes." : {
+    "Open a Chalk or Iron backup, a plan someone sent you, or a CSV file exported from Strong, Hevy or Fitbod. You’ll see what’s inside before anything changes." : {
 
     },
     "Open Settings" : {

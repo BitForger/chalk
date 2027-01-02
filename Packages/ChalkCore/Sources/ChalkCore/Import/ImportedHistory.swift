@@ -1,7 +1,7 @@
 import Foundation
 
 public enum ImportSource: String, Sendable {
-    case iron, strong, hevy
+    case iron, strong, hevy, fitbod
 
     /// Product names, which are not translated.
     public var name: String {
@@ -9,6 +9,7 @@ public enum ImportSource: String, Sendable {
         case .iron: "Iron"
         case .strong: "Strong"
         case .hevy: "Hevy"
+        case .fitbod: "Fitbod"
         }
     }
 }
