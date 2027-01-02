@@ -11501,6 +11501,32 @@
  },
  {
   "alternateNames": [
+   "Plate-Loaded Lat Pulldown"
+  ],
+  "category": "strength",
+  "equipment": "plate-loaded machine",
+  "force": "pull",
+  "id": "Leverage_Lat_Pulldown",
+  "instructions": [
+   "Load the same weight on both sides of the machine. Set the thigh pad so that it holds your legs down, and sit with your arms stretched up to the handles.",
+   "Keep your chest up and pull the handles down toward your shoulders, leading with your elbows.",
+   "Pause when your elbows are beside your ribs, then let the handles rise slowly until your arms are straight.",
+   "Repeat for the planned number of reps. Keep the weight off the stops between them."
+  ],
+  "level": "beginner",
+  "mechanic": "compound",
+  "name": "Leverage Lat Pulldown",
+  "primaryMuscles": [
+   "lats"
+  ],
+  "secondaryMuscles": [
+   "biceps",
+   "middle back",
+   "shoulders"
+  ]
+ },
+ {
+  "alternateNames": [
    "Plate-Loaded Shoulder Press"
   ],
   "category": "strength",
@@ -12316,6 +12342,29 @@
   "category": "strength",
   "equipment": "machine",
   "force": "pull",
+  "id": "Machine_Lat_Pulldown",
+  "instructions": [
+   "Choose a weight on the stack. Set the seat and the thigh pad so that your legs are held down and you can just reach the handles.",
+   "Sit tall with your chest up and your arms straight.",
+   "Pull the handles down until they are level with your upper chest, driving your elbows toward your sides.",
+   "Let the handles rise slowly until your arms are straight again, and repeat for the planned number of reps."
+  ],
+  "level": "beginner",
+  "mechanic": "compound",
+  "name": "Machine Lat Pulldown",
+  "primaryMuscles": [
+   "lats"
+  ],
+  "secondaryMuscles": [
+   "biceps",
+   "middle back",
+   "shoulders"
+  ]
+ },
+ {
+  "category": "strength",
+  "equipment": "machine",
+  "force": "pull",
   "id": "Machine_Bicep_Curl",
   "instructions": [
    "Adjust the seat to the appropriate height and make your weight selection. Place your upper arms against the pads and grasp the handles. This will be your starting position.",
@@ -12709,6 +12758,32 @@
    "glutes",
    "hamstrings",
    "lower back"
+  ]
+ },
+ {
+  "alternateNames": [
+   "Parallel-Grip Lat Pulldown"
+  ],
+  "category": "strength",
+  "equipment": "cable",
+  "force": "pull",
+  "id": "Neutral-Grip_Lat_Pulldown",
+  "instructions": [
+   "Attach a bar with parallel handles about shoulder-width apart to the high pulley. Set the thigh pad so that it holds your legs down.",
+   "Grip the handles with your palms facing each other. Sit with your arms straight and lean back slightly with your chest up.",
+   "Pull the bar down to your upper chest, keeping your elbows close to your body.",
+   "Pause, then let the bar rise slowly until your arms are straight. Repeat for the planned number of reps."
+  ],
+  "level": "beginner",
+  "mechanic": "compound",
+  "name": "Neutral-Grip Lat Pulldown",
+  "primaryMuscles": [
+   "lats"
+  ],
+  "secondaryMuscles": [
+   "biceps",
+   "middle back",
+   "shoulders"
   ]
  },
  {

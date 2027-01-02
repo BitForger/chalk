@@ -20,7 +20,7 @@ private let expected: [PlateLoading: Set<String>] = [
         """),
     .sides: ids("""
         Belt_Squat Calf_Press_On_The_Leg_Press_Machine Hack_Squat Hip_Thrust_Machine Leg_Press Leverage_Chest_Press Leverage_Deadlift
-        Leverage_Decline_Chest_Press Leverage_High_Row Leverage_Incline_Chest_Press Leverage_Iso_Row
+        Leverage_Decline_Chest_Press Leverage_High_Row Leverage_Incline_Chest_Press Leverage_Iso_Row Leverage_Lat_Pulldown
         Leverage_Shoulder_Press Leverage_Shrug Lying_Machine_Squat Narrow_Stance_Hack_Squats
         Narrow_Stance_Leg_Press Pendulum_Squat Reverse_Hyperextension Seated_Calf_Raise
         """),
