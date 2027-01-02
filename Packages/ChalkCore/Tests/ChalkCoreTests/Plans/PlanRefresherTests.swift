@@ -32,7 +32,6 @@ private func drafts(_ proposal: PlanProposal) -> [RoutineDraft] {
                 set.repsUpper = planned.repsUpper
                 return set
             }
-            exercise.usesRepRange = true
             exercise.notes = "Seat 4"
             draft.update(exercise)
         }

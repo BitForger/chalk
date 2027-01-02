@@ -57,6 +57,14 @@ struct RootView: View {
         .opensTransferFiles()
         .errorAlert($watch.problem)
         .errorAlert($sync.error)
+        // Never over a workout.
+        .alert("Update Chalk", isPresented: Binding(
+            get: { sync.showsUpdateNotice && !router.isWorkoutOpen },
+            set: { if !$0, !router.isWorkoutOpen { sync.showsUpdateNotice = false } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            SyncUpdateNotice.text
+        }
         .receivesInvitations()
         .confirmationHost()
         .toggleStyle(.accented)

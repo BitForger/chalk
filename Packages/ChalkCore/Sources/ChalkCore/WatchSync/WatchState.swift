@@ -94,7 +94,7 @@ public struct WorkoutSnapshot: Codable, Equatable, Sendable, Identifiable {
         public var supersetID: UUID?
         /// The user's rest time for this exercise. Zero means no rest.
         public var restSeconds: Double
-        /// The plan's advice. `nil` when there is none, or the phone is too old to send it.
+        /// What progression advises. `nil` when there is none, or the phone is too old to send it.
         public let advice: Advice?
         public var sets: [Set] {
             didSet { sets = Self.derived(sets, advice: advice) }
@@ -132,11 +132,11 @@ public struct WorkoutSnapshot: Codable, Equatable, Sendable, Identifiable {
             var logged: [AdvisedWeight.Set] = []
             for index in result.indices {
                 let set = result[index]
-                if let advice, set.advised != nil {
+                if let advice, set.advised != nil, advice.hasOwnWeights != true {
                     result[index].advised?.weightKilograms = AdvisedWeight.value(
                         above: logged, advice: advice.weightKilograms, isLighter: advice.isLighter)
                 }
-                result[index].surroundings = .init(above: above, isLighter: advice?.isLighter == true)
+                result[index].surroundings = .init(above: above, comesFirst: advice?.comesFirst ?? advice?.isLighter ?? false)
                 logged.append(.init(
                     kind: set.kind, isCompleted: set.isCompleted, weightKilograms: set.values.weightKilograms))
                 if set.kind != .warmUp { above = set.values.filled(from: above) }
@@ -145,18 +145,27 @@ public struct WorkoutSnapshot: Codable, Equatable, Sendable, Identifiable {
         }
     }
 
-    /// The plan's advice for one exercise.
+    /// What progression advises for one exercise.
     public struct Advice: Codable, Equatable, Sendable {
         /// The advised weight, before any weight logged in this workout.
         public var weightKilograms: Double?
-        /// The workout is being taken easier, so the advice wins over an exact rep target.
+        /// The workout is being taken easier.
         public var isLighter: Bool
+        /// Whether the advice wins over an exact rep target. `nil` from an older phone: only on a lighter day.
+        public var comesFirst: Bool?
+        /// Whether each set keeps its own weight, whatever was logged above it.
+        public var hasOwnWeights: Bool?
         /// Why, in a sentence.
         public var message: String?
 
-        public init(weightKilograms: Double? = nil, isLighter: Bool = false, message: String? = nil) {
+        public init(
+            weightKilograms: Double? = nil, isLighter: Bool = false, comesFirst: Bool? = nil, hasOwnWeights: Bool? = nil,
+            message: String? = nil
+        ) {
             self.weightKilograms = weightKilograms
             self.isLighter = isLighter
+            self.comesFirst = comesFirst
+            self.hasOwnWeights = hasOwnWeights
             self.message = message
         }
     }
@@ -167,7 +176,7 @@ public struct WorkoutSnapshot: Codable, Equatable, Sendable, Identifiable {
         public var values: WatchSetValues
         /// The matching set from the last time.
         public var previous: WatchSetValues?
-        /// What the plan advises for a working set.
+        /// What is advised for a working set.
         public var advised: WatchSetValues?
         public var targetRepsLower: Int?
         public var targetRepsUpper: Int?
@@ -178,7 +187,7 @@ public struct WorkoutSnapshot: Codable, Equatable, Sendable, Identifiable {
         fileprivate struct Surroundings: Equatable, Sendable {
             /// The nearest values above, warm-ups aside.
             var above = WatchSetValues()
-            var isLighter = false
+            var comesFirst = false
         }
 
         private enum CodingKeys: String, CodingKey {
@@ -200,15 +209,16 @@ public struct WorkoutSnapshot: Codable, Equatable, Sendable, Identifiable {
         }
 
         /// What to show before the user changes anything, in the same order as on the phone: logged values,
-        /// an exact rep target, the plan's advice, then last time. Without a last time, the set above and
-        /// then the target. On a lighter day the advice comes before the exact target.
+        /// an exact rep target, the advice, then last time. Without a last time, the set above and
+        /// then the target. On a lighter day, for numbers typed in the routine, and when it asks for more, the advice comes
+        /// before the exact target.
         public var suggested: WatchSetValues {
             guard !isCompleted else { return values }
             let advised = advised ?? WatchSetValues()
             var result = values
-            if surroundings.isLighter { result = result.filled(from: advised) }
+            if surroundings.comesFirst { result = result.filled(from: advised) }
             if let reps = targetRepsLower, reps == targetRepsUpper {
-                result = result.filled(from: WatchSetValues(reps: reps))
+                result = result.filled(from: WatchSetValues(reps: max(reps, advised.reps ?? 0)))
             }
             result = result.filled(from: advised)
             if let previous { return result.filled(from: previous) }

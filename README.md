@@ -11,7 +11,8 @@ Chalk is a workout tracker for iPhone, iPad and Apple Watch. It is quick to log 
 
 ## What it does
 
-- **Log a set with one tap.** The weight and reps are filled in from your routine or your last workout.
+- **Log a set with one tap.** The weight and reps are already filled in.
+- **Get stronger without the math.** Routines ask for one more rep each time, then more weight once every set reaches the top of its rep range.
 - **Time your rest** on a screen you can read from the bench, on the Lock Screen or on your wrist.
 - **Follow your own routines,** or answer a few questions and let Chalk build a plan.
 - **See your progress:** records, charts for every lift, and the muscles you have trained.

@@ -18,11 +18,23 @@ enum CloudSchema {
         }
     }
 
+    /// The one record type that is not a stored model. Development makes a type of the first record it gets.
+    private static func initializeSyncVersion() throws {
+        let done = DispatchSemaphore(value: 0)
+        nonisolated(unsafe) var failure: (any Error)?
+        Task.detached {
+            do { _ = try await SyncVersion.exchangeWithICloud(SyncVersion.own) } catch { failure = error }
+            done.signal()
+        }
+        done.wait()
+        if let failure { throw failure }
+    }
+
     private static func initialize() throws {
         let folder = URL.temporaryDirectory.appending(path: "CloudKit Schema \(UUID())", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
-        guard let model = NSManagedObjectModel.makeManagedObjectModel(for: ChalkSchemaV3.models) else {
+        guard let model = NSManagedObjectModel.makeManagedObjectModel(for: CurrentSchema.models) else {
             throw CocoaError(.coreData)
         }
         let description = NSPersistentStoreDescription(url: folder.appending(path: "Schema.store"))
@@ -35,6 +47,7 @@ enum CloudSchema {
         container.loadPersistentStores { failure = $1 }
         if let failure { throw failure }
         try container.initializeCloudKitSchema()
+        try initializeSyncVersion()
     }
 }
 #endif

@@ -119,15 +119,7 @@ public struct PlanBuilder: Sendable {
         // With a barbell around, only barbell lifts go really heavy.
         let isHeavy = exercise.isMainLift
             && (exercise.equipment.contains(.barbell) || !request.equipment.contains(.barbell))
-        if request.goal == .getStronger, isHeavy {
-            return request.experience == .beginner ? 5...8 : 3...6
-        }
-        let isSmall = switch exercise.pattern {
-        case .squat, .hinge, .hipThrust, .singleLeg,
-             .horizontalPush, .verticalPush, .horizontalPull, .verticalPull: false
-        default: true
-        }
-        return request.goal == .buildMuscle && isSmall ? 10...15 : 8...12
+        return request.goal.reps(isHeavy: isHeavy, isSmall: exercise.isSmall, experience: request.experience)
     }
 
     private func name(for request: PlanRequest) -> String {

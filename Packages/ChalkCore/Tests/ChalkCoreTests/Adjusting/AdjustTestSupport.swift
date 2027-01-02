@@ -73,7 +73,7 @@ struct AdjustFixture {
         return Shape(try context.fetch(FetchDescriptor<Workout>(predicate: #Predicate { $0.endedAt == nil }))[0])
     }
 
-    func adjustments() throws -> [WorkoutAdjustment] {
-        try ModelContext(container).fetch(FetchDescriptor<WorkoutAdjustment>())
+    func adjustments() throws -> [SessionAdjustment] {
+        try ModelContext(container).fetch(FetchDescriptor<Workout>()).compactMap(\.adjustment)
     }
 }

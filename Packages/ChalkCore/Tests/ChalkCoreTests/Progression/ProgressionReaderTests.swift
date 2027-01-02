@@ -63,14 +63,14 @@ import Testing
         #expect(reading.plannedSets == 3)
     }
 
-    @Test func otherWorkoutsGetNoAdvice() throws {
+    @Test func anyRoutineGetsAdviceButOtherWorkoutsDoNot() throws {
         let routine = Routine(name: "Own")
         context.insert(routine)
         let exercise = RoutineExercise(exerciseID: squat.id, exerciseName: "Squat")
         routine.append(exercise)
         exercise.append(RoutineSet(targetRepsLower: 6, targetRepsUpper: 10))
         try context.save()
-        #expect(try reading(routine) == nil)
+        #expect(try reading(routine)?.suggestion.reason == .findStartingWeight)
         let empty = try store.startEmpty()
         let added = try store.addExercise(squat, to: empty)
         #expect(try reader.reading(for: added, definition: squat) == nil)

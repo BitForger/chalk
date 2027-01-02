@@ -1,15 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "To keep it on this device, turn off iCloud Sync here first. Sign out once it says Off." : {
-
-    },
-    "Turning Off…" : {
-
-    },
-    "Turning On…" : {
-
-    },
     "“%@” already exists, but it is hidden. You can still save this one." : {
 
     },
@@ -642,6 +633,12 @@
 
     },
     "Chalk" : {
+
+    },
+    "Chalk asks for one more rep each time, up to the maximum." : {
+
+    },
+    "Chalk asks for one more rep each time, up to the maximum. Then it raises the weight." : {
 
     },
     "Chalk can’t reach iCloud. Check your internet connection, then try again." : {
@@ -1380,7 +1377,7 @@
     "Matched Exercises" : {
 
     },
-    "Maximum reps" : {
+    "Maximum" : {
 
     },
     "Merge with My Data" : {
@@ -1398,7 +1395,7 @@
     "min" : {
 
     },
-    "Minimum reps" : {
+    "Minimum" : {
 
     },
     "Minutes" : {
@@ -1489,6 +1486,22 @@
 
     },
     "Next: %@" : {
+
+    },
+    "Next: %@ × %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Next: %1$@ × %2$@"
+          }
+        }
+      }
+    },
+    "Next: %@ reps" : {
+
+    },
+    "Next: 1 rep" : {
 
     },
     "Night" : {
@@ -1646,6 +1659,9 @@
 
     },
     "One notch on the weight stack." : {
+
+    },
+    "One of your other devices has a newer version of Chalk. Update Chalk on this device too. Until then, some of your data may not sync." : {
 
     },
     "One session so far. The line starts with your next one." : {
@@ -1829,6 +1845,9 @@
     "Quick Choices" : {
 
     },
+    "Raise Targets Automatically" : {
+
+    },
     "Range" : {
 
     },
@@ -1961,6 +1980,9 @@
     "Routines" : {
 
     },
+    "Routines ask for one more rep each time, then more weight once every set reaches the top of its rep range. When this is off, you see last time’s numbers." : {
+
+    },
     "RPE" : {
 
     },
@@ -2085,6 +2107,9 @@
 
     },
     "Sets in 4 weeks" : {
+
+    },
+    "Sets the rep range of every exercise. To change just one, use its menu. Your sets keep their reps and weight." : {
 
     },
     "Sets with no numbers" : {
@@ -2449,6 +2474,9 @@
     "To Failure" : {
 
     },
+    "To keep it on this device, turn off iCloud Sync here first. Sign out once it says Off." : {
+
+    },
     "to load" : {
 
     },
@@ -2474,6 +2502,12 @@
 
     },
     "Try Again" : {
+
+    },
+    "Turning Off…" : {
+
+    },
+    "Turning On…" : {
 
     },
     "Type" : {
@@ -2507,6 +2541,9 @@
 
     },
     "Up to Date" : {
+
+    },
+    "Update Chalk" : {
 
     },
     "Updated %@" : {

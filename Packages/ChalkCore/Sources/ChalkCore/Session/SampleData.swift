@@ -97,9 +97,7 @@ public enum SampleData {
                 (set.targetRepsLower, set.targetRepsUpper) = (6, 10)
                 exercise.append(set)
             }
-            if let isSteady = entry.isSteady {
-                context.insert(SteadinessAnswer(workoutExerciseID: exercise.id, isSteady: isSteady))
-            }
+            exercise.isSteady = entry.isSteady
         }
         try context.save()
     }

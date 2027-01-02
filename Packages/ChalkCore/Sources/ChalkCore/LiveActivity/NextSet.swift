@@ -16,7 +16,7 @@ public struct NextSet: Codable, Hashable, Sendable {
     }
 }
 
-extension ChalkSchemaV1.Workout {
+extension Workout {
     /// The first unfinished set, starting from the exercise done last.
     /// Supersets alternate: the member with the fewest finished sets comes next. `nil` when every set is done.
     public var nextUnfinishedSet: WorkoutSet? {
@@ -24,13 +24,16 @@ extension ChalkSchemaV1.Workout {
     }
 
     /// `nextUnfinishedSet`, ready to show.
-    public func nextSet(unit: WeightUnit) -> NextSet? {
+    /// - Parameter suggested: What the app shows where the set has no number of its own yet.
+    public func nextSet(
+        unit: WeightUnit, suggested: (WorkoutSet) -> (weightKilograms: Double?, reps: Int?) = { _ in (nil, nil) }
+    ) -> NextSet? {
         guard let set = nextUnfinishedSet, let exercise = set.exercise else { return nil }
         let sets = exercise.orderedSets
         return NextSet(
             exerciseName: String(exercise.exerciseName.prefix(100)),
             number: (sets.firstIndex { $0 === set } ?? 0) + 1, count: sets.count,
-            detail: set.summary(unit: unit))
+            detail: set.summary(unit: unit, suggested: suggested(set)))
     }
 
     private func nextExercise(in exercises: [WorkoutExercise]) -> WorkoutExercise? {
@@ -63,9 +66,13 @@ extension ChalkSchemaV1.Workout {
     }
 }
 
-extension ChalkSchemaV1.WorkoutSet {
+extension WorkoutSet {
     /// Whatever is filled in, joined: `60 kg × 5`, `20 kg × 5–8`, `1:30`.
-    func summary(unit: WeightUnit) -> String? {
+    func summary(
+        unit: WeightUnit, suggested: (weightKilograms: Double?, reps: Int?) = (nil, nil)
+    ) -> String? {
+        let weightKilograms = weightKilograms ?? suggested.weightKilograms
+        let reps = reps ?? suggested.reps
         var parts: [String] = []
         if let weightKilograms { parts.append(unit.string(fromKilograms: weightKilograms)) }
         if let reps {

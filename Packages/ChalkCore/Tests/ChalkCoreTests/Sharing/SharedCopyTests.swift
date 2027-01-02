@@ -73,9 +73,9 @@ import Testing
         let preference = ExercisePreference(exerciseID: custom.exerciseID)
         preference.note = "SECRET preference"
         context.insert(preference)
-        let adjustment = WorkoutAdjustment(workoutID: workout.id, isLighter: true, minutes: 6199)
-        adjustment.wasShortened = true
-        context.insert(adjustment)
+        (workout.isLighter, workout.timeLimitMinutes, workout.wasShortened) = (true, 6199, true)
+        workout.removedData = Data("SECRET removed".utf8)
+        exercise.isSteady = false
         try context.save()
 
         let after = try await SharedCopy.all(in: container)

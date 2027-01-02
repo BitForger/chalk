@@ -8,7 +8,7 @@ extension WorkoutSessionStore {
     /// Puts the store in order after an import from iCloud, in one save, without telling the observers:
     ///
     /// - Of several workouts, routines, plans or custom exercises with one ID, those with a later date than another
-    ///   are deleted with their children. Answers, adjustments and reviews belong to every copy and stay.
+    ///   are deleted with their children.
     /// - Another device's workout in progress that was last touched over a day ago, and has a set ticked off, is
     ///   ended at its last one. Nothing is removed from it.
     ///
@@ -47,14 +47,15 @@ extension WorkoutSessionStore {
         let finishedIDs = Set(finished.map(\.id))
         let abandoned = try abandoned(
             unfinished.filter { !ownIDs.contains($0.id) && !finishedIDs.contains($0.id) }, now: now)
-        let adjustments = try context.adjustments(for: abandoned.map(\.workout.id))
 
         guard !surplusWorkouts.isEmpty || !surplusRoutines.isEmpty || !surplusPlans.isEmpty
             || !surplusExercises.isEmpty || !abandoned.isEmpty else { return false }
         try commit {
-            for (workout, end) in abandoned { workout.endedAt = end }
-            // Nothing can be put back into a finished workout.
-            for adjustment in adjustments { adjustment.removedData = nil }
+            for (workout, end) in abandoned {
+                workout.endedAt = end
+                // Nothing can be put back into a finished workout.
+                workout.removedData = nil
+            }
             surplusWorkouts.forEach(context.delete)
             surplusRoutines.forEach(context.delete)
             surplusPlans.forEach(context.delete)

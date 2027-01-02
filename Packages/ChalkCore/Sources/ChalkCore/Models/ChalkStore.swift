@@ -13,7 +13,8 @@ public enum ChalkStore {
             .containerURL(forSecurityApplicationGroupIdentifier: appGroup) ?? .applicationSupportDirectory
         let folder = directory.appending(path: "Database", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        return try container(at: folder.appending(path: "Chalk.store"), syncs: syncs)
+        let url = folder.appending(path: "Chalk.store")
+        return try container(at: url, syncs: syncs)
     }
 
     public static func container(at url: URL) throws -> ModelContainer {
@@ -30,7 +31,7 @@ public enum ChalkStore {
         try make(ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none))
     }
 
-    private static var schema: Schema { Schema(versionedSchema: ChalkSchemaV3.self) }
+    private static var schema: Schema { Schema(versionedSchema: CurrentSchema.self) }
 
     private static func make(_ configuration: ModelConfiguration) throws -> ModelContainer {
         try ModelContainer(for: schema, migrationPlan: ChalkMigrationPlan.self, configurations: configuration)

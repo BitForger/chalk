@@ -52,9 +52,7 @@ struct FinishedWorkoutEditor: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .keyboardDoneBar(isShown: isTyping) { isTyping = false }
-            .onReceive(
-                NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification),
-                perform: selectNumber)
+            .selectsTappedNumbers()
             .navigationTitle("Edit Workout")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -78,13 +76,6 @@ struct FinishedWorkoutEditor: View {
         }
         .confirmationHost()
         .interactiveDismissDisabled(draft != original)
-    }
-
-    /// Selects a number when it is tapped, so typing replaces it.
-    private func selectNumber(_ notification: Notification) {
-        guard let field = notification.object as? UITextField,
-              [.numberPad, .decimalPad].contains(field.keyboardType) else { return }
-        field.selectAll(nil)
     }
 
     private func cancel() {

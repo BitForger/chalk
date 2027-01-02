@@ -79,12 +79,6 @@ public struct PlanStore {
         return try context.fetch(descriptor).first?.startedAt
     }
 
-    /// When the user last decided to carry on with, change or refresh the plan.
-    public func lastReview(of plan: TrainingPlan) throws -> Date? {
-        guard !plan.wasDeleted else { return nil }
-        return try context.reviews(of: plan.id).last?.reviewedAt
-    }
-
     // MARK: Creating
 
     /// Stores a suggested plan, with a routine for each day. The sets get a rep range and no weight.
@@ -108,7 +102,6 @@ public struct PlanStore {
                     set.repsUpper = planned.repsUpper
                     return set
                 }
-                exercise.usesRepRange = planned.repsLower != planned.repsUpper
                 draft.update(exercise)
             }
             return draft
@@ -135,7 +128,7 @@ public struct PlanStore {
             try save(context)
         } catch {
             // Without this, trying again would create the plan twice.
-            routines.forEach(delete)
+            routines.forEach(context.delete)
             context.delete(plan)
             throw NotCreatedError()
         }
@@ -146,7 +139,7 @@ public struct PlanStore {
 
     public func markReviewed(_ plan: TrainingPlan, at date: Date = .now) throws {
         guard try context.refetch(plan) else { return }
-        try recordReview(of: plan, at: date)
+        plan.reviewedAt = date
         try commit()
     }
 
@@ -163,7 +156,7 @@ public struct PlanStore {
             day.name = routine.name
             routineStore.write(day, to: routine)
         }
-        try recordReview(of: plan, at: date)
+        plan.reviewedAt = date
         try commit()
     }
 
@@ -180,6 +173,9 @@ public struct PlanStore {
         for (index, day) in days.enumerated() {
             if existing.indices.contains(index) {
                 routineStore.write(day, to: existing[index])
+                // Chosen for the old workouts. The new ones follow the plan.
+                existing[index].goal = nil
+                for set in existing[index].orderedExercises.flatMap(\.orderedSets) { set.start = nil }
                 ids.append(existing[index].id)
             } else {
                 ids.append(routineStore.insert(day, at: nextIndex).id)
@@ -190,7 +186,7 @@ public struct PlanStore {
         plan.name = Self.trimmed(name)
         plan.request = request
         plan.routineIDs = ids
-        try recordReview(of: plan, at: date, isRewritten: true)
+        (plan.reviewedAt, plan.rewrittenAt) = (date, date)
         try commit()
     }
 
@@ -211,11 +207,9 @@ public struct PlanStore {
 
     /// Deletes the plan and its routines for good. Workouts are kept. Ask the user first.
     public func delete(_ plan: TrainingPlan) throws {
-        // Its routines and reviews may belong to another copy of it by now.
+        // Its routines may belong to another copy of it by now.
         guard try context.refetch(plan) else { return }
-        let reviews = try context.reviews(of: plan.id)
         try deleteUnshared(try routines(of: plan), of: plan)
-        reviews.forEach(context.delete)
         context.delete(plan)
         try commit()
     }
@@ -227,16 +221,15 @@ public struct PlanStore {
         try commit()
     }
 
-    /// Swaps an exercise everywhere in the plan. Sets and rep ranges stay; weights are cleared,
+    /// Swaps an exercise everywhere in the plan. Sets and rep ranges stay; weights and start numbers are cleared,
     /// because they belong to the old exercise.
     public func replaceExercise(_ oldID: String, with definition: ExerciseDefinition, in plan: TrainingPlan) throws {
         guard oldID != definition.id, try context.refetch(plan) else { return }
-        for routine in try routines(of: plan) {
-            for exercise in routine.orderedExercises where exercise.exerciseID == oldID {
-                exercise.exerciseID = definition.id
-                exercise.exerciseName = definition.name
-                for set in exercise.orderedSets { set.weightKilograms = nil }
-            }
+        let swapped = try routines(of: plan).flatMap(\.orderedExercises).filter { $0.exerciseID == oldID }
+        for exercise in swapped {
+            exercise.exerciseID = definition.id
+            exercise.exerciseName = definition.name
+            for set in exercise.orderedSets { (set.weightKilograms, set.start) = (nil, nil) }
         }
         try commit()
     }
@@ -245,30 +238,12 @@ public struct PlanStore {
 
     private static func trimmed(_ name: String) -> String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    /// Keeps one review per plan, without saving.
-    /// - Parameter isRewritten: Whether the plan's workouts were written anew just now.
-    private func recordReview(of plan: TrainingPlan, at date: Date, isRewritten: Bool = false) throws {
-        let reviews = try context.reviews(of: plan.id)
-        let review: PlanReview
-        if let newest = reviews.last {
-            review = newest
-            review.reviewedAt = date
-            reviews.dropLast().forEach(context.delete)
-        } else {
-            review = PlanReview(planID: plan.id, reviewedAt: date)
-            context.insert(review)
-        }
-        if isRewritten { review.planChangedAt = date }
-    }
-
     /// Deletes routines, except those another plan also lists.
     private func deleteUnshared(_ routines: [Routine], of plan: TrainingPlan) throws {
         guard !routines.isEmpty else { return }
         let others = Set(try all().filter { $0 !== plan }.flatMap(\.routineIDs))
-        routines.filter { !others.contains($0.id) }.forEach(delete)
+        routineStore.remove(routines.filter { !others.contains($0.id) })
     }
-
-    private func delete(_ routine: Routine) { context.delete(routine) }
 
     /// Saves. A change that cannot be saved stays in memory; see `WorkoutSessionStore` for why.
     private func commit() throws {

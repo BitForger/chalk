@@ -180,15 +180,14 @@ import Testing
         #expect(routine.orderedExercises[0].supersetID == nil)
         let sets = routine.orderedExercises[0].orderedSets
         #expect(sets.map(\.weightKilograms) == [100, 100, 100])
-        #expect(sets.map(\.targetRepsLower) == [6, 5, 5])
-        #expect(sets.map(\.targetRepsUpper) == [6, 8, 8])
+        #expect(sets.map(\.targetRepsLower) == [5, 5, 5], "the range that was aimed for, in every set")
+        #expect(sets.map(\.targetRepsUpper) == [8, 8, 8])
         #expect(try store.create(from: workout, name: "Mine").name == "Mine")
     }
 
     @Test func startedWorkoutGetsTheTargets() throws {
         var draft = draft("Mixed", [squat, plank])
         edit(&draft, 0) { exercise in
-            exercise.usesRepRange = true
             // Typed the wrong way round.
             (exercise.sets[0].repsLower, exercise.sets[0].repsUpper) = (12, 8)
             exercise.sets[0].weightKilograms = 80

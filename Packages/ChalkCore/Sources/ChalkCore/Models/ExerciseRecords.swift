@@ -20,13 +20,17 @@ extension ChalkSchemaV1 {
             self.name = name
         }
     }
+}
 
+extension ChalkSchemaV5 {
     /// The user's own settings for any exercise. If sync ever produces two for one exercise, the newest wins.
     @Model
     public final class ExercisePreference {
         public var exerciseID: String = ""
         public var isFavorite: Bool = false
         public var isHidden: Bool = false
+        /// The user does not want it suggested.
+        public var isAvoided: Bool = false
         /// `nil` uses the default rest time from settings.
         public var restSeconds: Double?
         public var note: String = ""

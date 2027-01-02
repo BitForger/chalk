@@ -24,12 +24,15 @@ public struct WorkoutActivityState: Codable, Hashable, Sendable {
         self.rest = rest
     }
 
-    public init(workout: Workout, unit: WeightUnit, rest: ClosedRange<Date>?) {
+    public init(
+        workout: Workout, unit: WeightUnit, rest: ClosedRange<Date>?,
+        suggested: (WorkoutSet) -> (weightKilograms: Double?, reps: Int?) = { _ in (nil, nil) }
+    ) {
         let sets = workout.orderedExercises.flatMap(\.orderedSets)
         // The system rejects states over 4 KB, so long names are cut.
         self.init(
             title: String(workout.title.prefix(100)), startedAt: workout.startedAt,
-            nextSet: workout.nextSet(unit: unit),
+            nextSet: workout.nextSet(unit: unit, suggested: suggested),
             completedSets: sets.count(where: \.isCompleted), totalSets: sets.count, rest: rest)
     }
 }

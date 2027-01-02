@@ -29,76 +29,95 @@ import Testing
     @Test func version1FilesStillOpenAndRestore() async throws {
         let backup = try ChalkBackup(data: Data(Self.version1.utf8))
         #expect(backup.version == 1)
-        #expect(backup.plans.isEmpty && backup.avoidedExercises.isEmpty && backup.steadinessAnswers.isEmpty)
+        #expect(backup.plans.isEmpty)
         for mode in [RestoreMode.merge, .replace] {
             _ = try await store.transfer.restore(backup, mode: mode)
             let now = try await store.transfer.backup()
-            #expect(now.version == 4)
-            #expect(now.workouts == backup.workouts)
-            #expect(now.routines == backup.routines)
-            #expect(now.customExercises == backup.customExercises)
-            #expect(now.exercisePreferences == backup.exercisePreferences)
+            #expect(now.version == ChalkBackup.currentVersion)
+            // Missing in the file is the same as no.
+            var expected = backup
+            (expected.workouts[0].isLighter, expected.workouts[0].wasShortened) = (false, false)
+            expected.exercisePreferences[0].isAvoided = false
+            #expect(now.workouts == expected.workouts)
+            #expect(now.routines == expected.routines)
+            #expect(now.customExercises == expected.customExercises)
+            #expect(now.exercisePreferences == expected.exercisePreferences)
         }
     }
 
-    @Test func mergeAddsOnlyMissingPlansAvoidedAndAnswers() async throws {
+    @Test func mergeAddsMissingPlansAndLeavesTheOthers() async throws {
         try store.fillEveryField()
         let backup = try await store.transfer.backup()
         let context = ModelContext(store.container)
-        let plan = try #require(try PlanStore(context: context).all().last)
-        context.delete(plan)
+        context.delete(try #require(try PlanStore(context: context).all().last))
         let kept = try #require(try PlanStore(context: context).all().first)
         kept.name = "Edited"
-        try context.fetch(FetchDescriptor<AvoidedExercise>(predicate: #Predicate { $0.exerciseID == "Plank" }))
-            .forEach(context.delete)
-        let answers = try context.fetch(FetchDescriptor<SteadinessAnswer>(sortBy: [SortDescriptor(\.answeredAt)]))
-        answers[0].isSteady.toggle()
-        context.delete(answers[1])
         try context.save()
 
         _ = try await store.transfer.restore(backup, mode: .merge)
         let now = try await store.transfer.backup()
         #expect(Set(now.plans.map(\.id)) == Set(backup.plans.map(\.id)))
         #expect(now.plans.first { $0.id == kept.id }?.name == "Edited")
-        #expect(now.avoidedExercises == backup.avoidedExercises)
-        #expect(now.steadinessAnswers.count == 2)
-        #expect(now.steadinessAnswers.first?.isSteady == !backup.steadinessAnswers[0].isSteady)
     }
 
-    @Test func replaceSwapsTheNewModelsToo() async throws {
+    @Test func replaceSwapsPlansToo() async throws {
         let context = ModelContext(store.container)
         context.insert(TrainingPlan(name: "Mine"))
-        context.insert(AvoidedExercise(exerciseID: "Mine"))
-        context.insert(SteadinessAnswer(workoutExerciseID: UUID(), isSteady: true))
         try context.save()
         let other = try TestStore()
         try other.addWorkout("Theirs")
         let result = try await store.transfer.restore(try await other.transfer.backup(), mode: .replace)
-        // Plans and answers alone are enough to be worth a safety copy.
+        // A plan alone is enough to be worth a safety copy.
         #expect(result.savedSafetyCopy)
         #expect(try store.count(TrainingPlan.self) == 0)
-        #expect(try store.count(AvoidedExercise.self) == 0)
-        #expect(try store.count(SteadinessAnswer.self) == 0)
         let copy = try #require(try store.safetyCopies.all().first)
         #expect(try ChalkBackup(data: Data(contentsOf: copy.url)).plans.map(\.name) == ["Mine"])
+    }
+
+    /// Version 4 and earlier kept these apart from the items they belong to.
+    @Test func whatEarlierFilesKeptApartGoesOnTheItems() async throws {
+        let text = String(Self.version1.dropLast()) + """
+        ,"avoidedExercises":[{"createdAt":5,"exerciseID":"Plank"},{"createdAt":6,"exerciseID":"Pullups"}],
+        "plans":[{"createdAt":600000000,"id":"00000000-0000-0000-0000-000000000007","name":"Mine",
+        "routineIDStrings":[],"sharedID":"00000000-0000-0000-0000-000000000007","sortIndex":0}],
+        "steadinessAnswers":[
+        {"answeredAt":9,"isSteady":false,"workoutExerciseID":"00000000-0000-0000-0000-000000000005"},
+        {"answeredAt":8,"isSteady":true,"workoutExerciseID":"00000000-0000-0000-0000-000000000005"},
+        {"answeredAt":8,"isSteady":true,"workoutExerciseID":"00000000-0000-0000-0000-000000000099"}],
+        "workoutAdjustments":[{"createdAt":9,"isLighter":true,"minutes":30,"wasShortened":true,
+        "workoutID":"00000000-0000-0000-0000-000000000004"}],
+        "planReviews":[{"planChangedAt":3,"planID":"00000000-0000-0000-0000-000000000007","reviewedAt":4}],
+        "routineGoals":[{"chosenAt":5,"goalRaw":"getStronger","routineID":"00000000-0000-0000-0000-000000000001"}],
+        "routineSetStarts":[{"chosenAt":7,"reps":8,"setID":"00000000-0000-0000-0000-000000000003",
+        "weightKilograms":80}]}
+        """
+        let backup = try ChalkBackup(data: Data(text.utf8))
+        _ = try await store.transfer.restore(backup, mode: .replace)
+        let context = ModelContext(store.container)
+        let workout = try #require(try store.workouts().first)
+        #expect(workout.adjustment == SessionAdjustment(isLighter: true, minutes: 30, wasShortened: true))
+        #expect(workout.orderedExercises.map(\.isSteady) == [false])
+        let plan = try #require(try PlanStore(context: context).all().first)
+        #expect(plan.reviewedAt == Date(timeIntervalSinceReferenceDate: 4))
+        #expect(plan.rewrittenAt == Date(timeIntervalSinceReferenceDate: 3))
+        let routine = try #require(try RoutineStore(context: context).all().first)
+        #expect(routine.goal == .getStronger)
+        #expect(routine.orderedExercises[0].orderedSets[0].start
+            == SetStart(reps: 8, weightKilograms: 80, chosenAt: Date(timeIntervalSinceReferenceDate: 7)))
+        let library = try ExerciseLibrary(context: context)
+        #expect(library.avoidedIDs == ["Plank", "Pullups"])
+        #expect(library.isFavorite("Plank") && library.note(for: "Plank") == "Elbows")
     }
 
     @Test func repeatedNewItemsAreRepaired() throws {
         var backup = try ChalkBackup(data: Data(Self.version1.utf8))
         #expect(!backup.isEmpty)
         let id = UUID()
-        backup.avoidedExercises = [.init(exerciseID: "a", createdAt: .now), .init(exerciseID: "a", createdAt: .now)]
-        backup.steadinessAnswers = [
-            .init(workoutExerciseID: id, isSteady: false, answeredAt: .distantPast),
-            .init(workoutExerciseID: id, isSteady: true, answeredAt: .now),
-        ]
         let plan = ChalkBackup.PlanRecord(
             id: id, name: "P", sortIndex: 0, createdAt: .now, routineIDStrings: [], sharedID: id)
         backup.plans = [plan, plan]
         let repaired = backup.repaired()
         #expect(repaired.plans.count == 1)
-        #expect(repaired.avoidedExercises.count == 1)
-        #expect(repaired.steadinessAnswers.map(\.isSteady) == [true])
 
         let only = ChalkBackup(
             createdAt: .now, workouts: [], routines: [], customExercises: [], exercisePreferences: [], plans: [plan])

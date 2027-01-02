@@ -7,6 +7,7 @@ import UIKit
 /// Sync without iCloud, for `-sync-sample`. Changes arrive through a context of its own, as from another device:
 /// - alone: a moment after launch a workout arrives. `on-disk` does the same to a store in a temporary folder, which
 ///   the switch opens anew.
+/// - `outdated`: the same, and another device has a newer version of the store.
 /// - `delete`: when the app comes back from the background, the routines are gone and the workouts renamed.
 /// - `stress`: again and again, something is deleted, changed or added, and now and then everything goes at once, as
 ///   when the user signs out of iCloud. `stress-on-disk` does the same to a store in a temporary folder.

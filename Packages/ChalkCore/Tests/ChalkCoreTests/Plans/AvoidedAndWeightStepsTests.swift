@@ -7,8 +7,11 @@ import Testing
     @Test func avoidingIsStoredAndDuplicatesAreHarmless() throws {
         let container = try ChalkStore.inMemory()
         let context = container.mainContext
-        context.insert(AvoidedExercise(exerciseID: "Plank"))
-        context.insert(AvoidedExercise(exerciseID: "Plank"))
+        for _ in 1...2 {
+            let preference = ExercisePreference(exerciseID: "Plank")
+            preference.isAvoided = true
+            context.insert(preference)
+        }
         try context.save()
         let library = try ExerciseLibrary(context: context)
         #expect(library.avoidedIDs == ["Plank"])
@@ -17,7 +20,7 @@ import Testing
         #expect(library.isAvoided("Pullups"))
         try library.setAvoided(false, for: "Plank")
         #expect(!library.isAvoided("Plank"))
-        #expect(try ModelContext(container).fetch(FetchDescriptor<AvoidedExercise>()).map(\.exerciseID) == ["Pullups"])
+        #expect(try ExerciseLibrary(context: ModelContext(container)).avoidedIDs == ["Pullups"])
     }
 
     @Test func aFailedAvoidIsKeptAndSavedLater() throws {
@@ -32,7 +35,7 @@ import Testing
         #expect(library.isAvoided("Plank"))
         isFull = false
         try library.setAvoided(true, for: "Plank")
-        #expect(try ModelContext(container).fetchCount(FetchDescriptor<AvoidedExercise>()) == 1)
+        #expect(try ModelContext(container).fetch(FetchDescriptor<ExercisePreference>()).map(\.isAvoided) == [true])
     }
 
     @Test func weightStepsAreKeptPerUnit() throws {

@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-extension ChalkSchemaV1 {
+extension ChalkSchemaV5 {
     /// A reusable workout template.
     @Model
     public final class Routine {
@@ -10,6 +10,8 @@ extension ChalkSchemaV1 {
         public var notes: String = ""
         public var sortIndex: Int = 0
         public var createdAt: Date = Date.now
+        /// A `PlanGoal`, once the user has chosen one. Until then a routine of a plan follows the plan. Use `goal`.
+        public var goalRaw: String?
 
         @Relationship(deleteRule: .cascade, inverse: \RoutineExercise.routine)
         public var exercises: [RoutineExercise]? = []
@@ -50,6 +52,10 @@ extension ChalkSchemaV1 {
         public var targetRepsUpper: Int?
         public var durationSeconds: Double?
         public var distanceMeters: Double?
+        /// The reps and weight the user gave the set to start the next workout with, and when. Use `start`.
+        public var startReps: Int?
+        public var startWeightKilograms: Double?
+        public var startChosenAt: Date?
         public var exercise: RoutineExercise?
 
         public init(
@@ -65,7 +71,13 @@ extension ChalkSchemaV1 {
     }
 }
 
-extension ChalkSchemaV1.Routine {
+extension Routine {
+    /// `nil` when none was chosen, or when it was written by a version that knows more goals.
+    public var goal: PlanGoal? {
+        get { goalRaw.flatMap(PlanGoal.init) }
+        set { goalRaw = newValue?.rawValue }
+    }
+
     public var orderedExercises: [RoutineExercise] {
         wasDeleted ? [] : stored(exercises).sorted { $0.sortIndex < $1.sortIndex }
     }
@@ -76,7 +88,7 @@ extension ChalkSchemaV1.Routine {
     }
 }
 
-extension ChalkSchemaV1.RoutineExercise {
+extension RoutineExercise {
     public var orderedSets: [RoutineSet] {
         wasDeleted ? [] : stored(sets).sorted { $0.sortIndex < $1.sortIndex }
     }
@@ -87,9 +99,19 @@ extension ChalkSchemaV1.RoutineExercise {
     }
 }
 
-extension ChalkSchemaV1.RoutineSet {
+extension RoutineSet {
     public var kind: SetKind {
         get { SetKind(rawValue: kindRaw) ?? .working }
         set { kindRaw = newValue.rawValue }
+    }
+    /// `nil` when the user gave it no numbers.
+    public var start: SetStart? {
+        get {
+            startChosenAt.map { SetStart(reps: startReps, weightKilograms: startWeightKilograms, chosenAt: $0) }
+        }
+        set {
+            (startReps, startWeightKilograms, startChosenAt) =
+                (newValue?.reps, newValue?.weightKilograms, newValue?.chosenAt)
+        }
     }
 }

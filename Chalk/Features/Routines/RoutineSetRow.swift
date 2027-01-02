@@ -1,13 +1,13 @@
 import ChalkCore
 import SwiftUI
 
-/// One set in the routine editor: its type, then the targets this exercise uses.
+/// One set in the routine editor: its type, then the numbers the next workout starts with.
 struct RoutineSetRow: View {
     @Binding var set: RoutineDraft.ExerciseSet
     let number: Int
     let tracking: TrackingStyle
-    let usesRepRange: Bool
     let focus: FocusState<RoutineField?>.Binding
+    let onReps: (Int?) -> Void
     /// `nil` for the only set.
     let onDelete: (() -> Void)?
 
@@ -39,10 +39,10 @@ struct RoutineSetRow: View {
             if tracking == .bodyweightReps { Text(verbatim: "+").foregroundStyle(.secondary).accessibilityHidden(true) }
             RoutineValueField(
                 label: tracking == .bodyweightReps ? "Added weight" : "Weight",
-                text: set.weightKilograms.map { RoutineInput.text(settings.weightUnit.value(fromKilograms: $0)) } ?? "",
+                text: set.startWeightKilograms.map { RoutineInput.text(settings.weightUnit.value(fromKilograms: $0)) } ?? "",
                 field: .weight(set.id), focus: focus
             ) { typed in
-                set.weightKilograms = RoutineInput.decimal(typed).map(settings.weightUnit.kilograms)
+                set.startWeightKilograms = RoutineInput.decimal(typed).map(settings.weightUnit.kilograms)
             }
             unit(settings.weightUnit.symbol)
         }
@@ -51,19 +51,9 @@ struct RoutineSetRow: View {
     private var reps: some View {
         HStack(spacing: 6) {
             RoutineValueField(
-                label: usesRepRange ? "Minimum reps" : "Reps", text: set.repsLower.map(String.init) ?? "",
-                keyboard: .numberPad, field: .repsLower(set.id), focus: focus
-            ) { typed in
-                set.repsLower = RoutineInput.count(typed)
-                if !usesRepRange { set.repsUpper = set.repsLower }
-            }
-            if usesRepRange {
-                Text(verbatim: "–").foregroundStyle(.secondary).accessibilityHidden(true)
-                RoutineValueField(
-                    label: "Maximum reps", text: set.repsUpper.map(String.init) ?? "",
-                    keyboard: .numberPad, field: .repsUpper(set.id), focus: focus
-                ) { set.repsUpper = RoutineInput.count($0) }
-            }
+                label: "Reps", text: set.startReps.map(String.init) ?? "", keyboard: .numberPad,
+                field: .reps(set.id), focus: focus
+            ) { onReps(RoutineInput.count($0)) }
             unit(String(localized: "reps"))
         }
     }

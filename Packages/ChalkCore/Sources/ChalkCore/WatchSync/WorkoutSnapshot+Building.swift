@@ -5,7 +5,7 @@ extension WorkoutSnapshot {
     ///   - previous: completed sets from the last time, by exercise ID.
     ///   - restSeconds: the rest time by exercise ID.
     ///   - isLighter: `nil` for a workout that is not from a plan.
-    ///   - advice: the plan's advice for an exercise.
+    ///   - advice: what progression advises for an exercise.
     @MainActor
     public init(
         _ workout: Workout, units: DisplayUnits, savesToHealth: Bool, startsRest: Bool, rest: Rest?,
@@ -28,6 +28,7 @@ extension WorkoutSnapshot {
                     advice: reading.map {
                         Advice(
                             weightKilograms: $0.suggestion.weightKilograms, isLighter: $0.isLighter,
+                            comesFirst: $0.comesFirst, hasOwnWeights: $0.hasOwnWeights,
                             message: $0.suggestion.message(unit: units.weight))
                     },
                     sets: zip(sets, matches).map { set, previous in
@@ -52,7 +53,7 @@ extension WorkoutSnapshot {
     }
 }
 
-extension ChalkSchemaV1.WorkoutSet {
+extension WorkoutSet {
     public var watchValues: WatchSetValues {
         get {
             WatchSetValues(

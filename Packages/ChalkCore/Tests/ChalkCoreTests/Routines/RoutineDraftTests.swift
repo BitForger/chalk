@@ -29,17 +29,29 @@ import Testing
         #expect(exercise.sets[0].id != exercise.sets[1].id)
     }
 
-    @Test func leavingRepRangeKeepsTheLowerNumber() {
+    @Test func aRepRangeIsTheExercisesAndLeavesTheSetsAlone() {
         var exercise = draft(1).exercises[0]
-        exercise.usesRepRange = true
-        (exercise.sets[0].repsLower, exercise.sets[0].repsUpper) = (8, 12)
-        exercise.usesRepRange = false
-        #expect(exercise.sets[0].repsLower == 8)
-        #expect(exercise.sets[0].repsUpper == 8)
-        exercise.usesRepRange = true
-        (exercise.sets[0].repsLower, exercise.sets[0].repsUpper) = (nil, 12)
-        exercise.usesRepRange = false
-        #expect(exercise.sets[0].repsLower == 12)
+        (exercise.sets[0].startReps, exercise.sets[0].startWeightKilograms) = (8, 86)
+        exercise.addSet()
+        var warmUp = RoutineDraft.ExerciseSet()
+        (warmUp.kind, warmUp.repsLower, warmUp.repsUpper, warmUp.startReps) = (.warmUp, 5, 5, 5)
+        exercise.sets.insert(warmUp, at: 0)
+        exercise.repRange = .init(lower: 6, upper: 10)
+        #expect(exercise.repRange == .init(lower: 6, upper: 10))
+        #expect(exercise.sets.map(\.repsLower) == [5, 6, 6] && exercise.sets.map(\.repsUpper) == [5, 10, 10])
+        #expect(exercise.sets.map(\.startReps) == [5, 8, 8] && exercise.sets.map(\.startWeightKilograms) == [nil, 86, 86])
+        // And the other way round.
+        exercise.start(exercise.sets[1].id, withReps: 9)
+        #expect(exercise.sets.map(\.startReps) == [5, 9, 8] && exercise.repRange == .init(lower: 6, upper: 10))
+    }
+
+    @Test func repsWithoutARangeAreTheTarget() {
+        var exercise = draft(1).exercises[0]
+        exercise.addSet()
+        exercise.start(exercise.sets[0].id, withReps: 12)
+        exercise.start(exercise.sets[1].id, withReps: 10)
+        #expect(exercise.sets.map(\.repsLower) == [12, 10] && exercise.sets.map(\.repsUpper) == [12, 10])
+        #expect(exercise.repRange == .init())
     }
 
     @Test func supersetsJoinAndNumberFromTheTop() {

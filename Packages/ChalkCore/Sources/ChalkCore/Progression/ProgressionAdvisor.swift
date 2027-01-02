@@ -57,21 +57,37 @@ public struct ProgressionAdvisor: Sendable {
     public struct Suggestion: Hashable, Sendable {
         /// `nil` for bodyweight, or when there is nothing to go on yet.
         public var weightKilograms: Double?
-        /// The aim for each set.
+        /// The aim for a set that `setReps` says nothing about.
         public var reps: Int
+        /// The aim for each of last time's sets, in order, where they moved on from what each of them reached.
+        /// Empty when every set aims for `reps`.
+        public var setReps: [Int] = []
         public var reason: Reason
+
+        /// The aim for a working set, counted from 0.
+        public func reps(forSet index: Int) -> Int {
+            setReps.indices.contains(index) ? setReps[index] : reps
+        }
     }
 
     /// Why, with what the UI needs to say it in one sentence.
     public enum Reason: Hashable, Sendable {
         case findStartingWeight
         case findStartingReps
+        /// Never done before, but the routine has a weight to start with.
+        case startWithSavedWeight
+        /// The user gave the routine's sets these numbers.
+        case startsAsTyped
+        /// The sets have different weights, so each goes up by itself.
+        case eachSetAlone
         /// Every set reached `reached` reps.
         case increaseWeight(reached: Int, addedKilograms: Double)
         case repeatUntilSteady
         /// The next weight is a big jump, so build up to `goal` reps first.
         case addRepsBeforeWeight(goal: Int)
         case addRep
+        /// Some sets are at the top of the range already, so only the others go up.
+        case addRepBelowTop(top: Int)
         case aimForBottom(reps: Int)
         case finishAllSets
         case reduceWeight
@@ -134,28 +150,44 @@ public struct ProgressionAdvisor: Sendable {
         let isIncomplete = isMissingSets(last)
 
         if !isIncomplete && weakest >= target.repsUpper {
-            return atTop(target, weight: weight, weakest: weakest, isSteady: last.isSteady)
+            return atTop(target, last, weight: weight, weakest: weakest)
         }
         if isBelow(target, last) {
-            // A second miss only counts against this weight if it was not already lowered in between.
+            // A second miss only counts against this weight if it was not already lowered in between, and if there
+            // was no progress: someone may be on the way up to a range they have just chosen.
             if let earlier = judged.dropFirst().first, isBelow(target, earlier),
-               let previous = reference(earlier.sets)?.weight,
+               let previous = reference(earlier.sets)?.weight, !(isSame(weight, previous) && isMore(last, than: earlier)),
                value(weight) >= value(previous) - Self.tolerance,
                let reduced = reduced(weight) {
-                return Suggestion(weightKilograms: reduced, reps: target.repsLower, reason: .reduceWeight)
+                // Without a known aim, such as in imported workouts, fewer reps may be just what was wanted.
+                let isMiss = last.targetReps != nil || earlier.targetReps != nil
+                return Suggestion(
+                    weightKilograms: reduced, reps: target.repsLower,
+                    reason: isMiss ? .reduceWeight : .matchRepRange(lower: target.repsLower, upper: target.repsUpper))
             }
-            return Suggestion(weightKilograms: weight, reps: target.repsLower, reason: .aimForBottom(reps: target.repsLower))
         }
 
-        let aim = min(max(weakest + 1, target.repsLower), target.repsUpper)
+        // A fixed count is asked for as it is. A range is reached one rep at a time, also from below.
+        let isFixed = target.repsLower == target.repsUpper
+        func next(_ reps: Int) -> Int { isFixed ? target.repsUpper : min(reps + 1, target.repsUpper) }
+        let aim = next(weakest)
         let reason: Reason = if isIncomplete || weakest >= target.repsUpper {
             .finishAllSets
-        } else if weakest + 1 < target.repsLower {
+        } else if weakest < target.repsLower, aim == target.repsLower {
             .aimForBottom(reps: aim)
         } else {
-            .addRep
+            addingReps(target, sets.map(\.reps))
         }
-        return Suggestion(weightKilograms: weight, reps: aim, reason: reason)
+        // A set done with another weight says nothing about how many reps this one allows.
+        let setReps = last.sets.map { set in
+            set.weightKilograms.map { isSame($0, weight) } ?? false ? next(set.reps) : aim
+        }
+        return Suggestion(weightKilograms: weight, reps: aim, setReps: setReps, reason: reason)
+    }
+
+    /// One more rep for every set, or only for those that are not at the top yet.
+    private func addingReps(_ target: Target, _ reps: [Int]) -> Reason {
+        reps.contains { $0 >= target.repsUpper } ? .addRepBelowTop(top: target.repsUpper) : .addRep
     }
 
     /// The advice for a day the user chose to take easier: about 10% less weight, at the bottom of the
@@ -196,28 +228,35 @@ public struct ProgressionAdvisor: Sendable {
 
     /// With no weight to change, progress is reps only, also from below the range.
     private func bodyweight(_ target: Target, _ last: Session) -> Suggestion {
-        let weakest = last.sets.map(\.reps).min() ?? target.repsLower
-        if isMissingSets(last) {
-            return Suggestion(reps: min(weakest + 1, target.repsUpper), reason: .finishAllSets)
-        }
+        let reps = last.sets.map(\.reps)
+        let weakest = reps.min() ?? target.repsLower
+        let next = Suggestion(
+            weightKilograms: nil, reps: min(weakest + 1, target.repsUpper),
+            setReps: reps.map { min($0 + 1, target.repsUpper) }, reason: .finishAllSets)
+        if isMissingSets(last) { return next }
         if weakest >= target.repsUpper {
             return last.isSteady == false
                 ? Suggestion(reps: min(weakest, stretchGoal(target)), reason: .repeatUntilSteady)
                 : Suggestion(reps: target.repsUpper, reason: .tryHarderVariation(reached: target.repsUpper))
         }
-        return Suggestion(reps: weakest + 1, reason: .addRep)
+        return Suggestion(
+            weightKilograms: nil, reps: next.reps, setReps: next.setReps, reason: addingReps(target, reps))
     }
 
-    private func atTop(_ target: Target, weight: Double, weakest: Int, isSteady: Bool?) -> Suggestion {
+    private func atTop(_ target: Target, _ last: Session, weight: Double, weakest: Int) -> Suggestion {
         let goal = stretchGoal(target)
         let repeated = min(weakest, goal)
-        if isSteady == false {
+        if last.isSteady == false {
             return Suggestion(weightKilograms: weight, reps: repeated, reason: .repeatUntilSteady)
         }
         // On a light weight one step is a large share of it (5 to 10 lb doubles it), so earn it with more reps.
         let isBigJump = step > value(weight) * 0.1 + Self.tolerance
         if isBigJump && weakest < goal {
-            return Suggestion(weightKilograms: weight, reps: weakest + 1, reason: .addRepsBeforeWeight(goal: goal))
+            let setReps = last.sets.map { set in
+                set.weightKilograms.map { isSame($0, weight) } ?? false ? min(set.reps + 1, goal) : weakest + 1
+            }
+            return Suggestion(
+                weightKilograms: weight, reps: weakest + 1, setReps: setReps, reason: .addRepsBeforeWeight(goal: goal))
         }
         guard let next = stored(snapped(value(weight)) + step) else {
             return Suggestion(weightKilograms: weight, reps: repeated, reason: .addRep)
@@ -262,6 +301,10 @@ public struct ProgressionAdvisor: Sendable {
         if let planned = session.targetReps, planned != target.repsLower...target.repsUpper { return false }
         guard let sets = reference(session.sets)?.sets else { return false }
         return sets.count(where: { $0.reps < target.repsLower }) * 2 > sets.count
+    }
+
+    private func isMore(_ session: Session, than earlier: Session) -> Bool {
+        session.sets.reduce(0) { $0 + $1.reps } > earlier.sets.reduce(0) { $0 + $1.reps }
     }
 
     private func isMissingSets(_ session: Session) -> Bool {
@@ -355,6 +398,12 @@ extension ProgressionAdvisor.Suggestion {
             String(localized: "Lighter today. This won’t count against your progress.", bundle: .module)
         case .findStartingWeight:
             String(localized: "Pick a weight you could lift about 2 more times after your last rep.", bundle: .module)
+        case .startWithSavedWeight:
+            String(localized: "Starts with the weight saved in your routine. Change it if it feels wrong.", bundle: .module)
+        case .startsAsTyped:
+            String(localized: "Starts with the numbers you set in the routine.", bundle: .module)
+        case .eachSetAlone:
+            String(localized: "Each set has its own weight, so each goes up by itself.", bundle: .module)
         case .findStartingReps:
             String(localized: "Stop each set when you could still do about 2 more reps.", bundle: .module)
         case .increaseWeight(let reached, let added):
@@ -367,6 +416,8 @@ extension ProgressionAdvisor.Suggestion {
             String(localized: "The next weight is a big jump. Build up to \(goal) reps first.", bundle: .module)
         case .addRep:
             String(localized: "Try one more rep than last time.", bundle: .module)
+        case .addRepBelowTop(let top):
+            String(localized: "You reached \(top) reps on some sets. Add a rep to the others.", bundle: .module)
         case .aimForBottom(let reps):
             reps == 1
                 ? String(localized: "Aim for at least 1 rep on each set.", bundle: .module)

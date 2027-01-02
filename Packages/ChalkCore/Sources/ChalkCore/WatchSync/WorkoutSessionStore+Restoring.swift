@@ -7,9 +7,7 @@ extension WorkoutSessionStore {
     /// Does nothing when no adjustment took the set out, for example because the user deleted it.
     public func restoreRemovedSet(_ setID: UUID, in workout: Workout) throws {
         try require(workout)
-        guard let record = try context.adjustments(for: [workout.id]).last, let data = record.removedData else {
-            return
-        }
+        guard let data = workout.removedData else { return }
         var removed = try RemovedWork(data: data)
         var back = RemovedWork()
         if let index = removed.sets.firstIndex(where: { $0.record.id == setID }) {
@@ -26,7 +24,7 @@ extension WorkoutSessionStore {
         planChanges += 1
         try commit {
             apply(restored, without: SessionAdjuster.Cut(), to: workout)
-            record.removedData = remaining
+            workout.removedData = remaining
         } then: {
             notifyChange(of: workout)
         }

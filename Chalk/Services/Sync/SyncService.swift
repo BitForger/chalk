@@ -63,6 +63,11 @@ final class SyncService {
         return lastSync.map(State.upToDate) ?? .syncing
     }
 
+    /// Whether another device syncs with a newer version of the store. Its new values do not arrive here.
+    private(set) var needsUpdate = false
+    /// Set once per launch when `needsUpdate` is found out. `RootView` shows it.
+    var showsUpdateNotice = false
+
     /// What went wrong while taking in changes from iCloud. `RootView` shows it.
     var error: (any Error)?
 
@@ -79,6 +84,7 @@ final class SyncService {
     private var accountProblem: SharingError?
     private var lastSync: Date?
 
+    @ObservationIgnored private var hasShownUpdateNotice = false
     @ObservationIgnored private var hasDownloaded = false
     @ObservationIgnored private var isTakingInNeeded = false
     @ObservationIgnored private var takingIn: Task<Void, Never>?
@@ -88,14 +94,17 @@ final class SyncService {
     @ObservationIgnored private let library: ExerciseLibrary
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let accountStatus: () async throws -> CKAccountStatus
+    @ObservationIgnored private let exchangeVersion: (Int) async throws -> Int
     @ObservationIgnored private let wait: (TimeInterval) async -> Void
     @ObservationIgnored private let reloadWidgets: () -> Void
     @ObservationIgnored private let share: () -> Void
 
+    /// `exchangeVersion` tells the other devices the version of this one, and returns the newest (see `SyncVersion`).
     /// `wait` passes the time in which the downloads of one burst arrive.
     init(
         session: WorkoutSessionStore, library: ExerciseLibrary, settings: AppSettings, isRunning: Bool,
         accountStatus: @escaping () async throws -> CKAccountStatus,
+        exchangeVersion: @escaping (Int) async throws -> Int,
         wait: @escaping (TimeInterval) async -> Void = { try? await Task.sleep(for: .seconds($0)) },
         reloadWidgets: @escaping () -> Void = { WidgetCenter.shared.reloadAllTimelines() },
         share: @escaping () -> Void
@@ -105,6 +114,7 @@ final class SyncService {
         self.settings = settings
         self.isRunning = isRunning
         self.accountStatus = accountStatus
+        self.exchangeVersion = exchangeVersion
         self.wait = wait
         self.reloadWidgets = reloadWidgets
         self.share = share
@@ -117,7 +127,10 @@ final class SyncService {
     /// Asks about the account now, and handles what the system reports from here on.
     func follow(_ notices: AsyncStream<SyncNotice>) {
         guard isRunning else { return }
-        Task { await checkAccount() }
+        Task {
+            await checkAccount()
+            await checkVersion()
+        }
         following = Task { [weak self] in
             for await notice in notices { await self?.handle(notice) }
         }
@@ -133,6 +146,7 @@ final class SyncService {
         runningEvents = []
         problems = [:]
         accountProblem = nil
+        needsUpdate = false
         if let notices { follow(notices) }
     }
 
@@ -148,7 +162,9 @@ final class SyncService {
             hasDownloaded = false
             lastSync = nil
             problems = [:]
+            needsUpdate = false
             await checkAccount()
+            await checkVersion()
         }
     }
 
@@ -185,6 +201,16 @@ final class SyncService {
         }
     }
 
+    private func checkVersion() async {
+        // If iCloud cannot be asked now, the next download asks again.
+        guard isRunning, !needsUpdate, let newest = try? await exchangeVersion(SyncVersion.own),
+              isRunning, newest > SyncVersion.own, !needsUpdate else { return }
+        needsUpdate = true
+        guard !hasShownUpdateNotice else { return }
+        hasShownUpdateNotice = true
+        showsUpdateNotice = true
+    }
+
     // MARK: Taking in changes
 
     private func takeInIfNeeded() {
@@ -195,6 +221,8 @@ final class SyncService {
             guard !isReplacingData else { return }
             isTakingInNeeded = false
             takeIn()
+            // What arrived may come from a device that was just updated.
+            await checkVersion()
         }
     }
 

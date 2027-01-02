@@ -29,6 +29,9 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Toggle(isOn: $settings.raisesTargets) {
+                        SettingsLabel("Raise Targets Automatically", systemImage: "chart.line.uptrend.xyaxis", color: .green)
+                    }
                     NavigationLink {
                         WeightStepsView()
                     } label: {
@@ -41,6 +44,8 @@ struct SettingsView: View {
                             SettingsLabel("Avoided Exercises", systemImage: "hand.raised.fill", color: .orange)
                         }
                     }
+                } footer: {
+                    Text("Routines ask for one more rep each time, then more weight once every set reaches the top of its rep range. When this is off, you see last time’s numbers.")
                 }
 
                 Section {

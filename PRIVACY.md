@@ -12,7 +12,7 @@ Chalk copies your data to iCloud only if you turn on iCloud Sync or share your w
 
 ## iCloud Sync
 
-iCloud Sync keeps Chalk the same on all your devices. It is off until you turn it on in Settings > iCloud Sync. While it is on, your workouts, routines, plans, custom exercises and exercise settings are stored in your own iCloud as well as on your devices. That includes your notes, your effort ratings (RPE), a workout in progress, and whether a workout was made lighter or shorter. It does not include app settings such as units, or anything Chalk reads from Apple Health.
+iCloud Sync keeps Chalk the same on all your devices. It is off until you turn it on in Settings > iCloud Sync. While it is on, your workouts, routines, plans, custom exercises and exercise settings are stored in your own iCloud as well as on your devices. That includes your notes, your effort ratings (RPE), a workout in progress, and whether a workout was made lighter or shorter. Chalk also stores the version number of its data there, so that it can tell you when another of your devices needs an update. It does not include app settings such as units, or anything Chalk reads from Apple Health.
 
 Only you can read this data. The developer cannot, and training partners cannot. Apple stores it under its own privacy policy.
 

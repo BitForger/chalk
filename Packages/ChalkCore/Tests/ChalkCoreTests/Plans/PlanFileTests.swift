@@ -74,7 +74,6 @@ import Testing
         squat.sets[1].repsLower = 6
         squat.sets[1].repsUpper = 10
         squat.sets[1].weightKilograms = 123.4567
-        squat.usesRepRange = true
         first.update(squat)
         var plank = first.exercises[1]
         plank.sets[0].durationSeconds = 45

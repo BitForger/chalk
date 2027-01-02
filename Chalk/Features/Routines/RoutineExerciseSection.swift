@@ -6,6 +6,7 @@ struct RoutineExerciseSection: View {
     @Binding var draft: RoutineDraft
     @Binding var exercise: RoutineDraft.Exercise
     let focus: FocusState<RoutineField?>.Binding
+    let onRepRange: () -> Void
 
     @Environment(ExerciseLibrary.self) private var library
     @Environment(\.confirm) private var confirm
@@ -15,7 +16,10 @@ struct RoutineExerciseSection: View {
     private var definition: ExerciseDefinition? { library.definition(for: exercise.exerciseID) }
     private var tracking: TrackingStyle { definition?.tracking ?? exercise.fallbackTracking }
     private var name: String { definition?.name ?? exercise.name }
-    private var usesReps: Bool { tracking == .weightAndReps || tracking == .bodyweightReps }
+    private var hasRepRange: Bool {
+        (tracking == .weightAndReps || tracking == .bodyweightReps)
+            && exercise.sets.contains { $0.kind == .working || $0.kind == .failure }
+    }
 
     var body: some View {
         Section {
@@ -47,7 +51,7 @@ struct RoutineExerciseSection: View {
             ForEach(Array(exercise.sets.enumerated()), id: \.element.id) { index, set in
                 RoutineSetRow(
                     set: $exercise[set: set], number: index + 1, tracking: tracking,
-                    usesRepRange: exercise.usesRepRange, focus: focus,
+                    focus: focus, onReps: { exercise.start(set.id, withReps: $0) },
                     onDelete: exercise.sets.count == 1 ? nil : { withAnimation { exercise.sets.removeAll { $0.id == set.id } } }
                 )
                 .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
@@ -68,8 +72,6 @@ struct RoutineExerciseSection: View {
             // Otherwise a tap anywhere in the row would press both.
             .buttonStyle(.borderless)
         }
-        // The change rewrites reps, so a field must stop showing what was typed in it.
-        .onChange(of: exercise.usesRepRange) { focus.wrappedValue = nil }
     }
 
     private var addSet: some View {
@@ -85,7 +87,13 @@ struct RoutineExerciseSection: View {
     }
 
     @ViewBuilder private var options: some View {
-        if usesReps { Toggle("Rep Range", systemImage: "arrow.left.and.right", isOn: $exercise.usesRepRange) }
+        if hasRepRange {
+            Button(action: onRepRange) {
+                Text("Rep Range")
+                if let range = exercise.repRange.ordered { Text(RoutineTargetText.reps(range)) }
+                Image(systemName: "arrow.left.and.right")
+            }
+        }
         if exercise.notes.isEmpty, !isShowingNotes {
             Button("Add Notes", systemImage: "note.text") { isShowingNotes = true }
         }

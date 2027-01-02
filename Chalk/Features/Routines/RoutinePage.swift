@@ -35,9 +35,12 @@ private struct RoutinePageContent: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.workoutCovers) private var covers
     @Environment(ExerciseLibrary.self) private var library
+    @Environment(AppSettings.self) private var settings
     @Query private var lastWorkouts: [Workout]
     @State private var isShowingMuscles = false
     @State private var error: (any Error)?
+    /// The routine with what its next workout starts with.
+    @State private var filledIn: RoutineDraft?
 
     init(routine: Routine, onEdit: @escaping () -> Void) {
         self.routine = routine
@@ -53,6 +56,8 @@ private struct RoutinePageContent: View {
     var body: some View {
         // Reads through a draft so the preview and the editor always agree.
         let draft = RoutineDraft(routine)
+        let numbers = Dictionary(
+            (filledIn?.exercises ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let muscles = MuscleLoadSummary(draft) { library.definition(for: $0) }
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
@@ -81,8 +86,8 @@ private struct RoutinePageContent: View {
                             if index > 0 { Divider().padding(.leading, 92) }
                             NavigationLink(value: HomeRoute.exercise(exercise.exerciseID)) {
                                 RoutineExerciseSummary(
-                                    number: index + 1, exercise: exercise,
-                                    supersetNumber: draft.supersetNumber(of: exercise))
+                                    number: index + 1, exercise: numbers[exercise.id] ?? exercise,
+                                    supersetNumber: draft.supersetNumber(of: exercise), showsNext: true)
                             }
                             .buttonStyle(.plain)
                             .accessibilityHint("Shows exercise details")
@@ -113,6 +118,23 @@ private struct RoutinePageContent: View {
         }
         .sheet(isPresented: $isShowingMuscles) { MuscleSheet(summary: muscles, showsProgress: false) }
         .errorAlert($error)
+        .onAppear(perform: loadNext)
+        .onReceive(NotificationCenter.default.storeChanges.receive(on: RunLoop.main)) { _ in loadNext() }
+        .onChange(of: settings.raisesTargets, loadNext)
+        .onChange(of: settings.weightSteps, loadNext)
+    }
+
+    /// Works out the numbers once per change, as it reads the history of every exercise.
+    private func loadNext() {
+        guard !routine.wasDeleted else { return }
+        do {
+            var draft = RoutineDraft(routine)
+            try ProgressionReader(context: context, settings: settings)
+                .fillIn(&draft, from: routine, definition: library.definition)
+            filledIn = draft
+        } catch {
+            self.error = error
+        }
     }
 
     private func header(_ draft: RoutineDraft) -> some View {

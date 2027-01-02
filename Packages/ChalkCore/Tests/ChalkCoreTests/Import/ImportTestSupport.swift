@@ -18,7 +18,7 @@ struct TestStore {
     /// Fills every field of every model, and adds a second of each with every optional left out.
     func fillEveryField() throws {
         let context = ModelContext(container)
-        try Self.fillVersion1Fields(context)
+        try Self.fillAllButPlans(context)
         let plan = TrainingPlan(name: "Full body", sortIndex: 2)
         plan.createdAt = Date(timeIntervalSinceReferenceDate: 2.5)
         plan.routineIDs = [UUID(), UUID()]
@@ -26,25 +26,12 @@ struct TestStore {
         plan.sharedID = UUID()
         context.insert(plan)
         context.insert(TrainingPlan(name: ""))
-        context.insert(AvoidedExercise(exerciseID: "Plank"))
-        context.insert(AvoidedExercise(exerciseID: "Pullups"))
-        context.insert(SteadinessAnswer(workoutExerciseID: UUID(), isSteady: true))
-        context.insert(SteadinessAnswer(workoutExerciseID: UUID(), isSteady: false))
-        let adjustment = WorkoutAdjustment(
-            workoutID: UUID(), isLighter: true, minutes: 30, createdAt: Date(timeIntervalSinceReferenceDate: 3.5))
-        adjustment.wasShortened = true
-        adjustment.removedData = Data("removed".utf8)
-        context.insert(adjustment)
-        context.insert(WorkoutAdjustment(workoutID: UUID()))
-        let review = PlanReview(planID: plan.id, reviewedAt: Date(timeIntervalSinceReferenceDate: 4.5))
-        review.planChangedAt = Date(timeIntervalSinceReferenceDate: 3.5)
-        context.insert(review)
-        context.insert(PlanReview(planID: UUID()))
+        (plan.reviewedAt, plan.rewrittenAt) = (Date(timeIntervalSinceReferenceDate: 4.5), Date(timeIntervalSinceReferenceDate: 3.5))
         try context.save()
     }
 
-    /// The same for the models that version 1 of the store already had.
-    static func fillVersion1Fields(_ context: ModelContext) throws {
+    /// The same for the models other than plans.
+    static func fillAllButPlans(_ context: ModelContext) throws {
         let workout = Workout(title: "Push “A”, heavy", startedAt: Date(timeIntervalSinceReferenceDate: 700_000_000.123456))
         workout.endedAt = Date(timeIntervalSinceReferenceDate: 700_003_600.1)
         workout.notes = "Line one\nLine two 💪"
@@ -52,10 +39,12 @@ struct TestStore {
         workout.importID = "strong:2024-01-01T10:00:00"
         workout.healthKitID = UUID()
         workout.healthRecorder = .watch
+        (workout.isLighter, workout.timeLimitMinutes, workout.wasShortened) = (true, 30, true)
         context.insert(workout)
         let exercise = WorkoutExercise(exerciseID: "Barbell_Squat", exerciseName: "Barbell Squat", sortIndex: 3)
         exercise.supersetID = UUID()
         exercise.notes = "Belt"
+        exercise.isSteady = false
         exercise.workout = workout
         let set = WorkoutSet(
             sortIndex: 2, kind: .drop, weightKilograms: 102.05828325, reps: 5, durationSeconds: 33.3,
@@ -67,10 +56,14 @@ struct TestStore {
         WorkoutSet().exercise = exercise
         let bare = WorkoutExercise(exerciseID: "gone", exerciseName: "Gone")
         bare.workout = workout
-        context.insert(Workout(startedAt: Date(timeIntervalSinceReferenceDate: 600_000_000)))
+        // Only a workout in progress has something to put back.
+        let active = Workout(startedAt: Date(timeIntervalSinceReferenceDate: 600_000_000))
+        active.removedData = Data("removed".utf8)
+        context.insert(active)
 
         let routine = Routine(name: "Legs", sortIndex: 7)
         routine.notes = "Slowly"
+        routine.goal = .getStronger
         routine.createdAt = Date(timeIntervalSinceReferenceDate: 1.5)
         context.insert(routine)
         let planned = RoutineExercise(exerciseID: "Plank", exerciseName: "Plank", sortIndex: 1)
@@ -80,6 +73,7 @@ struct TestStore {
         let target = RoutineSet(sortIndex: 1, kind: .warmUp, weightKilograms: 0.1, targetRepsLower: 1, targetRepsUpper: 2)
         target.durationSeconds = 60
         target.distanceMeters = 5
+        target.start = SetStart(reps: 8, weightKilograms: 86.18, chosenAt: Date(timeIntervalSinceReferenceDate: 6.5))
         target.exercise = planned
         RoutineSet().exercise = planned
         context.insert(Routine(name: ""))
@@ -94,6 +88,7 @@ struct TestStore {
         let preference = ExercisePreference(exerciseID: "Plank")
         preference.isFavorite = true
         preference.isHidden = true
+        preference.isAvoided = true
         preference.restSeconds = 95.5
         preference.note = "Elbows"
         context.insert(preference)

@@ -7,6 +7,9 @@ struct SyncSettingsView: View {
     var body: some View {
         @Bindable var sync = model.sync
         Form {
+            if sync.needsUpdate {
+                Section { SyncUpdateNotice() }
+            }
             Section {
                 Toggle("iCloud Sync", isOn: $sync.isTurnedOn)
                 SyncStateRow(state: sync.state)
@@ -30,6 +33,29 @@ struct SyncSettingsView: View {
         }
         .navigationTitle("iCloud Sync")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Shown while another device syncs with a newer version of Chalk.
+struct SyncUpdateNotice: View {
+    static let text = Text("One of your other devices has a newer version of Chalk. Update Chalk on this device too. Until then, some of your data may not sync.")
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Update Chalk")
+                Self.text
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        } icon: {
+            if !dynamicTypeSize.isAccessibilitySize {
+                Image(systemName: "arrow.down.app").accessibilityHidden(true)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

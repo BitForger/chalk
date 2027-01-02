@@ -15,6 +15,8 @@ import Testing
     @MainActor final class System {
         var status = CKAccountStatus.available
         var statusChecks = 0
+        /// The newest version in iCloud. `nil` when iCloud cannot be asked.
+        var newestVersion: Int? = SyncVersion.own
         var waits: [TimeInterval] = []
         var duringWait: (() async -> Void)?
         var widgetReloads = 0
@@ -40,6 +42,11 @@ import Testing
             accountStatus: { [system] in
                 system.statusChecks += 1
                 return system.status
+            },
+            exchangeVersion: { [system] own in
+                guard let newest = system.newestVersion else { throw CKError(.networkUnavailable) }
+                system.newestVersion = max(newest, own)
+                return max(newest, own)
             },
             wait: { [system] seconds in
                 system.waits.append(seconds)
@@ -75,6 +82,50 @@ import Testing
 
     private func storedTitles() throws -> [String] {
         try ModelContext(container).fetch(FetchDescriptor<Workout>()).map(\.title).sorted()
+    }
+
+    // MARK: Versions
+
+    @Test func aNewerVersionElsewhereAsksForAnUpdateOnce() async throws {
+        let sync = try service()
+        system.newestVersion = SyncVersion.own + 1
+        await sync.handle(.accountChanged)
+        #expect(sync.needsUpdate && sync.showsUpdateNotice)
+        sync.showsUpdateNotice = false
+        await end(sync, .download)
+        await sync.finishWork()
+        await sync.handle(.accountChanged)
+        #expect(sync.needsUpdate && !sync.showsUpdateNotice)
+    }
+
+    @Test(arguments: [nil, SyncVersion.own - 1, SyncVersion.own])
+    func otherwiseNothingIsAsked(newest: Int?) async throws {
+        let sync = try service()
+        system.newestVersion = newest
+        await sync.handle(.accountChanged)
+        #expect(!sync.needsUpdate && !sync.showsUpdateNotice)
+        #expect(system.newestVersion == newest.map { _ in SyncVersion.own })
+    }
+
+    /// The other device is updated while this one runs.
+    @Test func whatArrivesMakesItAskAgain() async throws {
+        let sync = try service()
+        await sync.handle(.accountChanged)
+        system.newestVersion = SyncVersion.own + 1
+        await end(sync, .download)
+        await sync.finishWork()
+        #expect(sync.needsUpdate)
+        // Another account, or sync turned off, says nothing about a newer device any more.
+        system.newestVersion = SyncVersion.own
+        await sync.handle(.accountChanged)
+        #expect(!sync.needsUpdate)
+    }
+
+    @Test func withoutSyncNoVersionIsExchanged() async throws {
+        let sync = try service(isRunning: false)
+        system.newestVersion = SyncVersion.own + 1
+        await sync.handle(.accountChanged)
+        #expect(!sync.needsUpdate)
     }
 
     // MARK: State

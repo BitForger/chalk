@@ -103,24 +103,6 @@ import Testing
         #expect(try stored.all(Workout.self).count == 2)
     }
 
-    @Test func answersAdjustmentsAndReviewsStay() throws {
-        try elsewhere(container) { context in
-            insertEachKind("early", 1, into: context)
-            insertEachKind("late", 3, into: context)
-            for workout in try context.all(Workout.self) {
-                // Copies of one workout have exercises with the same IDs.
-                workout.orderedExercises[0].id = id
-            }
-            context.insert(SteadinessAnswer(workoutExerciseID: id, isSteady: true))
-            context.insert(WorkoutAdjustment(workoutID: id))
-            context.insert(PlanReview(planID: id))
-        }
-        try store.tidy(now: now)
-        #expect(try stored.all(SteadinessAnswer.self).count == 1)
-        #expect(try stored.all(WorkoutAdjustment.self).count == 1)
-        #expect(try stored.all(PlanReview.self).count == 1)
-    }
-
     /// Deleting the finished copy could leave only one that no screen shows.
     @Test(arguments: [0, 1])
     func aWorkoutWithAnUnfinishedCopyKeepsEveryCopy(ticked: Int) throws {
@@ -150,8 +132,8 @@ import Testing
     private func insertTheirs(ticked: Int = 1) throws {
         try elsewhere(container) { context in
             insertWorkout("theirs", startedAt: now, id: id, ticked: ticked, into: context)
-            context.insert(WorkoutAdjustment(workoutID: id))
-            try context.all(WorkoutAdjustment.self)[0].removedData = Data("sets".utf8)
+            let workout = try context.all(Workout.self)[0]
+            (workout.isLighter, workout.removedData) = (true, Data("sets".utf8))
         }
     }
 
@@ -163,7 +145,7 @@ import Testing
         let workout = try #require(try stored.all(Workout.self).first)
         #expect(workout.endedAt == (isEnded ? now.addingTimeInterval(60) : nil))
         #expect(try stored.all(WorkoutSet.self).count == 2)
-        #expect(try stored.all(WorkoutAdjustment.self)[0].removedData == (isEnded ? nil : Data("sets".utf8)))
+        #expect(workout.isLighter && workout.removedData == (isEnded ? nil : Data("sets".utf8)))
         #expect(told.events.isEmpty)
     }
 

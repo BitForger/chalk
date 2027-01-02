@@ -80,6 +80,9 @@
     "Dumbbell" : {
 
     },
+    "Each set has its own weight, so each goes up by itself." : {
+
+    },
     "Exercise Ball" : {
 
     },
@@ -228,6 +231,12 @@
     "Skip Rest" : {
 
     },
+    "Starts with the numbers you set in the routine." : {
+
+    },
+    "Starts with the weight saved in your routine. Change it if it feels wrong." : {
+
+    },
     "Stop each set when you could still do about 2 more reps." : {
 
     },
@@ -348,6 +357,9 @@
       }
     },
     "You hit %lld reps on every set. Try a harder version or add weight." : {
+
+    },
+    "You reached %lld reps on some sets. Add a rep to the others." : {
 
     },
     "Your last change isn’t saved yet. Chalk will keep trying. Check that your device has free storage." : {

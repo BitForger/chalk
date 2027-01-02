@@ -5,6 +5,8 @@ import Foundation
 public struct RoutineDraft: Hashable, Codable, Sendable {
     public var name = ""
     public var notes = ""
+    /// What the routine is for, when the user has chosen. `nil` leaves a stored goal as it is.
+    public var goal: PlanGoal?
     public private(set) var exercises: [Exercise] = []
 
     public struct Exercise: Identifiable, Hashable, Codable, Sendable {
@@ -17,23 +19,32 @@ public struct RoutineDraft: Hashable, Codable, Sendable {
         /// Which numbers to edit when the exercise itself has been deleted.
         /// Decided once, so clearing a field while typing does not swap it for another.
         public fileprivate(set) var fallbackTracking = TrackingStyle.weightAndReps
-        /// Whether reps are entered as a range. Turning it off keeps the lower number, or the only one.
-        public var usesRepRange = false {
-            didSet {
-                guard oldValue, !usesRepRange else { return }
-                for index in sets.indices {
-                    let count = sets[index].repsLower ?? sets[index].repsUpper
-                    sets[index].repsLower = count
-                    sets[index].repsUpper = count
-                }
-            }
+    }
+
+    public struct RepRange: Hashable, Sendable {
+        public var lower: Int?
+        public var upper: Int?
+
+        public init(lower: Int? = nil, upper: Int? = nil) {
+            self.lower = lower
+            self.upper = upper
+        }
+
+        /// `nil` when there is no number at all.
+        public var ordered: ClosedRange<Int>? {
+            guard let first = lower ?? upper, let second = upper ?? lower else { return nil }
+            return min(first, second)...max(first, second)
         }
     }
 
     public struct ExerciseSet: Identifiable, Hashable, Codable, Sendable {
         public var id = UUID()
         public var kind = SetKind.working
+        /// The weight saved in the routine, for an exercise that was never done. `startWeightKilograms` is the one to show.
         public var weightKilograms: Double?
+        /// What the next workout starts with. `nil` until `ProgressionReader.fillIn` was asked, and where nothing is known.
+        public var startReps: Int?
+        public var startWeightKilograms: Double?
         public var repsLower: Int?
         public var repsUpper: Int?
         public var durationSeconds: Double?
@@ -51,10 +62,11 @@ public struct RoutineDraft: Hashable, Codable, Sendable {
 
     // MARK: Exercises
 
-    /// Adds an exercise with one empty set.
-    public mutating func add(_ definition: ExerciseDefinition) {
+    /// Adds an exercise with one set, which aims for the given reps or is empty.
+    public mutating func add(_ definition: ExerciseDefinition, reps: ClosedRange<Int>? = nil) {
         var exercise = Exercise(id: UUID(), exerciseID: definition.id, name: definition.name)
         exercise.sets = [ExerciseSet()]
+        if let reps { exercise.aim(for: reps) }
         exercise.fallbackTracking = definition.tracking
         exercises.append(exercise)
     }
@@ -130,6 +142,52 @@ public struct RoutineDraft: Hashable, Codable, Sendable {
 }
 
 extension RoutineDraft.Exercise {
+    /// Gives every working set the same rep range. Warm-ups and drop sets keep theirs.
+    public mutating func aim(for reps: ClosedRange<Int>) {
+        for index in sets.indices where AdvisedWeight.isWorking(sets[index].kind) {
+            sets[index].repsLower = reps.lowerBound
+            sets[index].repsUpper = reps.upperBound
+        }
+    }
+
+    /// The reps every working set aims for, as typed, so perhaps the wrong way round. Empty when the sets have no
+    /// target or one each. Setting it changes what the sets aim for, never the numbers they start with.
+    public var repRange: RoutineDraft.RepRange {
+        get {
+            let working = sets.filter { AdvisedWeight.isWorking($0.kind) }.map { RoutineDraft.RepRange(lower: $0.repsLower, upper: $0.repsUpper) }
+            guard let first = working.first, working.allSatisfy({ $0 == first }) else { return .init() }
+            return first
+        }
+        set {
+            for index in sets.indices where AdvisedWeight.isWorking(sets[index].kind) {
+                (sets[index].repsLower, sets[index].repsUpper) = (newValue.lower, newValue.upper)
+            }
+        }
+    }
+
+    /// Gives a set the reps to start with. They are also its target where no range covers it.
+    public mutating func start(_ id: RoutineDraft.ExerciseSet.ID, withReps reps: Int?) {
+        guard let index = sets.firstIndex(where: { $0.id == id }) else { return }
+        let isCovered = AdvisedWeight.isWorking(sets[index].kind) && repRange != .init()
+        sets[index].startReps = reps
+        if !isCovered { (sets[index].repsLower, sets[index].repsUpper) = (reps, reps) }
+    }
+
+    /// Sets done with one weight but different reps, such as 12, 10 and 8, all aim for that range from now on.
+    /// With a target each, they could never move on.
+    fileprivate mutating func joinTargets() {
+        let working = sets.filter { AdvisedWeight.isWorking($0.kind) }
+        guard Set(working.map(\.weightKilograms)).count == 1 else { return }
+        // A range the user had aimed for is better than one worked out from a set that fell short of it.
+        if let aimed = working.first(where: \.hasRange)?.orderedReps, let least = aimed.lower, let most = aimed.upper {
+            return aim(for: least...most)
+        }
+        let lower = working.compactMap(\.orderedReps.lower), upper = working.compactMap(\.orderedReps.upper)
+        guard lower.count == working.count,
+              let least = lower.min(), let most = upper.max(), least < most else { return }
+        aim(for: least...most)
+    }
+
     /// Adds a set with the values of the last one.
     public mutating func addSet() {
         var set = sets.last ?? RoutineDraft.ExerciseSet()
@@ -148,8 +206,8 @@ extension RoutineDraft.Exercise {
 extension RoutineDraft.ExerciseSet {
     /// The lower and upper target in the right order. Both are the same for a plain count.
     public var orderedReps: (lower: Int?, upper: Int?) {
-        guard let first = repsLower ?? repsUpper, let second = repsUpper ?? repsLower else { return (nil, nil) }
-        return (min(first, second), max(first, second))
+        let range = RoutineDraft.RepRange(lower: repsLower, upper: repsUpper).ordered
+        return (range?.lowerBound, range?.upperBound)
     }
 }
 
@@ -165,7 +223,6 @@ extension RoutineDraft {
             exercise.supersetID = source.supersetID
             exercise.notes = source.notes
             exercise.sets = source.orderedSets.map(ExerciseSet.init)
-            exercise.usesRepRange = exercise.sets.contains(where: \.hasRange)
             exercise.fallbackTracking = exercise.trackingFromSets
             return exercise
         }
@@ -183,7 +240,7 @@ extension RoutineDraft {
             exercise.supersetID = source.supersetID
             exercise.notes = source.notes
             exercise.sets = completed.map(ExerciseSet.init)
-            exercise.usesRepRange = exercise.sets.contains(where: \.hasRange)
+            exercise.joinTargets()
             exercise.fallbackTracking = exercise.trackingFromSets
             return exercise
         }

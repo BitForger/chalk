@@ -110,6 +110,76 @@ import Testing
         expectSameNumbers(try snapshot(), workout, "as sent by the phone")
     }
 
+    /// A routine of the user's own with a rep range, done once with fewer reps from set to set.
+    private func ownRoutine(done reps: [Int]) throws -> Routine {
+        var draft = RoutineDraft()
+        draft.name = "Own"
+        draft.add(library.definition(for: "Barbell_Squat")!, reps: 8...12)
+        var exercise = draft.exercises[0]
+        while exercise.sets.count < reps.count { exercise.addSet() }
+        draft.update(exercise)
+        let routine = try RoutineStore(context: container.mainContext).save(draft)
+        let earlier = try session.start(routine, at: .now.addingTimeInterval(-86_400))
+        for (set, count) in zip(earlier.orderedExercises[0].orderedSets, reps) {
+            try session.edit(earlier) { _ in (set.weightKilograms, set.reps) = (100, count) }
+            try session.setCompleted(true, set, at: .now.addingTimeInterval(-86_000))
+        }
+        try session.finish(at: .now.addingTimeInterval(-85_000))
+        return routine
+    }
+
+    @Test(arguments: [([12, 10, 8], [12, 11, 9], 100), ([12, 12, 12], [8, 8, 8], 102.5)] as [([Int], [Int], Double)])
+    func ownRoutinesMoveOnTheSameOnPhoneAndWatch(done: [Int], next: [Int], weight: Double) throws {
+        let workout = try start(ownRoutine(done: done))
+        let shown = try snapshot()
+        #expect(shown.exercises[0].sets.map(\.suggested.reps) == next)
+        #expect(shown.exercises[0].sets.map(\.suggested.weightKilograms) == next.map { _ in weight })
+        #expect(shown.isLighter == nil, "only a plan's workout can be made lighter")
+        expectSameNumbers(shown, workout, "an own routine")
+
+        settings.raisesTargets = false
+        let still = try snapshot()
+        #expect(still.exercises[0].sets.map(\.suggested.reps) == done)
+        #expect(still.exercises[0].sets.map(\.suggested.weightKilograms) == done.map { _ in 100 })
+        expectSameNumbers(still, workout, "switched off")
+    }
+
+    /// Opens the routine editor, types these numbers and saves. Returns what the editor shows when opened again.
+    private func type(_ numbers: [(weight: Double, reps: Int)], in routine: Routine) throws -> [RoutineDraft.ExerciseSet] {
+        let reader = ProgressionReader(context: container.mainContext, settings: settings)
+        var draft = RoutineDraft(routine)
+        try reader.fillIn(&draft, from: routine, definition: library.definition)
+        var exercise = draft.exercises[0]
+        for (index, number) in numbers.enumerated() {
+            exercise.sets[index].startWeightKilograms = number.weight
+            exercise.start(exercise.sets[index].id, withReps: number.reps)
+        }
+        draft.update(exercise)
+        try RoutineStore(context: container.mainContext)
+            .save(draft, to: routine, reader: reader, at: .now.addingTimeInterval(-3600), definition: library.definition)
+        var saved = RoutineDraft(routine)
+        try reader.fillIn(&saved, from: routine, definition: library.definition)
+        return saved.exercises[0].sets
+    }
+
+    @Test(arguments: [[(90, 8), (90, 8), (90, 7)], [(80, 12), (90, 10), (100, 6)]] as [[(Double, Int)]])
+    mutating func numbersTypedInTheRoutineShowEverywhere(typed: [(Double, Int)]) throws {
+        let routine = try ownRoutine(done: [12, 10, 8])
+        let editor = try type(typed, in: routine)
+        let workout = try start(routine)
+        var shown = try snapshot()
+        #expect(shown.exercises[0].sets.map(\.suggested.weightKilograms) == typed.map(\.0))
+        #expect(shown.exercises[0].sets.map(\.suggested.reps) == typed.map(\.1))
+        #expect(shown.exercises[0].sets.map(\.suggested.reps) == editor.map(\.startReps))
+        #expect(shown.exercises[0].sets.map(\.suggested.weightKilograms) == editor.map(\.startWeightKilograms))
+        expectSameNumbers(shown, workout, "typed in the routine")
+
+        shown = try tickOnWatch(try #require(shown.exercises[0].sets.first).id, weight: 70, in: workout)
+        service.receive(watch.pending)
+        expectSameNumbers(shown, workout, "after another weight, as predicted by the watch")
+        expectSameNumbers(try snapshot(), workout, "after another weight, as sent by the phone")
+    }
+
     @Test mutating func otherWorkoutsSuggestTheSameAndCannotGoLighter() throws {
         let routine = Routine(name: "Own")
         container.mainContext.insert(routine)
@@ -139,8 +209,8 @@ import Testing
 
         watch.add(.setLighter(true), workoutID: workout.id)
         service.receive(watch.pending)
-        #expect(try session.adjustment(of: workout)?.isLighter == true)
-        #expect(try session.adjustment(of: workout)?.minutes == 45)
+        #expect(workout.adjustment?.isLighter == true)
+        #expect(workout.adjustment?.minutes == 45)
         let lighter = try snapshot()
         #expect(lighter.isLighter == true)
         #expect(try #require(lighter.exercises[0].advice?.weightKilograms) < advised)
@@ -154,7 +224,7 @@ import Testing
         watch.add(.setLighter(false), workoutID: workout.id)
         service.receive(watch.pending)
         #expect(try snapshot().exercises == usual.exercises)
-        #expect(try session.adjustment(of: workout)?.minutes == 45)
+        #expect(workout.adjustment?.minutes == 45)
         #expect(try failure() == nil)
     }
 
@@ -191,7 +261,7 @@ import Testing
         let count = workout.completedSets.count
         service.receive(watch.pending)
         #expect(workout.completedSets.count == count)
-        #expect(try session.adjustment(of: workout) == nil)
+        #expect(workout.adjustment == nil)
         #expect(try failure() == WatchCommandError.workoutEnded.errorDescription)
     }
 
@@ -243,7 +313,6 @@ import Testing
         }
         _ = try snapshot()
         try session.setSteady(true, for: exercise)
-        let history = WorkoutHistory(context: container.mainContext)
 
         // A rest or a change that keeps every set at the top leaves the answer.
         let set = exercise.orderedSets[0]
@@ -252,7 +321,7 @@ import Testing
         heavier.reps = 11
         watch.add(.changeSet(set.id, SetChange(from: values, to: heavier)), workoutID: workout.id)
         service.receive(watch.pending)
-        #expect(try history.steadiness(for: [exercise.id]) == [exercise.id: true])
+        #expect(exercise.isSteady == true)
 
         if byUnticking {
             watch.add(.completeSet(set.id, SetChange(from: heavier, to: heavier), isCompleted: false), workoutID: workout.id)
@@ -262,6 +331,6 @@ import Testing
             watch.add(.changeSet(set.id, SetChange(from: heavier, to: fewer)), workoutID: workout.id)
         }
         service.receive(watch.pending)
-        #expect(try history.steadiness(for: [exercise.id]).isEmpty)
+        #expect(exercise.isSteady == nil)
     }
 }

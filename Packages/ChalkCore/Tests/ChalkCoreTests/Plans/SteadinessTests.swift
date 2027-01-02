@@ -6,17 +6,19 @@ import Testing
 @MainActor @Suite struct SteadinessTests {
     let container: ModelContainer
     let store: WorkoutSessionStore
-    let history: WorkoutHistory
     let squat = ExerciseCatalog.bundled["Barbell_Squat"]!
 
     init() throws {
         container = try ChalkStore.inMemory()
         store = try WorkoutSessionStore(context: container.mainContext)
-        history = WorkoutHistory(context: container.mainContext)
     }
 
-    private func saved() throws -> [SteadinessAnswer] {
-        try ModelContext(container).fetch(FetchDescriptor<SteadinessAnswer>())
+    /// The stored answers by the ID of the exercise.
+    private func saved() throws -> [UUID: Bool] {
+        let exercises = try ModelContext(container).fetch(FetchDescriptor<WorkoutExercise>())
+        return Dictionary(uniqueKeysWithValues: exercises.compactMap { exercise in
+            exercise.isSteady.map { (exercise.id, $0) }
+        })
     }
 
     /// A workout with two answered exercises, one of them with a completed set.
@@ -32,53 +34,25 @@ import Testing
 
     @Test func answersCanBeChangedAndRemoved() throws {
         let (_, first, second) = try workout()
-        let ids = [first.id, second.id]
-        #expect(try history.steadiness(for: ids) == [first.id: true, second.id: false])
+        #expect(try saved() == [first.id: true, second.id: false])
         try store.setSteady(false, for: first)
-        #expect(try history.steadiness(for: [first.id]) == [first.id: false])
-        #expect(try saved().count == 2)
+        #expect(try saved() == [first.id: false, second.id: false])
         try store.setSteady(nil, for: first)
-        #expect(try history.steadiness(for: ids) == [second.id: false])
-        #expect(try history.steadiness(for: []) == [:])
+        #expect(try saved() == [second.id: false])
     }
 
-    @Test func theNewestDuplicateWins() throws {
-        let id = UUID()
-        let context = container.mainContext
-        context.insert(SteadinessAnswer(workoutExerciseID: id, isSteady: false, answeredAt: .now))
-        context.insert(SteadinessAnswer(workoutExerciseID: id, isSteady: true, answeredAt: .distantPast))
-        try context.save()
-        #expect(try history.steadiness(for: [id]) == [id: false])
+    /// It was about the other exercise.
+    @Test func swappingAnExerciseForgetsItsAnswer() throws {
+        let workout = try store.startEmpty()
+        let exercise = try store.addExercise(squat, to: workout)
+        try store.setSteady(true, for: exercise)
+        try store.replaceExercise(exercise, with: ExerciseCatalog.bundled["Pullups"]!)
+        #expect(try saved().isEmpty)
     }
 
-    @Test func removingAnExerciseDeletesItsAnswer() throws {
-        let (_, first, second) = try workout()
-        try store.remove(second)
-        #expect(try saved().map(\.workoutExerciseID) == [first.id])
-    }
-
-    @Test func removingThroughAnEditDeletesItsAnswer() throws {
-        let (workout, first, second) = try workout()
-        try store.edit(workout) { workout in
-            workout.exercises?.removeAll { $0 === first }
-            store.context.delete(first)
-        }
-        #expect(try saved().map(\.workoutExerciseID) == [second.id])
-    }
-
-    @Test func finishingDeletesAnswersOfDroppedExercises() throws {
+    @Test func finishingKeepsTheAnswersOfWhatWasDone() throws {
         let (_, first, _) = try workout()
         try store.finish()
-        #expect(try saved().map(\.workoutExerciseID) == [first.id])
-    }
-
-    @Test func discardingAndDeletingDeleteAnswers() throws {
-        _ = try workout()
-        try store.discard()
-        #expect(try saved().isEmpty)
-        let (finished, _, _) = try workout()
-        try store.finish()
-        try store.delete(finished)
-        #expect(try saved().isEmpty)
+        #expect(try saved() == [first.id: true])
     }
 }

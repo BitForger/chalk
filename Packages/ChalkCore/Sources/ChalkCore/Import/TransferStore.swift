@@ -140,24 +140,11 @@ public actor TransferStore {
             let customIDs = Set(try context.fetch(FetchDescriptor<CustomExercise>()).map(\.exerciseID))
             let preferenceIDs = Set(try context.fetch(FetchDescriptor<ExercisePreference>()).map(\.exerciseID))
             let planIDs = Set(try context.fetch(FetchDescriptor<TrainingPlan>()).map(\.id))
-            let avoidedIDs = Set(try context.fetch(FetchDescriptor<AvoidedExercise>()).map(\.exerciseID))
-            let answeredIDs = Set(try context.fetch(FetchDescriptor<SteadinessAnswer>()).map(\.workoutExerciseID))
             added.plans.removeAll { planIDs.contains($0.id) }
-            added.avoidedExercises.removeAll { avoidedIDs.contains($0.exerciseID) }
-            added.steadinessAnswers.removeAll { answeredIDs.contains($0.workoutExerciseID) }
             added.workouts.removeAll { known.ids.contains($0.id) || ($0.importID.map(known.importIDs.contains) ?? false) }
             added.routines.removeAll { routineIDs.contains($0.id) }
             added.customExercises.removeAll { customIDs.contains($0.exerciseID) }
             added.exercisePreferences.removeAll { preferenceIDs.contains($0.exerciseID) }
-            // Only with the workout itself: for one already here, the user may have undone the adjustment
-            // since, and putting it back would bring back sets they have deleted.
-            let newIDs = Set(added.workouts.map(\.id))
-            let adjustedIDs = Set(try context.fetch(FetchDescriptor<WorkoutAdjustment>()).map(\.workoutID))
-            added.workoutAdjustments.removeAll { !newIDs.contains($0.workoutID) || adjustedIDs.contains($0.workoutID) }
-            let reviewed = Dictionary(
-                try context.fetch(FetchDescriptor<PlanReview>()).map { ($0.planID, $0.reviewedAt) },
-                uniquingKeysWith: max)
-            added.planReviews.removeAll { $0.reviewedAt <= reviewed[$0.planID] ?? .distantPast }
             added = added.repaired(allowsActive: unfinished.isEmpty)
             result.knownWorkouts = backup.workouts.count - added.workouts.count
         }
@@ -168,10 +155,6 @@ public actor TransferStore {
         added.customExercises.forEach { $0.insert(into: context) }
         added.exercisePreferences.forEach { $0.insert(into: context) }
         added.plans.forEach { $0.insert(into: context) }
-        added.avoidedExercises.forEach { $0.insert(into: context) }
-        added.steadinessAnswers.forEach { $0.insert(into: context) }
-        added.workoutAdjustments.forEach { $0.insert(into: context) }
-        added.planReviews.forEach { $0.insert(into: context) }
         try beforeSave()
         try context.save()
 
@@ -189,10 +172,6 @@ public actor TransferStore {
         try context.fetch(FetchDescriptor<CustomExercise>()).forEach(context.delete)
         try context.fetch(FetchDescriptor<ExercisePreference>()).forEach(context.delete)
         try context.fetch(FetchDescriptor<TrainingPlan>()).forEach(context.delete)
-        try context.fetch(FetchDescriptor<AvoidedExercise>()).forEach(context.delete)
-        try context.fetch(FetchDescriptor<SteadinessAnswer>()).forEach(context.delete)
-        try context.fetch(FetchDescriptor<WorkoutAdjustment>()).forEach(context.delete)
-        try context.fetch(FetchDescriptor<PlanReview>()).forEach(context.delete)
     }
 
     private struct KnownWorkouts {

@@ -22,6 +22,8 @@ public final class AppSettings {
     public var startsRestAutomatically: Bool { didSet { defaults.set(startsRestAutomatically, forKey: Key.autoRest) } }
     public var restSound: RestSound { didSet { defaults.set(restSound.rawValue, forKey: Key.restSound) } }
     public var keepsScreenAwake: Bool { didSet { defaults.set(keepsScreenAwake, forKey: Key.awake) } }
+    /// Whether a routine's numbers go up after each workout. Off shows last time's.
+    public var raisesTargets: Bool { didSet { defaults.set(raisesTargets, forKey: Key.raises) } }
     public var savesToHealth: Bool { didSet { defaults.set(savesToHealth, forKey: Key.health) } }
     /// Off until the user turns on suggestions from Cycle Tracking.
     public var usesCycleData: Bool { didSet { defaults.set(usesCycleData, forKey: Key.cycle) } }
@@ -36,6 +38,8 @@ public final class AppSettings {
     public var syncsWithICloud: Bool { didSet { defaults.set(syncsWithICloud, forKey: Key.sync) } }
     /// Set once `ChalkStore.stampDates` has run on this device's store, and never cleared.
     public var hasStampedDates: Bool { didSet { defaults.set(hasStampedDates, forKey: Key.stamped) } }
+    /// The version of the store that was last made ready to sync. 0 before the first time.
+    public var preparedSyncVersion: Int { didSet { defaults.set(preparedSyncVersion, forKey: Key.prepared) } }
 
     /// The weight steps for the current unit.
     public var weightSteps: WeightSteps {
@@ -57,6 +61,7 @@ public final class AppSettings {
         startsRestAutomatically = defaults.object(forKey: Key.autoRest) as? Bool ?? true
         restSound = defaults.string(forKey: Key.restSound).flatMap(RestSound.init) ?? .chime
         keepsScreenAwake = defaults.bool(forKey: Key.awake)
+        raisesTargets = defaults.object(forKey: Key.raises) as? Bool ?? true
         savesToHealth = defaults.bool(forKey: Key.health)
         usesCycleData = defaults.bool(forKey: Key.cycle)
         usesWatch = defaults.bool(forKey: Key.watch)
@@ -66,6 +71,7 @@ public final class AppSettings {
         pinnedExerciseIDs = defaults.stringArray(forKey: Key.pinned) ?? []
         syncsWithICloud = defaults.bool(forKey: Key.sync)
         hasStampedDates = defaults.bool(forKey: Key.stamped)
+        preparedSyncVersion = defaults.integer(forKey: Key.prepared)
         kilogramSteps = Self.steps(.kilograms, in: defaults)
         poundSteps = Self.steps(.pounds, in: defaults)
     }
@@ -83,6 +89,7 @@ public final class AppSettings {
         static let autoRest = "startsRestAutomatically"
         static let restSound = "restSound"
         static let awake = "keepsScreenAwake"
+        static let raises = "raisesTargets"
         static let health = "savesToHealth"
         static let watch = "usesWatch"
         static let cycle = "usesCycleData"
@@ -92,6 +99,7 @@ public final class AppSettings {
         static let pinned = "pinnedExerciseIDs"
         static let sync = "syncsWithICloud"
         static let stamped = "hasStampedDates"
+        static let prepared = "preparedSyncVersion"
         static func steps(_ unit: WeightUnit) -> String { "weightSteps.\(unit.rawValue)" }
     }
 }

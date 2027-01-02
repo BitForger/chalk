@@ -51,9 +51,9 @@ import Testing
         return try session.finish(at: date(daysAgo: daysAgo).addingTimeInterval(1_800))
     }
 
-    private func reviews() throws -> [PlanReview] {
-        try ModelContext(container).fetch(FetchDescriptor<PlanReview>())
-    }
+    /// As stored, not what is only in memory.
+    private func reviewed() throws -> Date? { try storedPlan(in: ModelContext(container)).reviewedAt }
+    private func rewritten() throws -> Date? { try storedPlan(in: ModelContext(container)).rewrittenAt }
 
     private func definition(_ id: String) -> ExerciseDefinition? { ExerciseCatalog.bundled[id] }
 
@@ -172,8 +172,8 @@ import Testing
         #expect(stored[0].orderedExercises[0].id == kept)
         #expect(stored[0].orderedExercises[0].orderedSets.map(\.weightKilograms) == [62.5, 62.5, 62.5])
         #expect(stored[0].orderedExercises[2].exerciseID == result.swaps[0].newID)
-        #expect(try reviews().map(\.reviewedAt) == [now])
-        #expect(try reviews().map(\.planChangedAt) == [nil])
+        #expect(try reviewed() == now)
+        #expect(try rewritten() == nil)
     }
 
     @Test func aFailedRefreshIsSavedWithItsReviewLater() throws {
@@ -184,11 +184,11 @@ import Testing
         #expect(throws: SaveError.self) {
             try store.refresh(plan, days: result.days(from: original, keeping: Set(result.swaps)), at: now)
         }
-        #expect(try reviews().isEmpty)
+        #expect(try reviewed() == nil)
         #expect(try PlanStore(context: ModelContext(container)).drafts(of: storedPlan(in: ModelContext(container))) == original)
         disk.isFull = false
         try store.rename(plan, to: "Plan")
-        #expect(try reviews().count == 1)
+        #expect(try reviewed() == now)
         let stored = try PlanStore(context: ModelContext(container)).drafts(of: storedPlan(in: ModelContext(container)))
         #expect(stored[0].exercises.map(\.exerciseID).last == result.swaps[0].newID)
     }
@@ -201,7 +201,7 @@ import Testing
         let plan = try create()
         let days = try store.drafts(of: plan)
         #expect(throws: PlanChangedError.self) { try store.refresh(plan, days: [days[0]], at: now) }
-        #expect(try reviews().isEmpty)
+        #expect(try reviewed() == nil)
         #expect(try store.drafts(of: plan) == days)
     }
 
@@ -213,16 +213,16 @@ import Testing
         #expect(throws: SaveError.self) {
             try store.replace(plan, name: "New", request: nil, days: [days[0]], at: now)
         }
-        #expect(try reviews().map(\.reviewedAt) == [date(daysAgo: 5)])
+        #expect(try reviewed() == date(daysAgo: 5))
         #expect(try storedPlan(in: ModelContext(container)).name == "Plan")
         disk.isFull = false
         try store.replace(plan, name: "New", request: nil, days: [days[0]], at: now)
-        #expect(try reviews().map(\.reviewedAt) == [now])
-        #expect(try reviews().map(\.planChangedAt) == [now])
+        #expect(try reviewed() == now)
+        #expect(try rewritten() == now)
         #expect(try storedPlan(in: ModelContext(container)).name == "New")
         // Carrying on later does not forget when it was rewritten.
         try store.markReviewed(plan, at: now.addingTimeInterval(60))
-        #expect(try reviews().map(\.planChangedAt) == [now])
+        #expect(try rewritten() == now)
     }
 
     @Test func workoutsFromBeforeARewriteAreNotCalledUnfinished() throws {
