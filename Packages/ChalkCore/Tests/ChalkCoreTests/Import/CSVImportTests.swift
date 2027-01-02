@@ -42,6 +42,16 @@ private let hevy = """
     "Upper","22 Dec 2025, 08:00","22 Dec 2025, 08:37","Fine","Running",,"",0,"normal",,,2.5,900,
     """
 
+private let fitbod = """
+    Date,Exercise,Reps,Weight(kg),Duration(s),Distance(m),Incline,Resistance,isWarmup,Note,multiplier
+    2026-03-04 17:05:32 +0000,Back Squat, 8,20.5,0.0,0.0,0.0,0.0,true,, 1.0
+    2026-03-04 17:05:32 +0000,Back Squat, 5,80.0,0.0,0.0,0.0,0.0,false,Felt good, 1.0
+    2026-03-04 17:05:32 +0000,Dumbbell Bench Press, 10,24.5,0.0,0.0,0.0,0.0,false,, 2.0
+    2026-03-04 17:05:32 +0000,Dip, 12,0.0,0.0,0.0,0.0,0.0,false,, 1.0
+    2026-03-04 17:05:32 +0000,Plank, 0,0.0,65.0,0.0,0.0,0.0,false,, 0.0
+    2026-03-04 18:30:00 +0000,Running - Treadmill, 0,0.0,600.0,1900.5,0.0,0.0,false,, 0.0
+    """
+
 @Suite struct CSVImportTests {
     let store: TestStore
 
@@ -125,7 +135,42 @@ private let hevy = """
         #expect(workout.entries[0].sets[0].distanceMeters == 1609.344)
     }
 
-    @Test(arguments: [strongPlain, strongSemicolon, strongUnits, hevy])
+    @Test func fitbodHasNoTitleOrEnd() throws {
+        let file = try history(fitbod)
+        #expect(file.source == .fitbod)
+        #expect(file.skipped.isEmpty && !file.needsWeightUnit && !file.needsDistanceUnit)
+        #expect(file.workouts.map(\.importID) == ["fitbod:2026-03-04T17:05:32", "fitbod:2026-03-04T18:30:00"])
+        let workout = file.workouts[0]
+        #expect(workout.title == "")
+        #expect(workout.startedAt == (try date("2026-03-04T17:05:32Z")) && workout.endedAt == workout.startedAt)
+        #expect(workout.entries.map(\.exerciseKey) == ["Back Squat", "Dumbbell Bench Press", "Dip", "Plank"])
+        let squat = workout.entries[0]
+        #expect(squat.sets.map(\.kind) == [.warmUp, .working])
+        #expect(squat.sets.map(\.reps) == [8, 5] && squat.sets.map(\.weightKilograms) == [20.5, 80])
+        #expect(squat.notes == "Felt good")
+        // The weight of one dumbbell, not of both.
+        #expect(workout.entries[1].sets.map(\.weightKilograms) == [24.5])
+        #expect(workout.entries[3].sets[0].durationSeconds == 65 && workout.entries[3].sets[0].reps == nil)
+        let run = file.workouts[1].entries[0].sets[0]
+        #expect(run.distanceMeters == 1900.5 && run.durationSeconds == 600 && run.reps == nil)
+    }
+
+    @Test(arguments: [
+        ("Back Squat", "Barbell_Squat"), ("Machine Rear Delt Fly", "Reverse_Machine_Flyes"),
+        ("Cable Lateral Raise", "Standing_Low-Pulley_Deltoid_Raise"), ("Deadlift", "Barbell_Deadlift"),
+        ("Cable Rope Tricep Extension", "Triceps_Pushdown_-_Rope_Attachment"),
+        ("Lat Pulldown", "Wide-Grip_Lat_Pulldown"), ("Lat Pulldown (Cable)", "Wide-Grip_Lat_Pulldown"),
+        ("Close Grip Lat Pulldown", "V-Bar_Pulldown"), ("Reverse Grip Lat Pulldown", "Underhand_Cable_Pulldowns"),
+        ("Single Arm Lat Pulldown", "One_Arm_Lat_Pulldown"), ("Neutral Grip Lat Pulldown", "Neutral-Grip_Lat_Pulldown"),
+        ("Machine Lat Pulldown", "Machine_Lat_Pulldown"), ("Plate Loaded Lat Pulldown", "Leverage_Lat_Pulldown"),
+    ])
+    func namesFromOtherAppsAreFound(name: String, id: String) async throws {
+        let file = try history("Date,Workout Name,Exercise Name,Set Order,Weight,Reps\n2024-05-01 10:00:00,B,\(name),1,50,5")
+        let choice = try await store.transfer.plan(file).choices[name]
+        #expect(try choice == .existing(#require(ExerciseCatalog.bundled[id])))
+    }
+
+    @Test(arguments: [strongPlain, strongSemicolon, strongUnits, hevy, fitbod])
     func importingTwiceAddsNothing(text: String) async throws {
         let file = try history(text)
         let first = try await store.transfer.add(file)
@@ -164,7 +209,7 @@ private let hevy = """
         #expect(try await store.transfer.add(later).addedExercises == 0)
     }
 
-    @Test(arguments: [("Plank", "50"), ("Lat Pulldown (Cable)", "50"), ("Pull Up (Assisted)", "20"), ("Bench Press", "50")])
+    @Test(arguments: [("Plank", "50"), ("Upright Row", "50"), ("Pull Up (Assisted)", "20"), ("Bench Press", "50")])
     func uncertainNamesStayUnmatched(name: String, weight: String) async throws {
         let file = try history("Date,Workout Name,Exercise Name,Set Order,Weight,Reps\n2024-05-01 10:00:00,B,\(name),1,\(weight),5")
         #expect(try await store.transfer.plan(file).choices[name] == .new)
